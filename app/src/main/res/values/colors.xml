@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_deep">#0B0F18</color>
+    <color name="bg_card">#131926</color>
+    <color name="bg_card_elevated">#1C2435</color>
+    <color name="bg_card_accent">#0E1E2C</color>
+
+    <color name="accent_teal">#00E5C8</color>
+    <color name="accent_teal_dim">#1A00E5C8</color>
+    <color name="accent_teal_muted">#4000E5C8</color>
+
+    <color name="accent_amber">#F59E0B</color>
+    <color name="accent_amber_dim">#1AF59E0B</color>
+
+    <color name="accent_red">#EF4444</color>
+    <color name="accent_red_dim">#1AEF4444</color>
+
+    <color name="accent_green">#2ECC8F</color>
+    <color name="accent_green_dim">#1A2ECC8F</color>
+
+    <color name="text_primary">#E8EAED</color>
+    <color name="text_secondary">#8B95A5</color>
+    <color name="text_muted">#4A5468</color>
+
+    <color name="border_subtle">#1E2A3C</color>
+    <color name="border_accent">#3000E5C8</color>
+
+    <color name="ic_launcher_background">#0F3D2E</color>
+</resources>

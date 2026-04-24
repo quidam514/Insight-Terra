@@ -1,0 +1,715 @@
+package com.vasyl.survivalai.feature.maps
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.FullscreenExit
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.OpenInFull
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+
+@Composable
+internal fun MapsNavigationScreenContent(
+    viewModel: MapsViewModel,
+    fullscreen: Boolean,
+    onEnterFullscreen: () -> Unit,
+    onExitFullscreen: () -> Unit,
+    onOpenPacks: () -> Unit,
+    onOpenInsightStore: () -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val headingDegrees by viewModel.headingState.collectAsState()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val pipelineStatus = remember(
+        uiState.mapPacks,
+        uiState.activePack,
+        uiState.activeMapPackId,
+        uiState.selectedPackIssue,
+        uiState.renderState,
+        uiState.supportingOverlayPacks,
+    ) {
+        buildMapPipelineStatus(uiState)
+    }
+    val selectableMapPacks = remember(uiState.mapPacks, uiState.renderableMapPackIds) {
+        uiState.mapPacks.filter { it.id in uiState.renderableMapPackIds }
+    }
+    val locateControl = remember(uiState.telemetry, uiState.followGps) {
+        deriveMapLocateControl(
+            telemetry = uiState.telemetry,
+            followGps = uiState.followGps,
+        )
+    }
+    val bottomSheetUi = remember(
+        uiState.mapPacks,
+        uiState.activeMapPackId,
+        uiState.selectedPlace,
+        uiState.activeNavigationPlace,
+        uiState.navigationWaypoints,
+        uiState.navigationReplayUi,
+        uiState.selectedRouteMode,
+        uiState.nativeRouteGuidance,
+        uiState.showGrid,
+        uiState.followGps,
+        pipelineStatus,
+    ) {
+        buildMapsBottomSheetUi(
+            state = uiState,
+            pipelineStatus = pipelineStatus,
+        )
+    }
+
+    var snapshotRequestId by rememberSaveable { mutableStateOf(0) }
+    var zoomInRequestId by rememberSaveable { mutableStateOf(0) }
+    var zoomOutRequestId by rememberSaveable { mutableStateOf(0) }
+    var overviewRouteRequestId by rememberSaveable { mutableStateOf(0) }
+    var resetNorthUpRequestId by rememberSaveable { mutableStateOf(0) }
+    var togglePerspectiveRequestId by rememberSaveable { mutableStateOf(0) }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    var sheetExpanded by rememberSaveable(fullscreen) { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        viewModel.refreshTrackingState()
+        if (hasLocationPermission(context)) {
+            viewModel.startTracking()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                viewModel.refreshTrackingState()
+                if (hasLocationPermission(context)) {
+                    viewModel.startTracking()
+                }
+            }
+
+            override fun onResume(owner: LifecycleOwner) {
+                viewModel.refreshTrackingState()
+            }
+
+            override fun onStop(owner: LifecycleOwner) {
+                viewModel.stopTracking()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopTracking()
+        }
+    }
+
+    val launchLocateControl = {
+        when (locateControl.action) {
+            MapLocateControlAction.PermissionPrompt -> {
+                permissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ),
+                )
+            }
+
+            MapLocateControlAction.AppSettings -> {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+
+            MapLocateControlAction.GpsSettings -> {
+                context.startActivity(
+                    Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+
+            MapLocateControlAction.FollowGps -> {
+                viewModel.setFollowGps(true)
+            }
+        }
+    }
+
+    val visibleSearchResults = remember(searchExpanded, uiState.searchQuery, uiState.searchResults, uiState.recentSearches) {
+        when {
+            !searchExpanded -> emptyList()
+            uiState.searchQuery.isBlank() -> uiState.recentSearches.take(4)
+            else -> uiState.searchResults.take(5)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF050B12)),
+    ) {
+        OfflineMapPanel(
+            telemetry = uiState.telemetry,
+            savedLocations = uiState.savedLocations,
+            backtrackTrail = uiState.backtrackTrail,
+            activeMapPack = uiState.activePack,
+            supportingOverlayPacks = uiState.supportingOverlayPacks,
+            activeNavigationTarget = uiState.activeNavigationPlace,
+            navigationOrigin = uiState.navigationOrigin,
+            navigationWaypoints = uiState.navigationWaypoints,
+            selectedRouteAlternativeIndex = uiState.selectedRouteAlternativeIndex,
+            selectedPlace = uiState.selectedPlace,
+            followUser = uiState.followGps,
+            headingUp = uiState.headingUp,
+            currentViewport = uiState.currentViewport,
+            showGrid = uiState.showGrid,
+            mapLabelLocale = uiState.mapLabelLocale,
+            searchQuery = uiState.searchQuery,
+            routeMode = uiState.selectedRouteMode,
+            snapshotRequestId = snapshotRequestId,
+            zoomInRequestId = zoomInRequestId,
+            zoomOutRequestId = zoomOutRequestId,
+            overviewRouteRequestId = overviewRouteRequestId,
+            resetNorthUpRequestId = resetNorthUpRequestId,
+            togglePerspectiveRequestId = togglePerspectiveRequestId,
+            onMapLongPress = viewModel::selectDroppedPin,
+            onPlaceSelectionChanged = viewModel::selectRuntimePlace,
+            onSearchResultsChanged = viewModel::updateRuntimeSearchResults,
+            onRouteGuidanceChanged = viewModel::updateRuntimeRouteGuidance,
+            onPersistViewport = viewModel::persistViewport,
+            onRenderStateChanged = viewModel::updateRenderState,
+            onDiagnosticsChanged = viewModel::updateDiagnostics,
+            onFollowPausedByGesture = {
+                if (uiState.followGps) {
+                    viewModel.setFollowGps(false)
+                    viewModel.showMessage("Manual map movement paused follow mode.")
+                }
+            },
+            onSnapshotCaptured = { bitmap ->
+                if (bitmap == null) {
+                    viewModel.showMessage("Map snapshot is unavailable until the renderer is ready.")
+                } else {
+                    viewModel.queueMapSnapshotForChat(bitmap)
+                    shareMapSnapshot(
+                        context = context,
+                        bitmap = bitmap,
+                        caption = buildMapSnapshotContextSummary(uiState),
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MapFloatingSearchBar(
+                query = uiState.searchQuery,
+                onQueryChange = {
+                    searchExpanded = true
+                    viewModel.updateSearchQuery(it)
+                },
+                expanded = searchExpanded,
+                onExpandedChange = { searchExpanded = it },
+                onClearQuery = {
+                    viewModel.updateSearchQuery("")
+                    searchExpanded = false
+                },
+            )
+
+            if (visibleSearchResults.isNotEmpty()) {
+                SearchResultDropdown(
+                    query = uiState.searchQuery,
+                    results = visibleSearchResults,
+                    onSelectResult = { place ->
+                        if (uiState.searchQuery.isBlank()) {
+                            viewModel.selectRecentSearch(place)
+                        } else {
+                            viewModel.selectSearchResult(place)
+                        }
+                        searchExpanded = false
+                    },
+                    onClearRecent = viewModel::clearRecentSearches,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 72.dp),
+                )
+            }
+
+            StatusPillRow(
+                telemetry = uiState.telemetry,
+                modifier = Modifier.padding(end = 120.dp),
+            )
+        }
+
+        CompassWidget(
+            headingDegrees = headingDegrees,
+            enabled = uiState.renderState !is MapRenderState.Uninitialized,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 68.dp, end = 12.dp),
+            onClick = { resetNorthUpRequestId += 1 },
+        )
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 124.dp, end = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.End,
+        ) {
+            FloatingIconButton(
+                icon = {
+                    Text(
+                        text = "+",
+                        color = iconTint(),
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                onClick = {
+                    if (uiState.followGps) {
+                        viewModel.setFollowGps(false)
+                    }
+                    zoomInRequestId += 1
+                },
+            )
+            FloatingIconButton(
+                icon = {
+                    Text(
+                        text = "-",
+                        color = iconTint(),
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                onClick = {
+                    if (uiState.followGps) {
+                        viewModel.setFollowGps(false)
+                    }
+                    zoomOutRequestId += 1
+                },
+            )
+            FloatingIconButton(
+                active = uiState.followGps,
+                warning = locateControl.action != MapLocateControlAction.FollowGps,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.MyLocation,
+                        contentDescription = "Follow location",
+                        tint = iconTint(
+                            active = uiState.followGps,
+                            warning = locateControl.action != MapLocateControlAction.FollowGps,
+                        ),
+                    )
+                },
+                onClick = launchLocateControl,
+            )
+            if (uiState.activeNavigationPlace != null) {
+                FloatingIconButton(
+                    icon = {
+                        Text(
+                            text = "Route",
+                            color = iconTint(),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    onClick = { overviewRouteRequestId += 1 },
+                )
+            }
+            FloatingIconButton(
+                active = uiState.headingUp,
+                warning = uiState.headingUp && uiState.activeNavigationPlace == null,
+                icon = {
+                    Text(
+                        text = if (uiState.headingUp) "Head" else "North",
+                        color = iconTint(
+                            active = uiState.headingUp,
+                            warning = uiState.headingUp && uiState.activeNavigationPlace == null,
+                        ),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                },
+                onClick = {
+                    val enableHeading = !uiState.headingUp
+                    viewModel.setHeadingUp(enableHeading)
+                    if (!enableHeading) {
+                        resetNorthUpRequestId += 1
+                    }
+                },
+            )
+            FloatingIconButton(
+                icon = {
+                    Text(
+                        text = "Tilt",
+                        color = iconTint(),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                },
+                onClick = {
+                    if (uiState.followGps) {
+                        viewModel.setFollowGps(false)
+                    }
+                    togglePerspectiveRequestId += 1
+                },
+            )
+            FloatingIconButton(
+                active = sheetExpanded,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Layers,
+                        contentDescription = "Open layers",
+                        tint = iconTint(active = sheetExpanded),
+                    )
+                },
+                onClick = { sheetExpanded = !sheetExpanded },
+            )
+            FloatingIconButton(
+                icon = {
+                    Icon(
+                        imageVector = if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.OpenInFull,
+                        contentDescription = if (fullscreen) "Exit fullscreen" else "Open fullscreen",
+                        tint = iconTint(),
+                    )
+                },
+                onClick = if (fullscreen) onExitFullscreen else onEnterFullscreen,
+            )
+        }
+
+        if (shouldShowBlockingMapOverlay(uiState.renderState, uiState.supportingOverlayPacks.isNotEmpty())) {
+            MapStateOverlay(
+                uiState = uiState,
+                selectableMapPacks = selectableMapPacks,
+                onSelectPack = viewModel::activateMapPack,
+                onRetryValidation = viewModel::retryMapPackValidation,
+                onClearInvalidSelection = viewModel::clearActiveMapPack,
+                onOpenPacks = onOpenPacks,
+                onOpenInsightStore = onOpenInsightStore,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 24.dp),
+            )
+        }
+
+        uiState.message?.let { message ->
+            Surface(
+                color = ChromeSnackbarSurface,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        horizontal = 16.dp,
+                        vertical = if (sheetExpanded) 180.dp else 92.dp,
+                    )
+                    .clickable(onClick = viewModel::dismissMessage),
+            ) {
+                Text(
+                    text = message,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    color = Color(0xDFF4FBFF),
+                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                )
+            }
+        }
+
+        MapsBottomSheet(
+            ui = bottomSheetUi,
+            expanded = sheetExpanded,
+            onToggleExpanded = { sheetExpanded = !sheetExpanded },
+            onNavigate = {
+                if (uiState.selectedPlace != null) {
+                    viewModel.startNavigationToSelectedPlace()
+                    sheetExpanded = true
+                }
+            },
+            onSaveLocation = {
+                if (uiState.selectedPlace != null) {
+                    viewModel.saveSelectedPlace()
+                } else {
+                    viewModel.saveCurrentLocation()
+                }
+            },
+            onOpenOfflineMaps = onOpenPacks,
+            onToggleGrid = viewModel::toggleGrid,
+            onOpenPackages = onOpenInsightStore,
+            onSetRouteMode = {
+                viewModel.setRouteMode(it)
+                sheetExpanded = true
+            },
+            onSelectRouteAlternative = {
+                viewModel.selectRouteAlternative(it)
+                sheetExpanded = true
+            },
+            onAddStop = {
+                viewModel.addSelectedPlaceAsNavigationStop()
+                sheetExpanded = true
+            },
+            onToggleSimulation = {
+                viewModel.toggleNavigationReplay()
+                sheetExpanded = true
+            },
+            onClearNavigation = {
+                if (uiState.activeNavigationPlace != null || uiState.navigationWaypoints.isNotEmpty()) {
+                    viewModel.clearNavigationTarget()
+                } else {
+                    viewModel.clearSelectedPlace()
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun MapFloatingSearchBar(
+    query: String,
+    expanded: Boolean,
+    onQueryChange: (String) -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
+    onClearQuery: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Surface(
+        color = ChromeSurface,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(14.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+            ) { onExpandedChange(true) },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = "Search",
+                tint = SearchIconTint,
+            )
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focusState ->
+                        if (focusState.isFocused || query.isNotBlank()) {
+                            onExpandedChange(true)
+                        }
+                    },
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = Color(0xDFF4FBFF),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                ),
+                decorationBox = { innerTextField ->
+                    if (query.isBlank()) {
+                        Text(
+                            text = "Search places or coordinates",
+                            color = Color(0x8FF4FBFF),
+                            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                        )
+                    }
+                    innerTextField()
+                },
+            )
+            Icon(
+                imageVector = if (query.isNotBlank()) Icons.Outlined.Clear else Icons.Outlined.Mic,
+                contentDescription = if (query.isNotBlank()) "Clear search" else "Voice search",
+                tint = SearchIconTint,
+                modifier = Modifier.clickable {
+                    if (query.isNotBlank()) {
+                        onClearQuery()
+                    } else {
+                        onExpandedChange(!expanded)
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchResultDropdown(
+    query: String,
+    results: List<MapSearchResultUi>,
+    onSelectResult: (MapPlaceSelection) -> Unit,
+    onClearRecent: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = ChromeSurface,
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(16.dp)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (query.isBlank()) "Recent places" else "Search results",
+                    color = Color(0xBFF4FBFF),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (query.isBlank()) {
+                    Text(
+                        text = "Clear",
+                        color = AccentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.clickable(onClick = onClearRecent),
+                    )
+                }
+            }
+            results.forEach { result ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x70161C25))
+                        .clickable { onSelectResult(result.place) }
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = result.place.title,
+                            color = Color(0xDFF4FBFF),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = result.supportingText,
+                            color = Color(0x99F4FBFF),
+                            fontSize = 10.sp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingIconButton(
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit,
+    active: Boolean = false,
+    warning: Boolean = false,
+) {
+    Surface(
+        color = ChromeSurface,
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = when {
+                warning -> WarningBorder
+                active -> AccentColor.copy(alpha = 0.7f)
+                else -> ChromeBorder
+            },
+        ),
+        modifier = Modifier
+            .size(38.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            icon()
+        }
+    }
+}
+
+private fun iconTint(
+    active: Boolean = false,
+    warning: Boolean = false,
+): Color = when {
+    warning -> WarningTint
+    active -> AccentColor
+    else -> IconTint
+}
+
+private val ChromeSurface = Color(0xE60C1018)
+private val ChromeBorder = Color(0x1FFFFFFF)
+private val ChromeSnackbarSurface = Color(0xF20C1018)
+private val IconTint = Color(0xDFF4FBFF)
+private val SearchIconTint = Color(0xBFF4FBFF)
+private val AccentColor = Color(0xFF63D2A3)
+private val WarningTint = Color(0xFFF2C15C)
+private val WarningBorder = Color(0x80F2C15C)

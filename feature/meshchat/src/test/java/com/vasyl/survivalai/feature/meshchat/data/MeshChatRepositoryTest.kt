@@ -1,0 +1,706 @@
+package com.vasyl.survivalai.feature.meshchat.data
+
+import com.vasyl.survivalai.core.data.db.entity.MeshConversationEntity
+import com.vasyl.survivalai.core.data.db.entity.MeshMessageEntity
+import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
+import com.vasyl.survivalai.feature.meshchat.identity.MeshIdentityManager
+import com.vasyl.survivalai.feature.meshchat.protocol.MeshDuplicateFilter
+import com.vasyl.survivalai.feature.meshchat.protocol.MeshEnvelope
+import com.vasyl.survivalai.feature.meshchat.protocol.MeshMessageType
+import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
+import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportEvent
+import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MeshChatRepositoryTest {
+
+    @Test
+    fun `sendMessage queues when peer is unavailable`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = false)
+
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "stay dark")
+
+        assertTrue(environment.transport.sentEnvelopes.isEmpty())
+        assertEquals("QUEUED", environment.messages.single().status)
+    }
+
+    @Test
+    fun `sendMessage uses transport when peer is nearby`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "check in")
+
+        assertEquals(1, environment.transport.sentEnvelopes.size)
+        assertEquals("SENDING", environment.messages.single().status)
+    }
+
+    @Test
+    fun `ack event marks outbound message delivered`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "ack me")
+        val messageId = environment.messages.single().messageId
+
+        environment.transport.events.emit(MeshTransportEvent.AckReceived(messageId = messageId))
+
+        assertEquals("DELIVERED", environment.messages.single().status)
+    }
+
+    @Test
+    fun `incoming text creates a single persisted message even when duplicated`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+        val envelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = "local-alpha",
+            conversationId = "conv-bravo",
+            timestampMs = 77L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            payloadBytes = "copy once".encodeToByteArray(),
+            signature = null,
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = envelope,
+            ),
+        )
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = envelope,
+            ),
+        )
+
+        assertEquals(1, environment.messages.size)
+        assertEquals("RECEIVED", environment.messages.single().status)
+    }
+
+    @Test
+    fun `peer observed flushes queued outbound messages`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = false)
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "flush me")
+        val queuedMessage = environment.messages.single()
+
+        environment.transport.events.emit(
+            MeshTransportEvent.PeerObserved(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                displayName = "Bravo",
+            ),
+        )
+
+        assertTrue(environment.transport.sentEnvelopes.map(MeshEnvelope::messageId).contains(queuedMessage.messageId))
+        assertEquals("SENDING", environment.messages.single().status)
+    }
+
+    @Test
+    fun `message timeout requeues while retry budget remains`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true, sendTimeoutMs = 30L)
+
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "time me out")
+        Thread.sleep(120L)
+
+        assertEquals("QUEUED", environment.messages.single().status)
+        assertEquals(1, environment.messages.single().retryCount)
+    }
+
+    @Test
+    fun `message timeout fails after max retry attempts`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true, sendTimeoutMs = 30L)
+
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "time me out")
+        Thread.sleep(120L)
+        environment.transport.events.emit(
+            MeshTransportEvent.PeerObserved(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                displayName = "Bravo",
+            ),
+        )
+        Thread.sleep(120L)
+        environment.transport.events.emit(
+            MeshTransportEvent.PeerObserved(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                displayName = "Bravo",
+            ),
+        )
+        Thread.sleep(120L)
+
+        assertEquals("FAILED", environment.messages.single().status)
+        assertEquals(3, environment.messages.single().retryCount)
+    }
+
+    @Test
+    fun `transport failures requeue until max retry attempts is reached`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true, transportFailures = 3)
+
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "retry me")
+        assertEquals("QUEUED", environment.messages.single().status)
+        assertEquals(1, environment.messages.single().retryCount)
+
+        environment.transport.events.emit(
+            MeshTransportEvent.PeerObserved(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                displayName = "Bravo",
+            ),
+        )
+        assertEquals("QUEUED", environment.messages.single().status)
+        assertEquals(2, environment.messages.single().retryCount)
+
+        environment.transport.events.emit(
+            MeshTransportEvent.PeerObserved(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                displayName = "Bravo",
+            ),
+        )
+        assertEquals("FAILED", environment.messages.single().status)
+        assertEquals(3, environment.messages.single().retryCount)
+        assertEquals(3, environment.transport.sentEnvelopes.count { it.type == MeshMessageType.Text })
+    }
+
+    @Test
+    fun `peer lost event marks peer unavailable`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+
+        environment.transport.events.emit(MeshTransportEvent.PeerLost(peerId = "peer-bravo"))
+
+        assertFalse(environment.peers.getValue("peer-bravo").isNearby)
+    }
+
+    @Test
+    fun `markConversationRead clears unread count`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true, unreadCount = 3)
+
+        environment.repository.markConversationRead(environment.conversationId)
+
+        assertEquals(0, environment.conversations.getValue(environment.conversationId).unreadCount)
+    }
+
+    @Test
+    fun `ensureChannelConversation creates stable channel thread without peer binding`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+
+        val firstId = environment.repository.ensureChannelConversation(channelKey = "ops", displayLabel = "#ops")
+        val secondId = environment.repository.ensureChannelConversation(channelKey = "ops", displayLabel = "#ops")
+
+        assertEquals(firstId, secondId)
+        val conversation = environment.conversations.getValue(firstId)
+        assertEquals("CHANNEL", conversation.conversationType)
+        assertEquals("ops", conversation.threadKey)
+        assertEquals("#ops", conversation.displayLabel)
+        assertEquals("HYBRID", conversation.transportHint)
+        assertNull(conversation.peerId)
+        assertTrue(environment.transport.registeredThreads.contains("CHANNEL:ops"))
+    }
+
+    @Test
+    fun `ensureLocationConversation creates geohash thread with internet transport hint`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+
+        val conversationId = environment.repository.ensureLocationConversation(
+            geohash = "dr5rsj7",
+            displayLabel = "block #dr5rsj7",
+        )
+
+        val conversation = environment.conversations.getValue(conversationId)
+        assertEquals("GEOHASH", conversation.conversationType)
+        assertEquals("dr5rsj7", conversation.threadKey)
+        assertEquals("NOSTR", conversation.transportHint)
+        assertEquals("block #dr5rsj7", conversation.displayLabel)
+        assertNull(conversation.peerId)
+        assertTrue(environment.transport.registeredThreads.contains("GEOHASH:dr5rsj7"))
+    }
+
+    @Test
+    fun `sendMessage broadcasts signed channel envelope for channel conversations`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+        val conversationId = environment.repository.ensureChannelConversation(
+            channelKey = "ops",
+            displayLabel = "#ops",
+        )
+
+        environment.repository.sendMessage(conversationId = conversationId, body = "status green")
+
+        assertEquals(1, environment.transport.broadcastEnvelopes.size)
+        val envelope = environment.transport.broadcastEnvelopes.single()
+        assertEquals(MeshMessageType.ChannelText, envelope.type)
+        assertEquals("CHANNEL", envelope.threadType)
+        assertEquals("ops", envelope.threadKey)
+        assertEquals("HYBRID", envelope.transportScope)
+        assertNotNull(envelope.signature)
+        assertEquals("SENT", environment.messages.single { it.conversationId == conversationId }.status)
+    }
+
+    @Test
+    fun `sendMessage publishes signed geohash envelope for location conversations`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+        val conversationId = environment.repository.ensureLocationConversation(
+            geohash = "dr5rsj7",
+            displayLabel = "block #dr5rsj7",
+        )
+
+        environment.repository.sendMessage(conversationId = conversationId, body = "river rising")
+
+        assertTrue(environment.transport.broadcastEnvelopes.isEmpty())
+        assertEquals(1, environment.transport.internetEnvelopes.size)
+        val envelope = environment.transport.internetEnvelopes.single()
+        assertEquals(MeshMessageType.LocationText, envelope.type)
+        assertEquals("GEOHASH", envelope.threadType)
+        assertEquals("dr5rsj7", envelope.threadKey)
+        assertEquals("NOSTR", envelope.transportScope)
+        assertNotNull(envelope.signature)
+        assertEquals("SENT", environment.messages.single { it.conversationId == conversationId }.status)
+    }
+
+    @Test
+    fun `sendMessage uses internet direct path when peer advertises nostr capability`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = false)
+        val (_, publicKeyHex) = com.vasyl.survivalai.feature.meshchat.transport.nostr.NostrCrypto.generateKeyPair()
+        environment.peers["peer-bravo"] = environment.peers.getValue("peer-bravo").copy(
+            capabilities = meshPeerCapabilities(
+                nostrPublicKeyHex = publicKeyHex,
+                supportsPrivateDirect = true,
+            ),
+        )
+
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "relay fallback")
+
+        assertTrue(environment.transport.sentEnvelopes.isEmpty())
+        assertEquals(1, environment.transport.internetEnvelopes.size)
+        assertEquals("NOSTR", environment.transport.internetEnvelopes.single().transportScope)
+        assertEquals("SENT", environment.messages.single().status)
+    }
+
+    @Test
+    fun `sendMessage keeps direct message queued when peer lacks private relay key`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = false)
+        environment.peers["peer-bravo"] = environment.peers.getValue("peer-bravo").copy(
+            transportType = "NOSTR",
+            capabilities = meshPeerCapabilities(
+                supportsPrivateDirect = false,
+            ),
+        )
+
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "hold for relay key")
+
+        assertTrue(environment.transport.internetEnvelopes.isEmpty())
+        assertEquals("QUEUED", environment.messages.single().status)
+    }
+
+    @Test
+    fun `repository startup re-registers persisted channel and geohash threads`() = runBlocking {
+        val environment = repositoryEnvironment(
+            peerNearby = true,
+            extraConversations = listOf(
+                MeshConversationEntity(
+                    conversationId = "mesh-channel-ops",
+                    peerId = null,
+                    conversationType = "CHANNEL",
+                    threadKey = "ops",
+                    displayLabel = "#ops",
+                    transportHint = "HYBRID",
+                    securityMode = "SIGNED",
+                    createdAtMs = 10L,
+                    updatedAtMs = 10L,
+                    unreadCount = 0,
+                    lastMessagePreview = null,
+                    lastMessageAtMs = null,
+                    isArchived = false,
+                    isMuted = false,
+                ),
+                MeshConversationEntity(
+                    conversationId = "mesh-geohash-dr5rsj7",
+                    peerId = null,
+                    conversationType = "GEOHASH",
+                    threadKey = "dr5rsj7",
+                    displayLabel = "block #dr5rsj7",
+                    transportHint = "NOSTR",
+                    securityMode = "SIGNED",
+                    createdAtMs = 20L,
+                    updatedAtMs = 20L,
+                    unreadCount = 0,
+                    lastMessagePreview = null,
+                    lastMessageAtMs = null,
+                    isArchived = false,
+                    isMuted = false,
+                ),
+            ),
+        )
+
+        assertTrue(environment.transport.registeredThreads.contains("CHANNEL:ops"))
+        assertTrue(environment.transport.registeredThreads.contains("GEOHASH:dr5rsj7"))
+    }
+
+    @Test
+    fun `announcement gossip teaches route used for offline direct send`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+        val announcement = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = null,
+            conversationId = "mesh-announcement-peer-bravo",
+            timestampMs = 101L,
+            ttl = 3,
+            type = MeshMessageType.Announcement,
+            threadType = "SYSTEM",
+            threadKey = "topology",
+            transportScope = "BLE",
+            securityMode = "SIGNED",
+            route = emptyList(),
+            payloadBytes = "peer-charlie".encodeToByteArray(),
+            signature = "sig-peer-bravo".encodeToByteArray(),
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = announcement,
+            ),
+        )
+        environment.peers["peer-charlie"] = environment.peers.getValue("peer-charlie").copy(isNearby = false)
+        val conversationId = environment.repository.ensureConversation("peer-charlie")
+
+        environment.repository.sendMessage(conversationId = conversationId, body = "route it")
+
+        assertEquals(1, environment.transport.sentTargets.size)
+        assertEquals("peer-bravo", environment.transport.sentTargets.single())
+        assertEquals(listOf("peer-bravo", "peer-charlie"), environment.transport.sentEnvelopes.single().route)
+        assertEquals("SENDING", environment.messages.single { it.conversationId == conversationId }.status)
+    }
+
+    @Test
+    fun `routed envelope for another peer relays to next hop instead of persisting locally`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+        val routedEnvelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = "peer-charlie",
+            conversationId = "mesh-peer-charlie",
+            timestampMs = 55L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            threadType = "DIRECT",
+            threadKey = null,
+            transportScope = "BLE",
+            securityMode = "SIGNED",
+            route = listOf("local-alpha", "peer-delta", "peer-charlie"),
+            payloadBytes = "forward only".encodeToByteArray(),
+            signature = "sig-peer-bravo".encodeToByteArray(),
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = routedEnvelope,
+            ),
+        )
+
+        assertTrue(environment.messages.isEmpty())
+        assertEquals(listOf("peer-delta"), environment.transport.sentTargets)
+        assertEquals(1, environment.transport.sentEnvelopes.size)
+        assertEquals("peer-charlie", environment.transport.sentEnvelopes.single().recipientId)
+    }
+
+    @Test
+    fun `routed envelope with exhausted ttl is dropped instead of relayed`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+        val routedEnvelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = "peer-charlie",
+            conversationId = "mesh-peer-charlie",
+            timestampMs = 55L,
+            ttl = 1,
+            type = MeshMessageType.Text,
+            threadType = "DIRECT",
+            threadKey = null,
+            transportScope = "BLE",
+            securityMode = "SIGNED",
+            route = listOf("local-alpha", "peer-delta", "peer-charlie"),
+            payloadBytes = "forward no more".encodeToByteArray(),
+            signature = "sig-peer-bravo".encodeToByteArray(),
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = routedEnvelope,
+            ),
+        )
+
+        assertTrue(environment.messages.isEmpty())
+        assertTrue(environment.transport.sentEnvelopes.isEmpty())
+    }
+
+    @Test
+    fun `incoming nostr envelope keeps sender out of nearby peer set`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = true)
+        val envelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-charlie",
+            recipientId = "local-alpha",
+            conversationId = "mesh-peer-charlie",
+            timestampMs = 222L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            threadType = "DIRECT",
+            threadKey = null,
+            transportScope = "NOSTR",
+            securityMode = "SIGNED",
+            payloadBytes = "from relay".encodeToByteArray(),
+            signature = "sig-peer-charlie".encodeToByteArray(),
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-charlie",
+                transportType = "NOSTR",
+                envelope = envelope,
+            ),
+        )
+
+        assertFalse(environment.peers.getValue("peer-charlie").isNearby)
+    }
+
+    @Test
+    fun `resetRuntimeState clears learned routes and registered threads`() = runBlocking {
+        val environment = repositoryEnvironment(
+            peerNearby = true,
+            extraConversations = listOf(
+                MeshConversationEntity(
+                    conversationId = "mesh-channel-ops",
+                    peerId = null,
+                    conversationType = "CHANNEL",
+                    threadKey = "ops",
+                    displayLabel = "#ops",
+                    transportHint = "HYBRID",
+                    securityMode = "SIGNED",
+                    createdAtMs = 10L,
+                    updatedAtMs = 10L,
+                    unreadCount = 0,
+                    lastMessagePreview = null,
+                    lastMessageAtMs = null,
+                    isArchived = false,
+                    isMuted = false,
+                ),
+            ),
+        )
+        val announcement = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = null,
+            conversationId = "mesh-announcement-peer-bravo",
+            timestampMs = 101L,
+            ttl = 3,
+            type = MeshMessageType.Announcement,
+            threadType = "SYSTEM",
+            threadKey = "topology",
+            transportScope = "BLE",
+            securityMode = "SIGNED",
+            route = emptyList(),
+            payloadBytes = "peer-charlie".encodeToByteArray(),
+            signature = "sig-peer-bravo".encodeToByteArray(),
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = announcement,
+            ),
+        )
+        environment.repository.resetRuntimeState()
+        val conversationId = environment.repository.ensureConversation("peer-charlie")
+
+        environment.repository.sendMessage(conversationId = conversationId, body = "after reset")
+
+        assertEquals("QUEUED", environment.messages.single { it.conversationId == conversationId }.status)
+        assertTrue(environment.transport.clearedRegisteredThreads)
+    }
+}
+
+private data class RepositoryEnvironment(
+    val repository: DefaultMeshChatRepository,
+    val transport: FakeMeshTransportManager,
+    val peers: MutableMap<String, MeshPeerEntity>,
+    val conversations: MutableMap<String, MeshConversationEntity>,
+    val messageStore: MutableList<MeshMessageEntity>,
+    val conversationId: String,
+) {
+    val messages: List<MeshMessageEntity>
+        get() = messageStore.toList()
+}
+
+private fun repositoryEnvironment(
+    peerNearby: Boolean,
+    sendTimeoutMs: Long = 15_000L,
+    unreadCount: Int = 0,
+    transportFailures: Int = 0,
+    extraConversations: List<MeshConversationEntity> = emptyList(),
+): RepositoryEnvironment {
+    val peers = mutableMapOf(
+        "peer-bravo" to MeshPeerEntity(
+            peerId = "peer-bravo",
+            displayName = "Bravo",
+            alias = null,
+            transportType = "BLE",
+            publicKeyBytes = "sig-peer-bravo".encodeToByteArray(),
+            firstSeenAtMs = 1L,
+            lastSeenAtMs = 2L,
+            trustState = "UNKNOWN",
+            isNearby = peerNearby,
+            capabilities = null,
+        ),
+        "peer-charlie" to MeshPeerEntity(
+            peerId = "peer-charlie",
+            displayName = "Charlie",
+            alias = null,
+            transportType = "BLE",
+            publicKeyBytes = "sig-peer-charlie".encodeToByteArray(),
+            firstSeenAtMs = 1L,
+            lastSeenAtMs = 2L,
+            trustState = "UNKNOWN",
+            isNearby = false,
+            capabilities = null,
+        ),
+        "peer-delta" to MeshPeerEntity(
+            peerId = "peer-delta",
+            displayName = "Delta",
+            alias = null,
+            transportType = "BLE",
+            publicKeyBytes = "sig-peer-delta".encodeToByteArray(),
+            firstSeenAtMs = 1L,
+            lastSeenAtMs = 2L,
+            trustState = "UNKNOWN",
+            isNearby = true,
+            capabilities = null,
+        ),
+    )
+    val conversations = mutableMapOf(
+        "conv-bravo" to MeshConversationEntity(
+            conversationId = "conv-bravo",
+            peerId = "peer-bravo",
+            conversationType = "DIRECT",
+            threadKey = null,
+            displayLabel = "Bravo",
+            transportHint = "BLE",
+            securityMode = "PLAINTEXT",
+            createdAtMs = 1L,
+            updatedAtMs = 1L,
+            unreadCount = unreadCount,
+            lastMessagePreview = null,
+            lastMessageAtMs = null,
+            isArchived = false,
+            isMuted = false,
+        ),
+    ).apply {
+        extraConversations.forEach { conversation ->
+            this[conversation.conversationId] = conversation
+        }
+    }
+    val messages = mutableListOf<MeshMessageEntity>()
+    val transport = FakeMeshTransportManager(remainingFailures = transportFailures)
+    val repository = DefaultMeshChatRepository(
+        peerStore = InMemoryMeshPeerStore(peers),
+        conversationStore = InMemoryMeshConversationStore(conversations),
+        messageStore = InMemoryMeshMessageStore(messages),
+        transportManager = transport,
+        identityManager = object : MeshIdentityManager {
+            override val localPeerId: String = "local-alpha"
+            override val displayName: String = "Alpha"
+            override val publicKey: ByteArray = "sig-local-alpha".encodeToByteArray()
+
+            override fun sign(payload: ByteArray): ByteArray = "sig-local-alpha".encodeToByteArray()
+
+            override fun verify(
+                payload: ByteArray,
+                signature: ByteArray?,
+                publicKey: ByteArray?,
+            ): Boolean = signature != null && publicKey != null && signature.contentEquals(publicKey)
+        },
+        duplicateFilter = MeshDuplicateFilter(windowSize = 32),
+        scope = CoroutineScope(Dispatchers.Unconfined),
+        sendTimeoutMs = sendTimeoutMs,
+    )
+    return RepositoryEnvironment(
+        repository = repository,
+        transport = transport,
+        peers = peers,
+        conversations = conversations,
+        messageStore = messages,
+        conversationId = "conv-bravo",
+    )
+}
+
+private class FakeMeshTransportManager(
+    private var remainingFailures: Int = 0,
+) : MeshTransportManager {
+    override val availability = MutableStateFlow<MeshTransportAvailability>(
+        MeshTransportAvailability.Ready(isScanning = true),
+    )
+    override val events = MutableSharedFlow<MeshTransportEvent>(extraBufferCapacity = 8)
+    val sentEnvelopes = mutableListOf<MeshEnvelope>()
+    val sentTargets = mutableListOf<String>()
+    val broadcastEnvelopes = mutableListOf<MeshEnvelope>()
+    val internetEnvelopes = mutableListOf<MeshEnvelope>()
+    val registeredThreads = mutableListOf<String>()
+    var clearedRegisteredThreads = false
+
+    override suspend fun send(peerId: String, envelope: MeshEnvelope): Result<Unit> {
+        sentTargets += peerId
+        sentEnvelopes += envelope
+        if (envelope.type != MeshMessageType.Announcement && remainingFailures > 0) {
+            remainingFailures -= 1
+            return Result.failure(IllegalStateException("Simulated send failure"))
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun broadcast(envelope: MeshEnvelope, excludingPeerIds: Set<String>): Result<Unit> {
+        broadcastEnvelopes += envelope
+        return Result.success(Unit)
+    }
+
+    override suspend fun publishToInternet(envelope: MeshEnvelope): Result<Unit> {
+        internetEnvelopes += envelope
+        return Result.success(Unit)
+    }
+
+    override fun startRuntime() = Unit
+
+    override fun stopRuntime() = Unit
+
+    override fun resumeScanning() = Unit
+
+    override fun pauseScanning() = Unit
+
+    override fun registerThread(conversationType: String, threadKey: String) {
+        registeredThreads += "$conversationType:$threadKey"
+    }
+
+    override fun clearRegisteredThreads() {
+        clearedRegisteredThreads = true
+        registeredThreads.clear()
+    }
+}

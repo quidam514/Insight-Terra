@@ -1,0 +1,33 @@
+.gradle/
+.idea/
+.tools/
+.venv/
+build/
+captures/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.idsig
+**/build/
+**/dist/
+**/node_modules/
+backend/node_modules/
+backend/dist/
+Insight Package Store/node_modules/
+Insight Package Store/dist/
+TEMP/
+release/
+*.apk
+*.aab
+*:Zone.Identifier
+*.iml
+*.log
+/tmp-*
+hs_err_pid*.log
+replay_pid*.log
+ui.txt
+core/llm/.cxx/
+Thumbs.db
+.DS_Store

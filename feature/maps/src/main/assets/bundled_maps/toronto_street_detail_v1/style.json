@@ -1,0 +1,311 @@
+{
+  "version": 8,
+  "name": "Toronto Street Detail",
+  "sources": {
+    "toronto-streets": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": { "class": "water", "name": "Lake Ontario" },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [[
+                [-79.78, 43.45], [-79.0, 43.45], [-79.0, 43.56], [-79.78, 43.56], [-79.78, 43.45]
+              ]]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "land", "name": "Toronto Ops Area" },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [[
+                [-79.78, 43.56], [-79.0, 43.56], [-79.0, 43.92], [-79.78, 43.92], [-79.78, 43.56]
+              ]]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "park", "name": "High Park" },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [[
+                [-79.489, 43.642], [-79.451, 43.642], [-79.451, 43.663], [-79.489, 43.663], [-79.489, 43.642]
+              ]]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "park", "name": "Don Valley" },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [[
+                [-79.378, 43.676], [-79.327, 43.676], [-79.327, 43.737], [-79.378, 43.737], [-79.378, 43.676]
+              ]]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "highway", "name": "Highway 401" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.78, 43.731], [-79.69, 43.731], [-79.60, 43.731], [-79.50, 43.731],
+                [-79.40, 43.731], [-79.30, 43.731], [-79.20, 43.731], [-79.10, 43.731]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "highway", "name": "Gardiner Expressway" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.54, 43.618], [-79.49, 43.620], [-79.45, 43.625], [-79.41, 43.631],
+                [-79.38, 43.637], [-79.35, 43.641], [-79.30, 43.646], [-79.23, 43.654]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "highway", "name": "Don Valley Parkway" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.352, 43.620], [-79.350, 43.638], [-79.349, 43.658], [-79.347, 43.682],
+                [-79.343, 43.706], [-79.337, 43.726], [-79.332, 43.744]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "arterial", "name": "Yonge Street" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.386, 43.580], [-79.384, 43.606], [-79.383, 43.630], [-79.383, 43.6532],
+                [-79.381, 43.676], [-79.379, 43.702], [-79.376, 43.730], [-79.373, 43.760]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "arterial", "name": "Bloor Street" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.54, 43.666], [-79.50, 43.666], [-79.46, 43.666], [-79.42, 43.666],
+                [-79.38, 43.666], [-79.34, 43.666], [-79.30, 43.666], [-79.24, 43.667]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "arterial", "name": "Queen Street" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.56, 43.646], [-79.51, 43.646], [-79.47, 43.646], [-79.43, 43.646],
+                [-79.39, 43.647], [-79.35, 43.648], [-79.31, 43.650], [-79.24, 43.653]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "arterial", "name": "King Street" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.53, 43.639], [-79.49, 43.640], [-79.45, 43.640], [-79.41, 43.641],
+                [-79.37, 43.642], [-79.33, 43.643], [-79.29, 43.645]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "arterial", "name": "University Avenue" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.393, 43.640], [-79.392, 43.646], [-79.392, 43.651], [-79.392, 43.657], [-79.391, 43.664]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "street", "name": "Spadina Avenue" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.406, 43.632], [-79.405, 43.641], [-79.404, 43.651], [-79.403, 43.660], [-79.402, 43.669]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "street", "name": "Bathurst Street" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.417, 43.618], [-79.416, 43.632], [-79.415, 43.646], [-79.414, 43.660], [-79.413, 43.675]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "street", "name": "Bay Street" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.385, 43.639], [-79.385, 43.646], [-79.385, 43.6532], [-79.385, 43.660], [-79.385, 43.668]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "street", "name": "Danforth Avenue" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.33, 43.676], [-79.29, 43.678], [-79.25, 43.681], [-79.21, 43.684], [-79.17, 43.686]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "rail", "name": "Lakeshore Transit Corridor" },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [-79.62, 43.602], [-79.54, 43.607], [-79.47, 43.614], [-79.41, 43.623],
+                [-79.36, 43.631], [-79.29, 43.643], [-79.22, 43.657]
+              ]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "poi", "name": "Command Post" },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [-79.3832, 43.6532]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "poi", "name": "Harbourfront" },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [-79.3805, 43.6387]
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": { "class": "poi", "name": "North York Node" },
+            "geometry": {
+              "type": "Point",
+              "coordinates": [-79.4130, 43.7615]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#07131b"
+      }
+    },
+    {
+      "id": "land",
+      "type": "fill",
+      "source": "toronto-streets",
+      "filter": ["==", ["get", "class"], "land"],
+      "paint": {
+        "fill-color": "#102331",
+        "fill-opacity": 1.0
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "toronto-streets",
+      "filter": ["==", ["get", "class"], "water"],
+      "paint": {
+        "fill-color": "#0a2535",
+        "fill-opacity": 1.0
+      }
+    },
+    {
+      "id": "parks",
+      "type": "fill",
+      "source": "toronto-streets",
+      "filter": ["==", ["get", "class"], "park"],
+      "paint": {
+        "fill-color": "#123829",
+        "fill-opacity": 0.85
+      }
+    },
+    {
+      "id": "streets",
+      "type": "line",
+      "source": "toronto-streets",
+      "filter": ["==", ["get", "class"], "street"],
+      "paint": {
+        "line-color": "#476477",
+        "line-width": 1.4,
+        "line-opacity": 0.95
+      }
+    },
+    {
+      "id": "arterials",
+      "type": "line",
+      "source": "toronto-streets",
+      "filter": ["==", ["get", "class"], "arterial"],
+      "paint": {
+        "line-color": "#7fa7bc",
+        "line-width": 2.3,
+        "line-opacity": 0.95
+      }
+    },
+    {
+      "id": "highways",
+      "type": "line",
+      "source": "toronto-streets",
+      "filter": ["==", ["get", "class"], "highway"],
+      "paint": {
+        "line-color": "#f0c26b",
+        "line-width": 3.8,
+        "line-opacity": 0.96
+      }
+    },
+    {
+      "id": "rail",
+      "type": "line",
+      "source": "toronto-streets",
+      "filter": ["==", ["get", "class"], "rail"],
+      "paint": {
+        "line-color": "#7ee0be",
+        "line-width": 2.2,
+        "line-opacity": 0.88
+      }
+    },
+    {
+      "id": "poi",
+      "type": "circle",
+      "source": "toronto-streets",
+      "filter": ["==", ["get", "class"], "poi"],
+      "paint": {
+        "circle-color": "#f7c948",
+        "circle-radius": 5.5,
+        "circle-stroke-color": "#07131b",
+        "circle-stroke-width": 1.8
+      }
+    }
+  ]
+}

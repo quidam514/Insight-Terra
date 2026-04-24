@@ -1,0 +1,768 @@
+package com.vasyl.survivalai.feature.meshchat.data
+
+import com.vasyl.survivalai.core.data.db.entity.MeshConversationEntity
+import com.vasyl.survivalai.core.data.db.entity.MeshMessageEntity
+import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
+import com.vasyl.survivalai.feature.meshchat.identity.MeshIdentityManager
+import com.vasyl.survivalai.feature.meshchat.protocol.MeshDuplicateFilter
+import com.vasyl.survivalai.feature.meshchat.protocol.MeshEnvelope
+import com.vasyl.survivalai.feature.meshchat.protocol.MeshMessageType
+import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportEvent
+import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+
+@Singleton
+class DefaultMeshChatRepository internal constructor(
+    private val peerStore: MeshPeerStore,
+    private val conversationStore: MeshConversationStore,
+    private val messageStore: MeshMessageStore,
+    private val transportManager: MeshTransportManager,
+    private val identityManager: MeshIdentityManager,
+    private val duplicateFilter: MeshDuplicateFilter,
+    private val scope: CoroutineScope,
+    private val sendTimeoutMs: Long,
+) {
+    companion object {
+        private const val maxSendAttempts = 3
+    }
+
+    @Inject
+    constructor(
+        peerStore: MeshPeerStore,
+        conversationStore: MeshConversationStore,
+        messageStore: MeshMessageStore,
+        transportManager: MeshTransportManager,
+        identityManager: MeshIdentityManager,
+        duplicateFilter: MeshDuplicateFilter,
+    ) : this(
+        peerStore = peerStore,
+        conversationStore = conversationStore,
+        messageStore = messageStore,
+        transportManager = transportManager,
+        identityManager = identityManager,
+        duplicateFilter = duplicateFilter,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        sendTimeoutMs = 15_000L,
+    )
+
+    private val pendingDeliveryTimeouts = ConcurrentHashMap<String, Job>()
+    private val nearbyPeerIds = ConcurrentHashMap.newKeySet<String>()
+    private val topologyGraph = ConcurrentHashMap<String, MutableSet<String>>()
+
+    init {
+        scope.launch {
+            peerStore.getNearbyPeers().forEach { peer ->
+                nearbyPeerIds += peer.peerId
+                connectPeers(identityManager.localPeerId, peer.peerId)
+            }
+            conversationStore.getThreadConversations().forEach { conversation ->
+                val threadKey = conversation.threadKey ?: return@forEach
+                transportManager.registerThread(
+                    conversationType = conversation.conversationType,
+                    threadKey = threadKey,
+                )
+            }
+        }
+        transportManager.events
+            .onEach { event -> handleTransportEvent(event) }
+            .launchIn(scope)
+    }
+
+    suspend fun sendMessage(
+        conversationId: String,
+        body: String,
+    ): Result<Unit> {
+        val conversation = conversationStore.get(conversationId)
+            ?: return Result.failure(IllegalArgumentException("Unknown conversation."))
+        val timestampMs = System.currentTimeMillis()
+        val messageId = UUID.randomUUID().toString()
+        return when (conversation.conversationType) {
+            "DIRECT" -> sendDirectMessage(
+                conversation = conversation,
+                body = body,
+                messageId = messageId,
+                timestampMs = timestampMs,
+            )
+
+            "CHANNEL" -> sendBroadcastMessage(
+                conversation = conversation,
+                body = body,
+                messageId = messageId,
+                timestampMs = timestampMs,
+                messageType = MeshMessageType.ChannelText,
+                transportScope = "HYBRID",
+            )
+
+            "GEOHASH" -> sendBroadcastMessage(
+                conversation = conversation,
+                body = body,
+                messageId = messageId,
+                timestampMs = timestampMs,
+                messageType = MeshMessageType.LocationText,
+                transportScope = "NOSTR",
+            )
+
+            else -> Result.failure(
+                IllegalArgumentException("Unsupported conversation type ${conversation.conversationType}."),
+            )
+        }
+    }
+
+    suspend fun ensureConversation(peerId: String): String {
+        return ensureDirectConversation(peerId)
+    }
+
+    suspend fun ensureDirectConversation(peerId: String): String {
+        val existing = conversationStore.getByPeerId(peerId)
+        if (existing != null) {
+            return existing.conversationId
+        }
+        val peer = peerStore.get(peerId)
+            ?: MeshPeerEntity(
+                peerId = peerId,
+                displayName = peerId.takeLast(6),
+                alias = null,
+                transportType = "BLE",
+                publicKeyBytes = null,
+                firstSeenAtMs = System.currentTimeMillis(),
+                lastSeenAtMs = System.currentTimeMillis(),
+                trustState = "UNKNOWN",
+                isNearby = false,
+                capabilities = null,
+            ).also { generatedPeer ->
+                peerStore.upsert(generatedPeer)
+            }
+        val conversationId = "mesh-$peerId"
+        conversationStore.upsert(
+            MeshConversationEntity(
+                conversationId = conversationId,
+                peerId = peerId,
+                conversationType = "DIRECT",
+                threadKey = null,
+                displayLabel = peer.alias ?: peer.displayName,
+                transportHint = peer.transportType,
+                securityMode = "SIGNED",
+                createdAtMs = System.currentTimeMillis(),
+                updatedAtMs = System.currentTimeMillis(),
+                unreadCount = 0,
+                lastMessagePreview = null,
+                lastMessageAtMs = null,
+            ),
+        )
+        return conversationId
+    }
+
+    suspend fun ensureChannelConversation(channelKey: String, displayLabel: String): String {
+        val normalizedKey = channelKey.trim().trimStart('#').lowercase()
+        val existing = conversationStore.getByTypeAndThreadKey(
+            conversationType = "CHANNEL",
+            threadKey = normalizedKey,
+        )
+        if (existing != null) {
+            return existing.conversationId
+        }
+        val conversationId = "mesh-channel-$normalizedKey"
+        val now = System.currentTimeMillis()
+        conversationStore.upsert(
+            MeshConversationEntity(
+                conversationId = conversationId,
+                peerId = null,
+                conversationType = "CHANNEL",
+                threadKey = normalizedKey,
+                displayLabel = displayLabel,
+                transportHint = "HYBRID",
+                securityMode = "SIGNED",
+                createdAtMs = now,
+                updatedAtMs = now,
+                unreadCount = 0,
+                lastMessagePreview = null,
+                lastMessageAtMs = null,
+            ),
+        )
+        transportManager.registerThread(conversationType = "CHANNEL", threadKey = normalizedKey)
+        return conversationId
+    }
+
+    suspend fun ensureLocationConversation(geohash: String, displayLabel: String): String {
+        val normalizedGeohash = geohash.trim().lowercase()
+        val existing = conversationStore.getByTypeAndThreadKey(
+            conversationType = "GEOHASH",
+            threadKey = normalizedGeohash,
+        )
+        if (existing != null) {
+            return existing.conversationId
+        }
+        val conversationId = "mesh-geohash-$normalizedGeohash"
+        val now = System.currentTimeMillis()
+        conversationStore.upsert(
+            MeshConversationEntity(
+                conversationId = conversationId,
+                peerId = null,
+                conversationType = "GEOHASH",
+                threadKey = normalizedGeohash,
+                displayLabel = displayLabel,
+                transportHint = "NOSTR",
+                securityMode = "SIGNED",
+                createdAtMs = now,
+                updatedAtMs = now,
+                unreadCount = 0,
+                lastMessagePreview = null,
+                lastMessageAtMs = null,
+            ),
+        )
+        transportManager.registerThread(conversationType = "GEOHASH", threadKey = normalizedGeohash)
+        return conversationId
+    }
+
+    suspend fun markConversationRead(conversationId: String) {
+        conversationStore.clearUnreadCount(conversationId)
+    }
+
+    fun resetRuntimeState() {
+        pendingDeliveryTimeouts.values.forEach(Job::cancel)
+        pendingDeliveryTimeouts.clear()
+        nearbyPeerIds.clear()
+        topologyGraph.clear()
+        duplicateFilter.clear()
+        transportManager.stopRuntime()
+        transportManager.clearRegisteredThreads()
+        transportManager.startRuntime()
+        transportManager.resumeScanning()
+    }
+
+    private suspend fun sendDirectMessage(
+        conversation: MeshConversationEntity,
+        body: String,
+        messageId: String,
+        timestampMs: Long,
+    ): Result<Unit> {
+        val peerId = conversation.peerId
+            ?: return Result.failure(
+                IllegalArgumentException(
+                    "Conversation ${conversation.conversationId} is not bound to a direct peer.",
+                ),
+            )
+        val peer = peerStore.get(peerId)
+            ?: return Result.failure(IllegalArgumentException("Unknown peer."))
+        val route = if (peer.isNearby) emptyList() else resolveRoute(peer.peerId)
+        val prefersRelayLane = peer.transportType == "NOSTR" || peer.supportsPrivateNostrDirect()
+        val relayReady = peer.supportsPrivateNostrDirect()
+        val transportScope = when {
+            peer.isNearby || route.isNotEmpty() -> "BLE"
+            prefersRelayLane -> "NOSTR"
+            else -> conversation.transportHint ?: peer.transportType
+        }
+        val envelope = buildSignedEnvelope(
+            messageId = messageId,
+            recipientId = peer.peerId,
+            conversationId = conversation.conversationId,
+            timestampMs = timestampMs,
+            type = MeshMessageType.Text,
+            threadType = "DIRECT",
+            threadKey = null,
+            transportScope = transportScope,
+            payload = body.encodeToByteArray(),
+            route = route,
+        )
+        val initialStatus = when {
+            peer.isNearby || route.isNotEmpty() -> "SENDING"
+            transportScope == "NOSTR" && relayReady -> "SENDING"
+            else -> "QUEUED"
+        }
+        persistOutgoingMessage(
+            conversation = conversation,
+            messageId = messageId,
+            recipientId = peer.peerId,
+            body = body,
+            timestampMs = timestampMs,
+            transportType = envelope.transportScope,
+            status = initialStatus,
+        )
+        return when {
+            peer.isNearby -> transportManager.send(peer.peerId, envelope)
+                .onSuccess { scheduleDeliveryTimeout(messageId) }
+                .onFailure { handleDeliveryFailure(messageId, it.message) }
+
+            route.isNotEmpty() -> transportManager.send(route.first(), envelope)
+                .onSuccess { scheduleDeliveryTimeout(messageId) }
+                .onFailure { handleDeliveryFailure(messageId, it.message) }
+
+            transportScope == "NOSTR" && relayReady ->
+                transportManager.publishToInternet(envelope)
+                    .onSuccess { messageStore.updateStatus(messageId, status = "SENT") }
+                    .onFailure { handleDeliveryFailure(messageId, it.message) }
+
+            else -> Result.success(Unit)
+        }
+    }
+
+    private suspend fun sendBroadcastMessage(
+        conversation: MeshConversationEntity,
+        body: String,
+        messageId: String,
+        timestampMs: Long,
+        messageType: MeshMessageType,
+        transportScope: String,
+    ): Result<Unit> {
+        val envelope = buildSignedEnvelope(
+            messageId = messageId,
+            recipientId = null,
+            conversationId = conversation.conversationId,
+            timestampMs = timestampMs,
+            type = messageType,
+            threadType = conversation.conversationType,
+            threadKey = conversation.threadKey,
+            transportScope = transportScope,
+            payload = body.encodeToByteArray(),
+        )
+        persistOutgoingMessage(
+            conversation = conversation,
+            messageId = messageId,
+            recipientId = null,
+            body = body,
+            timestampMs = timestampMs,
+            transportType = transportScope,
+            status = "SENDING",
+        )
+        var delivered = false
+        if (transportScope == "HYBRID" || transportScope == "BLE") {
+            transportManager.broadcast(envelope)
+                .onSuccess { delivered = true }
+        }
+        if (transportScope == "HYBRID" || transportScope == "NOSTR") {
+            transportManager.publishToInternet(envelope)
+                .onSuccess { delivered = true }
+        }
+        return if (delivered) {
+            messageStore.updateStatus(messageId, status = "SENT")
+            Result.success(Unit)
+        } else {
+            handleDeliveryFailure(messageId, "No transport accepted broadcast message.")
+        }
+    }
+
+    private suspend fun handleTransportEvent(event: MeshTransportEvent) {
+        when (event) {
+            is MeshTransportEvent.PeerObserved -> {
+                nearbyPeerIds += event.peerId
+                connectPeers(identityManager.localPeerId, event.peerId)
+                val existingPeer = peerStore.get(event.peerId)
+                val now = System.currentTimeMillis()
+                peerStore.upsert(
+                    existingPeer?.copy(
+                        displayName = event.displayName ?: existingPeer.displayName,
+                        transportType = event.transportType,
+                        lastSeenAtMs = now,
+                        isNearby = event.isNearby,
+                    ) ?: MeshPeerEntity(
+                        peerId = event.peerId,
+                        displayName = event.displayName ?: event.peerId.takeLast(6),
+                        alias = null,
+                        transportType = event.transportType,
+                        publicKeyBytes = null,
+                        firstSeenAtMs = now,
+                        lastSeenAtMs = now,
+                        trustState = "UNKNOWN",
+                        isNearby = event.isNearby,
+                        capabilities = null,
+                    ),
+                )
+                flushQueuedMessages(peerId = event.peerId)
+                if (event.isNearby) {
+                    publishTopologyAnnouncement(excludingPeerId = event.peerId)
+                }
+            }
+
+            is MeshTransportEvent.PeerLost -> {
+                nearbyPeerIds.remove(event.peerId)
+                disconnectPeers(identityManager.localPeerId, event.peerId)
+                val existingPeer = peerStore.get(event.peerId) ?: return
+                peerStore.upsert(existingPeer.copy(isNearby = false))
+            }
+
+            is MeshTransportEvent.AckReceived -> {
+                cancelDeliveryTimeout(event.messageId)
+                messageStore.updateStatus(event.messageId, status = "DELIVERED")
+            }
+
+            is MeshTransportEvent.EnvelopeReceived -> {
+                val envelope = event.envelope
+                if (duplicateFilter.isDuplicate(envelope.senderId, envelope.messageId)) {
+                    return
+                }
+                val existingPeer = peerStore.get(event.peerId)
+                val peer = existingPeer ?: MeshPeerEntity(
+                    peerId = event.peerId,
+                    displayName = event.peerId.takeLast(6),
+                    alias = null,
+                    transportType = event.transportType,
+                    publicKeyBytes = null,
+                    firstSeenAtMs = envelope.timestampMs,
+                    lastSeenAtMs = envelope.timestampMs,
+                    trustState = "UNKNOWN",
+                    isNearby = true,
+                    capabilities = null,
+                )
+                if (
+                    peer.publicKeyBytes != null &&
+                    envelope.signature != null &&
+                    !identityManager.verify(signaturePayload(envelope), envelope.signature, peer.publicKeyBytes)
+                ) {
+                    return
+                }
+                peerStore.upsert(
+                    peer.copy(
+                        transportType = event.transportType,
+                        lastSeenAtMs = envelope.timestampMs,
+                        isNearby = event.transportType == "BLE" && event.peerId in nearbyPeerIds,
+                    ),
+                )
+                if (shouldRelayEnvelope(envelope)) {
+                    relayEnvelope(envelope)
+                    return
+                }
+                if (envelope.type == MeshMessageType.Announcement) {
+                    val reachablePeers = envelope.payloadBytes.decodeToString()
+                        .split(',')
+                        .map(String::trim)
+                        .filter(String::isNotBlank)
+                    learnTopology(originPeerId = envelope.senderId, reachablePeers = reachablePeers)
+                    return
+                }
+                persistIncomingEnvelope(event = event, peer = peer)
+            }
+        }
+    }
+
+    private suspend fun persistIncomingEnvelope(
+        event: MeshTransportEvent.EnvelopeReceived,
+        peer: MeshPeerEntity,
+    ) {
+        val envelope = event.envelope
+        val conversation = when (envelope.threadType) {
+            "CHANNEL" -> {
+                val threadKey = envelope.threadKey ?: envelope.conversationId.removePrefix("mesh-channel-")
+                conversationStore.getByTypeAndThreadKey("CHANNEL", threadKey)
+                    ?: MeshConversationEntity(
+                        conversationId = "mesh-channel-$threadKey",
+                        peerId = null,
+                        conversationType = "CHANNEL",
+                        threadKey = threadKey,
+                        displayLabel = "#$threadKey",
+                        transportHint = "HYBRID",
+                        securityMode = envelope.securityMode,
+                        createdAtMs = envelope.timestampMs,
+                        updatedAtMs = envelope.timestampMs,
+                        unreadCount = 0,
+                        lastMessagePreview = null,
+                        lastMessageAtMs = null,
+                    )
+            }
+
+            "GEOHASH" -> {
+                val geohash = envelope.threadKey ?: envelope.conversationId.removePrefix("mesh-geohash-")
+                conversationStore.getByTypeAndThreadKey("GEOHASH", geohash)
+                    ?: MeshConversationEntity(
+                        conversationId = "mesh-geohash-$geohash",
+                        peerId = null,
+                        conversationType = "GEOHASH",
+                        threadKey = geohash,
+                        displayLabel = "block #$geohash",
+                        transportHint = "NOSTR",
+                        securityMode = envelope.securityMode,
+                        createdAtMs = envelope.timestampMs,
+                        updatedAtMs = envelope.timestampMs,
+                        unreadCount = 0,
+                        lastMessagePreview = null,
+                        lastMessageAtMs = null,
+                    )
+            }
+
+            else -> {
+                conversationStore.get(envelope.conversationId)
+                    ?: conversationStore.getByPeerId(event.peerId)
+                    ?: MeshConversationEntity(
+                        conversationId = envelope.conversationId,
+                        peerId = event.peerId,
+                        conversationType = "DIRECT",
+                        threadKey = null,
+                        displayLabel = peer.alias ?: peer.displayName,
+                        transportHint = event.transportType,
+                        securityMode = envelope.securityMode,
+                        createdAtMs = envelope.timestampMs,
+                        updatedAtMs = envelope.timestampMs,
+                        unreadCount = 0,
+                        lastMessagePreview = null,
+                        lastMessageAtMs = null,
+                    )
+            }
+        }
+        val body = envelope.payloadBytes.decodeToString()
+        if (messageStore.getByMessageId(envelope.messageId) == null) {
+            messageStore.insert(
+                MeshMessageEntity(
+                    messageId = envelope.messageId,
+                    conversationId = conversation.conversationId,
+                    senderId = envelope.senderId,
+                    recipientId = envelope.recipientId,
+                    body = body,
+                    createdAtMs = envelope.timestampMs,
+                    receivedAtMs = envelope.timestampMs,
+                    status = "RECEIVED",
+                    direction = "INCOMING",
+                    transportType = event.transportType,
+                    isRelayed = envelope.route.isNotEmpty(),
+                    hopCount = envelope.route.size,
+                    errorMessage = null,
+                ),
+            )
+        }
+        conversationStore.upsert(
+            conversation.copy(
+                updatedAtMs = envelope.timestampMs,
+                unreadCount = conversation.unreadCount + 1,
+                lastMessagePreview = body,
+                lastMessageAtMs = envelope.timestampMs,
+            ),
+        )
+    }
+
+    private suspend fun flushQueuedMessages(peerId: String) {
+        messageStore.getQueuedMessagesForPeer(peerId).forEach { message ->
+            messageStore.updateStatus(message.messageId, status = "SENDING", errorMessage = null)
+            val route = resolveRoute(peerId)
+            val envelope = buildSignedEnvelope(
+                messageId = message.messageId,
+                recipientId = message.recipientId,
+                conversationId = message.conversationId,
+                timestampMs = message.createdAtMs,
+                type = MeshMessageType.Text,
+                threadType = "DIRECT",
+                threadKey = null,
+                transportScope = if (route.isNotEmpty()) "BLE" else (message.transportType ?: "BLE"),
+                payload = message.body.encodeToByteArray(),
+                route = route,
+            )
+            val targetPeerId = route.firstOrNull() ?: peerId
+            transportManager.send(targetPeerId, envelope)
+                .onSuccess {
+                    scheduleDeliveryTimeout(message.messageId)
+                }
+                .onFailure { error ->
+                    handleDeliveryFailure(message.messageId, error.message)
+                }
+        }
+    }
+
+    private suspend fun persistOutgoingMessage(
+        conversation: MeshConversationEntity,
+        messageId: String,
+        recipientId: String?,
+        body: String,
+        timestampMs: Long,
+        transportType: String,
+        status: String,
+    ) {
+        messageStore.insert(
+            MeshMessageEntity(
+                messageId = messageId,
+                conversationId = conversation.conversationId,
+                senderId = identityManager.localPeerId,
+                recipientId = recipientId,
+                body = body,
+                createdAtMs = timestampMs,
+                receivedAtMs = null,
+                status = status,
+                direction = "OUTGOING",
+                transportType = transportType,
+                errorMessage = null,
+            ),
+        )
+        conversationStore.upsert(
+            conversation.copy(
+                updatedAtMs = timestampMs,
+                lastMessagePreview = body,
+                lastMessageAtMs = timestampMs,
+            ),
+        )
+    }
+
+    private suspend fun handleDeliveryFailure(messageId: String, errorMessage: String?): Result<Unit> {
+        cancelDeliveryTimeout(messageId)
+        recordSendFailure(messageId = messageId, errorMessage = errorMessage)
+        return Result.failure(IllegalStateException(errorMessage ?: "Mesh send failed."))
+    }
+
+    private suspend fun recordSendFailure(messageId: String, errorMessage: String?) {
+        val message = messageStore.getByMessageId(messageId) ?: return
+        val retryCount = message.retryCount + 1
+        val status = if (retryCount >= maxSendAttempts) "FAILED" else "QUEUED"
+        messageStore.updateDeliveryAttempt(
+            messageId = messageId,
+            retryCount = retryCount,
+            status = status,
+            errorMessage = errorMessage,
+        )
+    }
+
+    private fun scheduleDeliveryTimeout(messageId: String) {
+        cancelDeliveryTimeout(messageId)
+        pendingDeliveryTimeouts[messageId] = scope.launch {
+            delay(sendTimeoutMs)
+            recordSendFailure(
+                messageId = messageId,
+                errorMessage = "Delivery timed out.",
+            )
+            pendingDeliveryTimeouts.remove(messageId)
+        }
+    }
+
+    private fun cancelDeliveryTimeout(messageId: String) {
+        pendingDeliveryTimeouts.remove(messageId)?.cancel()
+    }
+
+    private fun buildSignedEnvelope(
+        messageId: String,
+        recipientId: String?,
+        conversationId: String,
+        timestampMs: Long,
+        type: MeshMessageType,
+        threadType: String,
+        threadKey: String?,
+        transportScope: String,
+        payload: ByteArray,
+        route: List<String> = emptyList(),
+    ): MeshEnvelope {
+        val unsigned = MeshEnvelope(
+            messageId = messageId,
+            senderId = identityManager.localPeerId,
+            recipientId = recipientId,
+            conversationId = conversationId,
+            timestampMs = timestampMs,
+            ttl = route.size.coerceAtLeast(1).coerceAtMost(7).toByte(),
+            type = type,
+            threadType = threadType,
+            threadKey = threadKey,
+            transportScope = transportScope,
+            securityMode = "SIGNED",
+            route = route,
+            payloadBytes = payload,
+            signature = null,
+        )
+        return unsigned.copy(signature = identityManager.sign(signaturePayload(unsigned)))
+    }
+
+    private fun signaturePayload(envelope: MeshEnvelope): ByteArray {
+        val parts = listOf(
+            envelope.version.toString(),
+            envelope.messageId,
+            envelope.senderId,
+            envelope.recipientId.orEmpty(),
+            envelope.conversationId,
+            envelope.timestampMs.toString(),
+            envelope.ttl.toString(),
+            envelope.type.name,
+            envelope.threadType,
+            envelope.threadKey.orEmpty(),
+            envelope.transportScope,
+            envelope.securityMode,
+            envelope.route.joinToString(">"),
+            envelope.payloadBytes.decodeToString(),
+        )
+        return parts.joinToString("|").encodeToByteArray()
+    }
+
+    private suspend fun publishTopologyAnnouncement(excludingPeerId: String) {
+        val peersToShare = nearbyPeerIds.filter { it != excludingPeerId }.sorted()
+        if (peersToShare.isEmpty()) return
+        val announcement = buildSignedEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            recipientId = excludingPeerId,
+            conversationId = "mesh-announcement-${identityManager.localPeerId}",
+            timestampMs = System.currentTimeMillis(),
+            type = MeshMessageType.Announcement,
+            threadType = "SYSTEM",
+            threadKey = "topology",
+            transportScope = "BLE",
+            payload = peersToShare.joinToString(",").encodeToByteArray(),
+        )
+        transportManager.send(excludingPeerId, announcement)
+    }
+
+    private fun shouldRelayEnvelope(envelope: MeshEnvelope): Boolean {
+        if (envelope.recipientId == null || envelope.recipientId == identityManager.localPeerId) {
+            return false
+        }
+        val myIndex = envelope.route.indexOf(identityManager.localPeerId)
+        return myIndex >= 0 && myIndex < envelope.route.lastIndex
+    }
+
+    private suspend fun relayEnvelope(envelope: MeshEnvelope) {
+        val myIndex = envelope.route.indexOf(identityManager.localPeerId)
+        if (myIndex < 0 || myIndex >= envelope.route.lastIndex) return
+        if (envelope.ttl <= 1) return
+        val nextHop = envelope.route[myIndex + 1]
+        transportManager.send(
+            nextHop,
+            envelope.copy(ttl = (envelope.ttl - 1).toByte()),
+        )
+    }
+
+    private fun learnTopology(originPeerId: String, reachablePeers: List<String>) {
+        reachablePeers.forEach { reachablePeerId ->
+            connectPeers(originPeerId, reachablePeerId)
+        }
+    }
+
+    private fun resolveRoute(destinationPeerId: String): List<String> {
+        val sourcePeerId = identityManager.localPeerId
+        if (destinationPeerId == sourcePeerId) return emptyList()
+        val queue = ArrayDeque<String>()
+        val previous = mutableMapOf<String, String?>()
+        queue += sourcePeerId
+        previous[sourcePeerId] = null
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            if (current == destinationPeerId) {
+                break
+            }
+            topologyGraph[current]
+                .orEmpty()
+                .filterNot(previous::containsKey)
+                .forEach { neighbor ->
+                    previous[neighbor] = current
+                    queue += neighbor
+                }
+        }
+        if (destinationPeerId !in previous) return emptyList()
+        val route = mutableListOf<String>()
+        var cursor: String? = destinationPeerId
+        while (cursor != null && cursor != sourcePeerId) {
+            route += cursor
+            cursor = previous[cursor]
+        }
+        return route.asReversed()
+    }
+
+    private fun connectPeers(firstPeerId: String, secondPeerId: String) {
+        if (firstPeerId == secondPeerId) return
+        topologyGraph.computeIfAbsent(firstPeerId) { ConcurrentHashMap.newKeySet() }.add(secondPeerId)
+        topologyGraph.computeIfAbsent(secondPeerId) { ConcurrentHashMap.newKeySet() }.add(firstPeerId)
+    }
+
+    private fun disconnectPeers(firstPeerId: String, secondPeerId: String) {
+        topologyGraph[firstPeerId]?.remove(secondPeerId)
+        topologyGraph[secondPeerId]?.remove(firstPeerId)
+    }
+}

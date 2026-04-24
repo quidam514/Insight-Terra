@@ -1,0 +1,138 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:ChatScreen.kt$@Composable private fun PlantIdentificationMessageCard(card: PlantIdentificationCardData)</ID>
+    <ID>CyclomaticComplexMethod:ChatScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ChatScreen( viewModel: ChatViewModel = hiltViewModel(), onOpenSettings: () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:ChatScreen.kt$ChatViewModel$private fun submitMessage( prompt: String, pendingAttachments: List&lt;ChatAttachmentUi&gt;, restoreInputOnFailure: Boolean, currentSessionOverride: Long? = null, )</ID>
+    <ID>CyclomaticComplexMethod:PlantChatOrchestrator.kt$PlantChatOrchestrator$private fun buildPlantCard( userMessageId: Long, prompt: String, imageAttachment: LocalImageAttachment, recognition: com.vasyl.survivalai.core.common.model.PlantRecognitionResult, genericVisionCaption: String, genericVisionObjects: List&lt;String&gt;, ): PlantIdentificationCardData</ID>
+    <ID>CyclomaticComplexMethod:PlantChatOrchestrator.kt$PlantChatOrchestrator$suspend fun prepare( sessionId: Long, userMessageId: Long, prompt: String, imageAttachments: List&lt;LocalImageAttachment&gt;, plantToolEnabled: Boolean, ): PlantToolPreparation</ID>
+    <ID>CyclomaticComplexMethod:PlantChatOrchestrator.kt$internal fun buildPlantAnalysisContextBlock(cards: List&lt;PlantIdentificationCardData&gt;): String</ID>
+    <ID>LargeClass:ChatScreen.kt$ChatViewModel : ViewModel</ID>
+    <ID>LargeClass:ChatViewModelSendIntegrationTest.kt$ChatViewModelSendIntegrationTest</ID>
+    <ID>LongMethod:ChatScreen.kt$@Composable internal fun CompactChatComposer( input: String, attachments: List&lt;ChatAttachmentUi&gt;, onValueChange: (String) -&gt; Unit, onSend: () -&gt; Unit, onStop: () -&gt; Unit, onRemoveAttachment: (String) -&gt; Unit, sendEnabled: Boolean, isGenerating: Boolean, statusMessage: String?, onDismissStatus: () -&gt; Unit, onUploadPicture: () -&gt; Unit, onCapturePhoto: () -&gt; Unit, onUploadFile: () -&gt; Unit, onShareLocation: () -&gt; Unit, sendBlockedReason: String?, )</ID>
+    <ID>LongMethod:ChatScreen.kt$@Composable private fun PlantIdentificationMessageCard(card: PlantIdentificationCardData)</ID>
+    <ID>LongMethod:ChatScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ChatScreen( viewModel: ChatViewModel = hiltViewModel(), onOpenSettings: () -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:ChatScreen.kt$ChatViewModel$private fun submitMessage( prompt: String, pendingAttachments: List&lt;ChatAttachmentUi&gt;, restoreInputOnFailure: Boolean, currentSessionOverride: Long? = null, )</ID>
+    <ID>LongMethod:ChatScreen.kt$ChatViewModel$private suspend fun resumePendingPlantRequestIfPresent()</ID>
+    <ID>LongMethod:ChatSessionComponents.kt$@Composable internal fun ChatHistorySheet( currentSessionId: Long?, sessions: List&lt;ChatSessionHistoryItem&gt;, onOpenSession: (Long) -&gt; Unit, onRenameSession: (Long) -&gt; Unit, onDeleteSession: (Long) -&gt; Unit, )</ID>
+    <ID>LongMethod:ChatSessionComponents.kt$@Composable internal fun ChatSessionToolbar( currentSessionTitle: String, sessionCount: Int, onOpenHistory: () -&gt; Unit, onStartNewSession: () -&gt; Unit, onExportCurrentSession: () -&gt; Unit, onClearCurrentSession: () -&gt; Unit, )</ID>
+    <ID>LongMethod:ChatSessionComponents.kt$@Composable private fun ChatHistoryRow( session: ChatSessionHistoryItem, selected: Boolean, onOpen: () -&gt; Unit, onRename: () -&gt; Unit, onDelete: () -&gt; Unit, )</ID>
+    <ID>LongMethod:ChatViewModelSendIntegrationTest.kt$ChatViewModelSendIntegrationTest$private fun createHarness( preferences: AppPreferences = AppPreferences(), locationContextProvider: LocationContextProvider = object : LocationContextProvider { override suspend fun buildLocationBlock(): LocationContextBlock? = null }, ): ChatViewModelHarness</ID>
+    <ID>LongMethod:PlantChatOrchestrator.kt$PlantChatOrchestrator$private fun buildPlantCard( userMessageId: Long, prompt: String, imageAttachment: LocalImageAttachment, recognition: com.vasyl.survivalai.core.common.model.PlantRecognitionResult, genericVisionCaption: String, genericVisionObjects: List&lt;String&gt;, ): PlantIdentificationCardData</ID>
+    <ID>LongMethod:PlantChatOrchestrator.kt$PlantChatOrchestrator$suspend fun prepare( sessionId: Long, userMessageId: Long, prompt: String, imageAttachments: List&lt;LocalImageAttachment&gt;, plantToolEnabled: Boolean, ): PlantToolPreparation</ID>
+    <ID>LongMethod:PlantChatOrchestratorTest.kt$PlantChatOrchestratorTest$@Test fun `matching prior scan reuses cached identification without rerunning classifier`()</ID>
+    <ID>LongParameterList:ChatContextEnvelope.kt$( moduleLabel: String, mode: ChatMode, prompt: String, conversationContext: String, activeArtifact: ChatActiveArtifact?, attachments: List&lt;ChatAttachmentUi&gt;, plantContext: String, locationContext: String, vaultContext: String, )</ID>
+    <ID>LongParameterList:ChatMessageActionSheet.kt$( message: ChatMessageUi, canEdit: Boolean, canRetry: Boolean, onCopy: () -&gt; Unit, onShare: () -&gt; Unit, onUseAsPrompt: () -&gt; Unit, onEdit: () -&gt; Unit, onRetry: () -&gt; Unit, onDeleteFromHere: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:ChatScreen.kt$( input: String, attachments: List&lt;ChatAttachmentUi&gt;, onValueChange: (String) -&gt; Unit, onSend: () -&gt; Unit, onStop: () -&gt; Unit, onRemoveAttachment: (String) -&gt; Unit, sendEnabled: Boolean, isGenerating: Boolean, statusMessage: String?, onDismissStatus: () -&gt; Unit, onUploadPicture: () -&gt; Unit, onCapturePhoto: () -&gt; Unit, onUploadFile: () -&gt; Unit, onShareLocation: () -&gt; Unit, sendBlockedReason: String?, )</ID>
+    <ID>LongParameterList:ChatScreen.kt$ChatViewModel$( @ApplicationContext private val context: Context, private val agentRepository: AgentRepository, private val chatRepository: ChatRepository, private val vaultRepository: VaultRepository, private val llamaEngine: LlamaEngine, private val modelPreflightService: ModelPreflightService, private val promptTemplateLayer: PromptTemplateLayer, private val storageManager: StorageManager, private val deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer, private val preferencesRepository: AppPreferencesRepository, private val locationContextProvider: LocationContextProvider, private val visionAnalyzer: VisionAnalyzer, private val sharedContextAttachmentRepository: SharedContextAttachmentRepository, private val plantIdAssetManager: PlantIdAssetManager, private val plantChatOrchestrator: PlantChatOrchestrator, private val chatEntryRequestRepository: ChatEntryRequestRepository, )</ID>
+    <ID>LongParameterList:ChatSessionComponents.kt$( currentSessionTitle: String, sessionCount: Int, onOpenHistory: () -&gt; Unit, onStartNewSession: () -&gt; Unit, onExportCurrentSession: () -&gt; Unit, onClearCurrentSession: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:PlantAnalysisContextBlockTest.kt$PlantAnalysisContextBlockTest$( scanId: String, topCandidateName: String, scientificName: String, confidence: Float, confidenceBand: PlantConfidenceBand, warningBadge: PlantWarningBadge = PlantWarningBadge.None, topCandidates: List&lt;PlantCandidate&gt;, genericVisionCaption: String = "", genericVisionObjects: List&lt;String&gt; = emptyList(), whyThisResult: String = "", )</ID>
+    <ID>LongParameterList:PlantChatOrchestrator.kt$PlantChatOrchestrator$( userMessageId: Long, prompt: String, imageAttachment: LocalImageAttachment, recognition: com.vasyl.survivalai.core.common.model.PlantRecognitionResult, genericVisionCaption: String, genericVisionObjects: List&lt;String&gt;, )</ID>
+    <ID>LongParameterList:PlantChatOrchestratorTest.kt$( scanId: String, sourceMessageId: Long, sourceAttachmentId: String, sourceAttachmentName: String, sourceAttachmentPath: String, imageHash: String, requestedPrompt: String, )</ID>
+    <ID>LoopWithTooManyJumpStatements:ChatScreen.kt$for</ID>
+    <ID>MagicNumber:ChatContextEnvelope.kt$100f</ID>
+    <ID>MagicNumber:ChatContextEnvelope.kt$220</ID>
+    <ID>MagicNumber:ChatContextEnvelope.kt$320</ID>
+    <ID>MagicNumber:ChatMarkdownRenderer.kt$&lt;no name provided&gt;$13f</ID>
+    <ID>MagicNumber:ChatScreen.kt$0.5</ID>
+    <ID>MagicNumber:ChatScreen.kt$0.7</ID>
+    <ID>MagicNumber:ChatScreen.kt$0.85</ID>
+    <ID>MagicNumber:ChatScreen.kt$0xFF0F1B27</ID>
+    <ID>MagicNumber:ChatScreen.kt$1.1</ID>
+    <ID>MagicNumber:ChatScreen.kt$1.25</ID>
+    <ID>MagicNumber:ChatScreen.kt$100f</ID>
+    <ID>MagicNumber:ChatScreen.kt$12.0</ID>
+    <ID>MagicNumber:ChatScreen.kt$16_384L</ID>
+    <ID>MagicNumber:ChatScreen.kt$180</ID>
+    <ID>MagicNumber:ChatScreen.kt$220</ID>
+    <ID>MagicNumber:ChatScreen.kt$2_048L</ID>
+    <ID>MagicNumber:ChatScreen.kt$2_400</ID>
+    <ID>MagicNumber:ChatScreen.kt$3</ID>
+    <ID>MagicNumber:ChatScreen.kt$3_072L</ID>
+    <ID>MagicNumber:ChatScreen.kt$4</ID>
+    <ID>MagicNumber:ChatScreen.kt$420</ID>
+    <ID>MagicNumber:ChatScreen.kt$4_096L</ID>
+    <ID>MagicNumber:ChatScreen.kt$6.0</ID>
+    <ID>MagicNumber:ChatScreen.kt$8</ID>
+    <ID>MagicNumber:ChatScreen.kt$8.0</ID>
+    <ID>MagicNumber:ChatScreen.kt$800</ID>
+    <ID>MagicNumber:ChatScreen.kt$8_192L</ID>
+    <ID>MagicNumber:ChatScreen.kt$ChatViewModel$400</ID>
+    <ID>MagicNumber:ChatScreen.kt$ChatViewModel$5_000</ID>
+    <ID>MagicNumber:ChatScreen.kt$ChatViewModel$64</ID>
+    <ID>MagicNumber:ChatScreen.kt$ChatViewModel$800</ID>
+    <ID>MagicNumber:ChatScreen.kt$ChatViewModel$95</ID>
+    <ID>MagicNumber:ChatSessionComponents.kt$96</ID>
+    <ID>MagicNumber:ChatSessionSupport.kt$100f</ID>
+    <ID>MagicNumber:PlantChatOrchestrator.kt$100f</ID>
+    <ID>MagicNumber:PlantChatOrchestrator.kt$PlantChatOrchestrator$100f</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$ChatMode.Auto -&gt; "Choose the strongest grounded source automatically, but keep the active artifact as the default referent for short follow-ups."</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("Carry forward established facts and prior conclusions unless the user clearly corrects or switches topics.")</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("Evidence order: active artifact, plant analysis, attachment context, location context, and vault context outrank general background knowledge.")</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("If context is partial, answer with the grounded details that are available and name the missing piece briefly without refusing.")</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("Instruction: Prefer grounded app context from the active artifact, retrieval results, location state, and attachments before falling back to general guidance.")</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("Low-confidence classifier policy: provide the best candidate, explain the uncertainty, mention the observed cues that support it, and suggest the most useful verification step.")</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("Resolve pronouns such as it, this, that, these, or the current result against the active artifact below unless the user clearly switches topics.")</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("Resolve the current referent before answering. Use the active artifact first when present, then current attachments, then recent conversation.")</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("When multiple grounded sources agree, synthesize them into one answer instead of listing them separately.")</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$referenceHint = "Questions like what is this, can I eat it, is it dangerous, how do I care for it, or tell me more refer to this plant result unless the user explicitly switches topics."</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$referenceHint = "Short follow-up questions about this, it, or the current image should resolve to this attachment until the user switches topics."</ID>
+    <ID>MaxLineLength:ChatContextEnvelope.kt$referenceHint = "Use this attachment as the current referent for short follow-up questions unless the user explicitly switches topics."</ID>
+    <ID>MaxLineLength:ChatContextEnvelopeTest.kt$ChatContextEnvelopeTest$contextSummary = "On-device vision summary\nPink clustered blossoms with green serrated foliage."</ID>
+    <ID>MaxLineLength:ChatScreen.kt$"Tool [Insight Plant ID]: Offline assets required for ${card.sourceAttachmentName.ifBlank { "attached image" }}. Reason: ${card.reason.replace(Regex("\\s+"), " ").take(220)}"</ID>
+    <ID>MaxLineLength:ChatScreen.kt$ChatViewModel$statusMessage.value = "${newAttachments.size} file attachment(s) saved to Uploads/Documents and indexed for RAG when text is available."</ID>
+    <ID>MaxLineLength:ChatScreen.kt$ChatViewModel$val effectiveAttachments = baseUiState.formState.attachments + baseUiState.sharedAttachments.map(::toChatAttachmentUi)</ID>
+    <ID>MaxLineLength:ChatScreen.kt$ChatViewModel$val localFile = copyAttachmentToDirectory(uri, metadata.name, storageManager.uploadsPicturesDirectory()) ?: return null</ID>
+    <ID>MaxLineLength:ChatScreen.kt$ChatViewModel$val pendingAttachments = attachments.value + sharedContextAttachmentRepository.observePendingAttachments().value.map(::toChatAttachmentUi)</ID>
+    <ID>MaxLineLength:ChatScreen.kt$android.widget.Toast.makeText(context, "Message copied.", android.widget.Toast.LENGTH_SHORT).show()</ID>
+    <ID>MaxLineLength:ChatScreen.kt$appendLine("Carry forward established facts, unresolved asks, and prior conclusions from these turns unless the user corrects them.")</ID>
+    <ID>MaxLineLength:ChatScreen.kt$body = card.notes.ifBlank { "Use the observed traits and alternatives to verify this identification in the field." }</ID>
+    <ID>MaxLineLength:ChatScreen.kt$text = { Text("This removes messages from the active session only. Previous sessions stay available in history.") }</ID>
+    <ID>MaxLineLength:ChatSessionComponents.kt$text = "${session.messageCount} msg | ${formatChatHistoryTimestamp(session.lastMessageTimestamp ?: session.updatedAt)}"</ID>
+    <ID>MaxLineLength:ChatSessionExportTest.kt$ChatSessionExportTest$conversationContext = "## Recent Conversation\nTool [Insight Plant ID]: Rose (Rosa rubiginosa) | High confidence (81%)"</ID>
+    <ID>MaxLineLength:ChatSessionSupport.kt$append("- Source Attachment: ").append(card.sourceAttachmentName.ifBlank { "Unavailable" }).append('\n')</ID>
+    <ID>MaxLineLength:ChatViewModelSendIntegrationTest.kt$ChatViewModelSendIntegrationTest$throw AssertionError("Timed out waiting for expected AppPreferences. Last state=${harness.preferencesRepository.snapshot()}")</ID>
+    <ID>MaxLineLength:ChatViewModelSendIntegrationTest.kt$FakeAgentsDao$override fun observeActive(): Flow&lt;AgentEntity?&gt;</ID>
+    <ID>MaxLineLength:ChatViewModelSendIntegrationTest.kt$FakeAgentsDao$override fun observeAll(): Flow&lt;List&lt;AgentEntity&gt;&gt;</ID>
+    <ID>MaxLineLength:PlantAnalysisContextBlockTest.kt$PlantAnalysisContextBlockTest$assertTrue(block.contains("Fusion Rationale: Classifier ranked Rose first at 34% confidence. Generic vision context: thorny stems and clustered blooms."))</ID>
+    <ID>MaxLineLength:PlantAnalysisContextBlockTest.kt$PlantAnalysisContextBlockTest$whyThisResult = "Classifier ranked Rose first at 34% confidence. Generic vision context: thorny stems and clustered blooms."</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$"Confidence is limited. Verify leaf shape, stem structure, flower arrangement, and habitat before treating this ID as reliable."</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$"Safety-sensitive question detected. Do not rely on this scan alone for edible, medicinal, toxicity, or pet-safety decisions."</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$PlantConfidenceBand.Low -&gt; "Confidence is weak. Use the result as a hint only and verify independently."</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$append(topCandidates.take(MAX_ALTERNATIVE_CANDIDATES).joinToString { "${it.displayName} ${(it.confidence * 100f).toInt()}%" })</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$assistantMessage = "Insight Plant ID offline assets are not installed yet. Install the offline plant classifier to continue this scan locally."</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$notes = "${reusedCard.notes} Reused cached result for an identical image hash already seen in this session."</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$recognition.confidenceBand == PlantConfidenceBand.Low &amp;&amp; recognition.topCandidate.confidence &lt; UNKNOWN_CONFIDENCE_THRESHOLD</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$append(topCandidates.take(MAX_ALTERNATIVE_CANDIDATES).joinToString { "${it.displayName} ${(it.confidence * 100f).toInt()}%" })</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$appendLine("Instruction: Treat this as available visual context. Do not claim that you cannot see the image when this block is present.")</ID>
+    <ID>MaxLineLength:PlantChatOrchestratorTest.kt$EmptyChatDao$override suspend fun getMessages(sessionId: Long): List&lt;ChatMessageEntity&gt;</ID>
+    <ID>MaxLineLength:PlantChatOrchestratorTest.kt$PlantChatOrchestratorTest$assertEquals("Pink clustered blossoms with green serrated foliage.", recognized.cardData.genericVisionCaption)</ID>
+    <ID>ReturnCount:ChatContextEnvelope.kt$internal fun isLikelyArtifactFollowUpPrompt(prompt: String): Boolean</ID>
+    <ID>ReturnCount:ChatContextEnvelope.kt$internal fun resolveChatActiveArtifact( prompt: String, attachments: List&lt;ChatAttachmentUi&gt;, messages: List&lt;ChatMessage&gt;, ): ChatActiveArtifact?</ID>
+    <ID>ReturnCount:ChatContextEnvelope.kt$private fun extractPriorAttachmentArtifact(messages: List&lt;ChatMessage&gt;): ChatActiveArtifact?</ID>
+    <ID>ReturnCount:ChatContextEnvelope.kt$private fun normalizeNamedContextBlock(title: String, content: String): String?</ID>
+    <ID>ReturnCount:ChatContextEnvelope.kt$private fun shouldBindPromptToCurrentArtifact( prompt: String, attachments: List&lt;ChatAttachmentUi&gt;, ): Boolean</ID>
+    <ID>ReturnCount:ChatMessageActions.kt$internal fun resolveEditablePromptTarget( messages: List&lt;ChatMessageActionCandidate&gt;, selectedMessageId: Long, ): ChatPromptActionTarget?</ID>
+    <ID>ReturnCount:ChatMessageActions.kt$internal fun resolveRetryPromptTarget( messages: List&lt;ChatMessageActionCandidate&gt;, selectedMessageId: Long, ): ChatPromptActionTarget?</ID>
+    <ID>ReturnCount:ChatScreen.kt$ChatViewModel$fun sendMessage()</ID>
+    <ID>ReturnCount:ChatScreen.kt$ChatViewModel$private suspend fun maybePromoteSessionTitle( targetSessionId: Long, prompt: String, attachments: List&lt;ChatAttachmentUi&gt;, )</ID>
+    <ID>ReturnCount:ChatScreen.kt$ChatViewModel$private suspend fun resumePendingPlantRequestIfPresent()</ID>
+    <ID>ReturnCount:ChatScreen.kt$internal fun buildChatConversationContext( messages: List&lt;ChatMessage&gt;, excludedMessageIds: Set&lt;Long&gt; = emptySet(), maxMessages: Int = 16, maxCharacters: Int = 6_000, ): String</ID>
+    <ID>ReturnCount:ChatScreen.kt$private fun summarizeChatMessageForPrompt(message: ChatMessage): String?</ID>
+    <ID>ReturnCount:PlantChatOrchestrator.kt$PlantChatOrchestrator$suspend fun prepare( sessionId: Long, userMessageId: Long, prompt: String, imageAttachments: List&lt;LocalImageAttachment&gt;, plantToolEnabled: Boolean, ): PlantToolPreparation</ID>
+    <ID>TooGenericExceptionCaught:ChatScreen.kt$ChatViewModel$throwable: Throwable</ID>
+    <ID>TooManyFunctions:ChatContextEnvelope.kt$com.vasyl.survivalai.feature.chat.ChatContextEnvelope.kt</ID>
+    <ID>TooManyFunctions:ChatScreen.kt$ChatViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:ChatScreen.kt$com.vasyl.survivalai.feature.chat.ChatScreen.kt</ID>
+    <ID>TooManyFunctions:PlantChatOrchestrator.kt$com.vasyl.survivalai.feature.chat.plant.PlantChatOrchestrator.kt</ID>
+    <ID>TopLevelPropertyNaming:ChatMessageActions.kt$internal const val attachmentSectionHeader = "\n\nAttachments:"</ID>
+    <ID>TopLevelPropertyNaming:ChatMessageActions.kt$private const val attachmentDrivenPromptPlaceholder = "[Attachment-driven prompt]"</ID>
+    <ID>TopLevelPropertyNaming:ChatScreen.kt$const val chatRoute = "chat"</ID>
+    <ID>TopLevelPropertyNaming:ChatScreen.kt$internal const val chatComposerAttachButtonTag = "chat_composer_attach"</ID>
+    <ID>TopLevelPropertyNaming:ChatScreen.kt$internal const val chatComposerInputTag = "chat_composer_input"</ID>
+    <ID>TopLevelPropertyNaming:ChatScreen.kt$internal const val chatComposerSendButtonTag = "chat_composer_send"</ID>
+    <ID>TopLevelPropertyNaming:ChatScreen.kt$internal const val chatComposerTag = "chat_composer"</ID>
+    <ID>UnusedPrivateMember:PlantChatOrchestrator.kt$PlantChatOrchestrator$private fun PlantIdentificationCardData.toPromptBlock(): String</ID>
+  </CurrentIssues>
+</SmellBaseline>

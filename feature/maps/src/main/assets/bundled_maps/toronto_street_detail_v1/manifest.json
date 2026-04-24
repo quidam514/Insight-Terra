@@ -1,0 +1,16 @@
+{
+  "style": "style.json",
+  "center": {
+    "lat": 43.6532,
+    "lon": -79.3832,
+    "zoom": 11.8
+  },
+  "bounds": {
+    "north": 43.92,
+    "south": 43.45,
+    "east": -79.0,
+    "west": -79.78
+  },
+  "minZoom": 8,
+  "maxZoom": 16
+}

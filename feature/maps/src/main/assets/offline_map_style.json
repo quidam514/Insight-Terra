@@ -1,0 +1,14 @@
+{
+  "version": 8,
+  "name": "INSIGHT TERRA Navigation Dark",
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#061019"
+      }
+    }
+  ]
+}

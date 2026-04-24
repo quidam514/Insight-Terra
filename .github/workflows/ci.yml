@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: . ./scripts/setup-android-build-env.sh && ./gradlew assembleDebug test lint :app:assembleRelease :app:lintRelease -PallowEmbeddedPackStoreReleaseFallback=true
+
+  android-release-live:
+    if: ${{ github.event_name != 'pull_request' && secrets.RELEASE_PACK_STORE_BASE_URL != '' }}
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_PACK_STORE_BASE_URL: ${{ secrets.RELEASE_PACK_STORE_BASE_URL }}
+      RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: . ./scripts/setup-android-build-env.sh && ./gradlew :app:assembleRelease :app:lintRelease
+
+  insight-package-store:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Insight Package Store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm audit --audit-level=high

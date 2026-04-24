@@ -1,0 +1,24 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>MagicNumber:DisplayFormat.kt$1024.0</ID>
+    <ID>MagicNumber:GeoMath.kt$360.0</ID>
+    <ID>MagicNumber:GeoMath.kt$6_371_000.0</ID>
+    <ID>MagicNumber:RemoteModelSupport.kt$0.5</ID>
+    <ID>MagicNumber:RemoteModelSupport.kt$1.75</ID>
+    <ID>MagicNumber:RemoteModelSupport.kt$10.0</ID>
+    <ID>MagicNumber:RemoteModelSupport.kt$1024.0</ID>
+    <ID>MagicNumber:RemoteModelSupport.kt$1_000_000_000L</ID>
+    <ID>MagicNumber:RemoteModelSupport.kt$2.2</ID>
+    <ID>MagicNumber:RemoteModelSupport.kt$3_500_000_000L</ID>
+    <ID>MatchingDeclarationName:ChatDraftModels.kt$DraftChatAttachment</ID>
+    <ID>MatchingDeclarationName:ChatModels.kt$ChatMessageType</ID>
+    <ID>MatchingDeclarationName:GeoMath.kt$NavigationVector</ID>
+    <ID>ReturnCount:LocationModels.kt$fun GpsTelemetry.toLocationSnapshotOrNull(): LocationSnapshot?</ID>
+    <ID>ReturnCount:ZimArchiveSetResolver.kt$fun resolveInstalledZimArchiveFiles(localFile: File): List&lt;File&gt;</ID>
+    <ID>ReturnCount:ZimArchiveSetResolver.kt$fun resolveSingleArchiveSetFromDirectory(directory: File): List&lt;File&gt;</ID>
+    <ID>TopLevelPropertyNaming:LlmRuntimeSettings.kt$const val defaultLlmMinP = 0.05f</ID>
+    <ID>TopLevelPropertyNaming:LlmRuntimeSettings.kt$const val defaultLlmTemperature = 0.3f</ID>
+  </CurrentIssues>
+</SmellBaseline>

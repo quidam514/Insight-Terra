@@ -1,0 +1,104 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:PacksScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel())</ID>
+    <ID>CyclomaticComplexMethod:PacksScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PacksScreen(viewModel: PacksViewModel = hiltViewModel())</ID>
+    <ID>CyclomaticComplexMethod:PacksScreen.kt$internal fun List&lt;CompatibleModelSummary&gt;.applyFilters( searchQuery: String, modality: ModelModality, family: String, sizeTier: String, quantization: String, license: String, accessFilter: ModelAccessFilter, recommendedOnly: Boolean, installedOnly: Boolean, installedPacks: List&lt;PackSummary&gt;, ): List&lt;CompatibleModelSummary&gt;</ID>
+    <ID>LongMethod:PacksScreen.kt$@Composable private fun ModelFilterSection( selectedModality: ModelModality, onSelectModality: (ModelModality) -&gt; Unit, selectedFamily: String, onSelectFamily: (String) -&gt; Unit, familyOptions: List&lt;String&gt;, selectedSizeTier: String, onSelectSizeTier: (String) -&gt; Unit, sizeOptions: List&lt;String&gt;, selectedQuantization: String, onSelectQuantization: (String) -&gt; Unit, quantizationOptions: List&lt;String&gt;, selectedLicense: String, onSelectLicense: (String) -&gt; Unit, licenseOptions: List&lt;String&gt;, recommendedOnly: Boolean, onToggleRecommended: () -&gt; Unit, installedOnly: Boolean, onToggleInstalled: () -&gt; Unit, selectedSort: ModelSortOption, onSelectSort: (ModelSortOption) -&gt; Unit, )</ID>
+    <ID>LongMethod:PacksScreen.kt$@Composable private fun PackageStoreCard( pack: PackStoreSummary, installed: Boolean, downloading: Boolean, downloadProgress: Float? = null, actionText: String, actionEnabled: Boolean, onPrimaryAction: () -&gt; Unit, )</ID>
+    <ID>LongMethod:PacksScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel())</ID>
+    <ID>LongMethod:PacksScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PacksScreen(viewModel: PacksViewModel = hiltViewModel())</ID>
+    <ID>LongParameterList:CompatibleModelCatalogUiLogicTest.kt$CompatibleModelCatalogUiLogicTest$( repoId: String, modality: ModelModality, gated: Boolean = false, privateRepo: Boolean = false, fitTier: ModelFitTier = ModelFitTier.BestFit, recommendationScore: Int = 90, estimatedStorageGb: Double = 1.0, lastUpdatedTimestamp: String = "2026-04-03T00:00:00.000Z", )</ID>
+    <ID>LongParameterList:PacksScreen.kt$( job: GeneratedMapDownloadJob, installed: Boolean, downloading: Boolean, downloadProgress: Float, onDownload: () -&gt; Unit, onCancelDownload: () -&gt; Unit, onDismiss: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:PacksScreen.kt$( model: CompatibleModelSummary, installedPacks: List&lt;PackSummary&gt;, downloadingPackIds: Set&lt;String&gt;, downloadProgressByPackId: Map&lt;String, Float&gt;, onOpenDetail: () -&gt; Unit, onCancelDownload: (String) -&gt; Unit, )</ID>
+    <ID>LongParameterList:PacksScreen.kt$( pack: PackStoreSummary, installed: Boolean, downloading: Boolean, downloadProgress: Float? = null, actionText: String, actionEnabled: Boolean, onPrimaryAction: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:PacksScreen.kt$( searchQuery: String, fallbackCatalog: List&lt;CompatibleModelSummary&gt;, modality: ModelModality, family: String, sizeTier: String, quantization: String, license: String, accessFilter: ModelAccessFilter, recommendedOnly: Boolean, installedOnly: Boolean, installedPacks: List&lt;PackSummary&gt;, sort: ModelSortOption, )</ID>
+    <ID>LongParameterList:PacksScreen.kt$( searchQuery: String, modality: ModelModality, family: String, sizeTier: String, quantization: String, license: String, accessFilter: ModelAccessFilter, recommendedOnly: Boolean, installedOnly: Boolean, installedPacks: List&lt;PackSummary&gt;, )</ID>
+    <ID>LongParameterList:PacksScreen.kt$( selectedModality: ModelModality, onSelectModality: (ModelModality) -&gt; Unit, selectedFamily: String, onSelectFamily: (String) -&gt; Unit, familyOptions: List&lt;String&gt;, selectedSizeTier: String, onSelectSizeTier: (String) -&gt; Unit, sizeOptions: List&lt;String&gt;, selectedQuantization: String, onSelectQuantization: (String) -&gt; Unit, quantizationOptions: List&lt;String&gt;, selectedLicense: String, onSelectLicense: (String) -&gt; Unit, licenseOptions: List&lt;String&gt;, recommendedOnly: Boolean, onToggleRecommended: () -&gt; Unit, installedOnly: Boolean, onToggleInstalled: () -&gt; Unit, selectedSort: ModelSortOption, onSelectSort: (ModelSortOption) -&gt; Unit, )</ID>
+    <ID>LongParameterList:PacksScreen.kt$( title: String, subtitle: String, metadata: String, footer: String? = null, progress: Float? = null, actionText: String? = null, actionEnabled: Boolean = true, onAction: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:PacksScreen.kt$PacksViewModel$( pack: PackStoreSummary, source: PackSource = PackSource.PackageStore, remoteRepoId: String = "", modality: ModelModality? = null, fitTier: com.vasyl.survivalai.core.common.model.ModelFitTier? = null, recommendationReason: String = "", sourceRevision: String = "", modelFamily: String = "", quantization: String = "", benchmarkRecommended: Boolean = false, onInstalled: suspend () -&gt; String, )</ID>
+    <ID>LongParameterList:PacksScreen.kt$PacksViewModel$( private val packsRepository: PacksRepository, private val agentRepository: AgentRepository, private val preferencesRepository: AppPreferencesRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val packageStoreRepository: PackageStoreRepository, private val huggingFaceModelRepository: HuggingFaceModelRepository, private val deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer, )</ID>
+    <ID>MagicNumber:PacksScreen.kt$0xFF0F1B27</ID>
+    <ID>MagicNumber:PacksScreen.kt$100f</ID>
+    <ID>MagicNumber:PacksScreen.kt$2_200_000_000L</ID>
+    <ID>MagicNumber:PacksScreen.kt$2_200_000_001L</ID>
+    <ID>MagicNumber:PacksScreen.kt$3</ID>
+    <ID>MagicNumber:PacksScreen.kt$4_500_000_000L</ID>
+    <ID>MagicNumber:PacksScreen.kt$900_000_000L</ID>
+    <ID>MagicNumber:PacksScreen.kt$900_000_001L</ID>
+    <ID>MagicNumber:PacksScreen.kt$PacksViewModel$1024.0</ID>
+    <ID>MagicNumber:PacksScreen.kt$PacksViewModel$5_000</ID>
+    <ID>MaxLineLength:CompatibleModelCatalogUiLogicTest.kt$CompatibleModelCatalogUiLogicTest$val visionModel = compatibleModel(repoId = "ggml-org/SmolVLM-500M-Instruct-GGUF", modality = ModelModality.Vision)</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"${pack.fileName} | ${mapPackState.lifecycleStatus.label} | ${pack.sizeBytes.toReadableSize()} | ${pack.formatSpec}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"${pack.fileName} | ${pack.status.label} | ${pack.sizeBytes.toReadableSize()} | ${pack.formatSpec}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"${setup.modelTitle} is installed locally. Configure it as an active assistant now, or skip and return later."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"${setup.modelTitle} is installed locally. Set it as the shared vision support stack now, or skip and configure later."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"${uiState.compatibleModels.size} compatible result(s) for \"${uiState.compatibleModelQuery}\"."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"Hugging Face search returned no models that survive INSIGHT TERRA compatibility filtering."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"RAM ${hardwareProfile.availableRamGb.toReadableStat()} available of ${hardwareProfile.totalRamGb.toReadableStat()}."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"Storage ${hardwareProfile.freeStorageGb.toReadableStat()} free | Compute ${hardwareProfile.acceleratorLabel}."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$ModelSortOption.Largest -&gt; sortedByDescending { it.compatibleFiles.maxOfOrNull(CompatibleModelFile::totalDownloadSizeBytes) ?: 0L }</ID>
+    <ID>MaxLineLength:PacksScreen.kt$ModelSortOption.Smallest -&gt; sortedBy { it.compatibleFiles.minOfOrNull(CompatibleModelFile::totalDownloadSizeBytes) ?: Long.MAX_VALUE }</ID>
+    <ID>MaxLineLength:PacksScreen.kt$PacksViewModel$"${detail.model.displayName} downloaded. Choose whether to use it as the shared vision support stack."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$PacksViewModel$message.value = "No downloadable Wikipedia ZIM options are currently published for ${sourcePack.title}."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$PacksViewModel$message.value = "Not enough free app storage is currently available to stage and install $title. Need about ${requiredBytes.toReadableSize()} free."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$PacksViewModel$private</ID>
+    <ID>MaxLineLength:PacksScreen.kt$actionText = if (pack.id in uiState.removingPackIds) "Removing Local Package" else "Remove Local Package"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$append("License ${model.license.ifBlank { "Unknown" }} | Popularity ${model.downloads} downloads / ${model.likes} likes")</ID>
+    <ID>MaxLineLength:PacksScreen.kt$append("Provider ${option.providerLabel} | Language ${option.languageLabel} | Variant ${option.variantLabel}")</ID>
+    <ID>MaxLineLength:PacksScreen.kt$append("\nThe operator can continue provisioning from embedded manifests while remote infrastructure is unavailable.")</ID>
+    <ID>MaxLineLength:PacksScreen.kt$color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)</ID>
+    <ID>MaxLineLength:PacksScreen.kt$footer = "North America catalogs expose province and state splits; other regions stay published as country overlays."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$footer = "The Wikipedia source exposes mini, medicine, and larger archive variants when those builds are published."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$footer = "This support stack is never selected as a base agent. Vision requests are routed through the active instruct agent.\nLocal path ${supportPack.localPath}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$helperText = "Browse nano, mini, and small published chat models without rendering the full catalog at once."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$helperText = "Choose among mini, nano, and small image-support stacks. SmolVLM stays the default first pick when it is published."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$if</ID>
+    <ID>MaxLineLength:PacksScreen.kt$internal</ID>
+    <ID>MaxLineLength:PacksScreen.kt$mapPackCount == 0 -&gt; "Add at least one map package so navigation can move beyond the fallback tactical grid."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${compatibleModels.size} currently visible result(s) | ${benchmarkCatalog.size} benchmarked compatible model(s)"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${detail.model.sizeTier.label} | RAM ${detail.model.estimatedRamGb.toReadableStat()} | Storage ${detail.model.estimatedStorageGb.toReadableStat()}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${file.totalDownloadSizeBytes.toReadableSize()} total | Repo ${detail.model.repoId}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${hardwareProfile.tier.label.uppercase()} | RAM ${hardwareProfile.totalRamGb.toReadableStat()} | Free storage ${hardwareProfile.freeStorageGb.toReadableStat()} | ABI ${hardwareProfile.primaryAbi}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${knowledgeVaultCatalogPacks.size} source catalog(s) | ${uiState.packs.count { it.category == PackCategory.KnowledgeVault }} installed knowledge pack(s)"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${mapCatalogPacks.size} published map source(s) | ${uiState.generatedMapJobs.size} generated job(s)"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${model.author} | ${model.modality.label} | ${model.sizeTier.label} | ${model.estimatedStorageGb.toReadableStat()}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${option.fileName} | ${formatStoreSize(option.sizeBytes)} | ${option.formatSpec}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "${supportPack.fileName} | ${supportPack.status.label} | ${supportPack.sizeBytes.toReadableSize()}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "Add region presets in the INSIGHT TERRA Package Store catalog and refresh this source."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadata = "Top compatible fallback recommendations from the default compatible catalog."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadataLine = "${installedPacks.size} local asset(s) | ${hardwareProfile.tier.label.uppercase()} tier | ${readyCategoryCount}/3 mission domains online"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Browse alternative text and vision repos filtered to what this device can realistically download and run."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Chat models and vision support models are split below so the default assistant stack and optional image stack stay easy to compare."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Choose a primary chat model or a separate shared vision support model. The two lanes stay split below so text agents and image-support stacks do not blur together."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Choose among multiple `.zim` archives from published source catalogs. The Wikipedia source opens a selector with the available mini, medicine, and other archive variants before download."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Country and province/state boundary overlays prepared from the remote source catalog."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Cross-check the local manifest against the live hardware snapshot before pushing more packages onto the device."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Curated from Hugging Face and filtered to models this app can realistically install and use."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "No downloadable Wikipedia packages are currently available from the upstream catalog."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Published sources open a second-step selector so users can choose among multiple `.zim` archives before any download starts."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "The store is fetching published country and province/state presets for this upstream provider."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "The store is fetching the current English Wikipedia `.zim` catalog from Wikimedia dumps."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Use direct published packages for fixed overlays or open an external catalog to choose country versus province or state scope before creating a download job."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$text = "${detail.model.author} | ${detail.model.modality.label} | ${detail.model.license.ifBlank { "License unavailable" }}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$text = "Browse the current English Wikipedia archive builds sourced from Wikimedia dumps. Downloading one installs the selected `.zim` archive into the local Knowledge Vault after header validation."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$text = "For North America, choose Canada or United States and then download the full country or a specific province/state boundary overlay. Outside North America, downloads are published as country overlays. These installs render administrative boundaries on the offline tactical grid, not full road-by-road basemaps."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$text = "Provider ${pack.providerLabel} | Fit ${pack.hardwareFit} | Tags ${pack.tags.joinToString()}"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$text = "Select a base instruct GGUF pack, name the agent, choose a persona, and add any custom instruction prompt. Vision support stays behind the active instruct agent, and the shared support model can be changed later in Settings."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$val matchesRecommended = !recommendedOnly || model.fitTier != com.vasyl.survivalai.core.common.model.ModelFitTier.HeavySupported</ID>
+    <ID>MaxLineLength:PacksScreen.kt$var setupName by rememberSaveable(setup.packId) { mutableStateOf(setup.modelFamily.ifBlank { setup.modelTitle }) }</ID>
+    <ID>ReturnCount:PacksScreen.kt$PacksViewModel$fun downloadCompatibleModelSelectedFile(fromBenchmarkRecommendation: Boolean = false)</ID>
+    <ID>TooGenericExceptionCaught:PacksScreen.kt$PacksViewModel$throwable: Throwable</ID>
+    <ID>TooManyFunctions:PacksScreen.kt$PacksViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:PacksScreen.kt$com.vasyl.survivalai.feature.packs.PacksScreen.kt</ID>
+    <ID>TopLevelPropertyNaming:PacksScreen.kt$const val insightStoreRoute = "insight-store"</ID>
+    <ID>TopLevelPropertyNaming:PacksScreen.kt$const val packsRoute = "packs"</ID>
+    <ID>TopLevelPropertyNaming:PacksScreen.kt$internal const val indeterminateDownloadProgress = -1f</ID>
+    <ID>UnusedPrivateMember:PacksScreen.kt$@Composable private fun KnowledgeVaultSourceOptionCard( option: KnowledgeVaultSourceOptionSummary, selected: Boolean, onClick: () -&gt; Unit, )</ID>
+    <ID>UnusedPrivateMember:PacksScreen.kt$@Composable private fun MapSourceGroupCard( label: String, summary: String, selected: Boolean, onClick: () -&gt; Unit, )</ID>
+    <ID>UnusedPrivateMember:PacksScreen.kt$@Composable private fun MapSourceOptionCard( option: MapSourceOptionSummary, selected: Boolean, onClick: () -&gt; Unit, )</ID>
+    <ID>UnusedPrivateMember:PacksScreen.kt$@Composable private fun ProvisioningReviewCard( hardwareProfile: HardwareProfile?, installedPacks: List&lt;PackSummary&gt;, onRefreshHardware: () -&gt; Unit, )</ID>
+  </CurrentIssues>
+</SmellBaseline>

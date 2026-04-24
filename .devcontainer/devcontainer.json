@@ -1,0 +1,20 @@
+{
+  "name": "survival-ai",
+  "build": {
+    "dockerfile": "../Insight Package Store/Dockerfile",
+    "context": ".."
+  },
+  "workspaceFolder": "/workspaces/survival-ai",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      },
+      "extensions": [
+        "vscjava.vscode-gradle",
+        "ms-azuretools.vscode-docker",
+        "dbaeumer.vscode-eslint"
+      ]
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "assetId": "plantrecog-offline-plant-id",
+  "assetType": "plant_identification",
+  "displayName": "PlantRecog Offline Plant ID",
+  "summary": "Offline flower-domain classifier for INSIGHT TERRA Plant ID cards and follow-up reasoning.",
+  "version": "0.3.5-tflite.1",
+  "revision": "build.1",
+  "sizeBytes": 7154930,
+  "checksum": "f534e011198f1816bc5e3ce27d2482a7896041851a89719ff661717690372e50",
+  "offlineReady": true,
+  "requiredAppVersion": "0.1.0",
+  "storageFootprintBytes": 7154930,
+  "sourceChannel": "bundled-seed",
+  "modelFileName": "plantrecog-flower-v0.3.5.tflite",
+  "labelsFileName": "labels.txt",
+  "files": [
+    {
+      "fileName": "plantrecog-flower-v0.3.5.tflite",
+      "sizeBytes": 7151824,
+      "checksum": "21a90eed8c0a49ebf3cddae3a05ee4f71272c84a0a043371a39b305788e020d9"
+    },
+    {
+      "fileName": "labels.txt",
+      "sizeBytes": 3106,
+      "checksum": "ac3e83c54a3acca14cbe41e946b273d12233d5c45a1ed1491ff4e800bc64486c"
+    }
+  ],
+  "inputTensorShape": [
+    1,
+    224,
+    224,
+    3
+  ],
+  "normalization": "(pixel - 127.5) / 127.5",
+  "outputSemantics": "softmax probabilities over 299 ordered flower labels",
+  "topK": 5
+}

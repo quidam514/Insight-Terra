@@ -1,0 +1,20 @@
+build:
+  maxIssues: 0
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+processors:
+  active: true
+
+console-reports:
+  active: true
+
+output-reports:
+  active: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="BatterySparklineView">
+        <attr name="sparklineStrokeColor" format="color" />
+        <attr name="sparklinePointCount" format="integer" />
+    </declare-styleable>
+
+    <declare-styleable name="CircularReadinessView">
+        <attr name="readinessPercent" format="integer" />
+        <attr name="readinessTrackColor" format="color" />
+        <attr name="readinessProgressColor" format="color" />
+    </declare-styleable>
+
+    <declare-styleable name="StorageMiniBarView">
+        <attr name="storageUsedRatio" format="float" />
+        <attr name="storageTrackColor" format="color" />
+        <attr name="storageFillColor" format="color" />
+    </declare-styleable>
+</resources>

@@ -1,0 +1,20 @@
+.gradle/
+.tools/
+.venv/
+*:Zone.Identifier
+/tmp-*
+.idea/
+hs_err_pid*.log
+replay_pid*.log
+ui.txt
+core/llm/.cxx/
+build/
+**/build/
+**/generated/
+generated/
+node_modules/
+Insight Package Store/dist/
+backend/dist/
+captures/
+docs/release/
+References/

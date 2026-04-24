@@ -1,0 +1,9 @@
+services:
+  insight-package-store:
+    build:
+      context: ..
+      dockerfile: Insight Package Store/Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"

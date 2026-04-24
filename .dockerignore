@@ -1,0 +1,16 @@
+.git
+.gradle
+.idea
+.tools
+TEMP
+release
+local.properties
+**/build
+**/dist
+**/node_modules
+*.apk
+*.aab
+*.iml
+*.log
+Thumbs.db
+.DS_Store

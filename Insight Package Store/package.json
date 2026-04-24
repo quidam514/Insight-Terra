@@ -1,0 +1,26 @@
+{
+  "name": "insight-package-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start:dev": "node --enable-source-maps --import=tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "pretest": "npm run build",
+    "start": "node \"dist/Insight Package Store/src/index.js\"",
+    "test": "node --test \"dist/Insight Package Store/tests/*.test.js\"",
+    "verify:sources": "tsx scripts/verifySources.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.1",
+    "dotenv": "^16.6.1",
+    "fastify": "^5.6.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

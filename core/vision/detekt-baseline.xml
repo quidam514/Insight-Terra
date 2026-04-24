@@ -1,0 +1,49 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$private fun classifyPixel( r: Double, g: Double, b: Double, max: Double, delta: Double, saturation: Double, buckets: MutableMap&lt;String, Int&gt;, )</ID>
+    <ID>CyclomaticComplexMethod:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$private fun inspectBitmap(bitmap: Bitmap): ImageInspection</ID>
+    <ID>LongMethod:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$private fun inspectBitmap(bitmap: Bitmap): ImageInspection</ID>
+    <ID>LongParameterList:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$( r: Double, g: Double, b: Double, max: Double, delta: Double, saturation: Double, buckets: MutableMap&lt;String, Int&gt;, )</ID>
+    <ID>MagicNumber:TflitePlantRecognitionService.kt$TflitePlantRecognitionService$0.45f</ID>
+    <ID>MagicNumber:TflitePlantRecognitionService.kt$TflitePlantRecognitionService$0.70f</ID>
+    <ID>MagicNumber:TflitePlantRecognitionService.kt$TflitePlantRecognitionService$0xFF</ID>
+    <ID>MagicNumber:TflitePlantRecognitionService.kt$TflitePlantRecognitionService$16</ID>
+    <ID>MagicNumber:TflitePlantRecognitionService.kt$TflitePlantRecognitionService$3</ID>
+    <ID>MagicNumber:TflitePlantRecognitionService.kt$TflitePlantRecognitionService$8</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.0722</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.10</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.12</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.16</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.18</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.19</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.2126</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.28</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.42</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.7152</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.78</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0.88</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$0xFF</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$1.1</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$15.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$16</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$165.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$180.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$20.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$255.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$3</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$330.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$360.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$4.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$45.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$6</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$6.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$60.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$70.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$75.0</ID>
+    <ID>MagicNumber:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$8</ID>
+    <ID>MaxLineLength:TflitePlantRecognitionService.kt$TflitePlantRecognitionService$classifierNotes = "Flower-domain classifier derived from PlantRecog v${installedBundle.descriptor.version} using 224x224 normalization to [-1, 1]."</ID>
+    <ID>ReturnCount:VisionAnalyzer.kt$OnDeviceVisionAnalyzer$private fun classifyPixel( r: Double, g: Double, b: Double, max: Double, delta: Double, saturation: Double, buckets: MutableMap&lt;String, Int&gt;, )</ID>
+  </CurrentIssues>
+</SmellBaseline>

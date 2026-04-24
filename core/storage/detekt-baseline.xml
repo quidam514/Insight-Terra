@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>MagicNumber:DeviceCapabilityAnalyzer.kt$1024.0</ID>
+    <ID>MagicNumber:DeviceCapabilityAnalyzer.kt$DeviceCapabilityAnalyzer$10.0</ID>
+    <ID>MagicNumber:DeviceCapabilityAnalyzer.kt$DeviceCapabilityAnalyzer$12.0</ID>
+    <ID>MagicNumber:DeviceCapabilityAnalyzer.kt$DeviceCapabilityAnalyzer$16.0</ID>
+    <ID>MagicNumber:DeviceCapabilityAnalyzer.kt$DeviceCapabilityAnalyzer$6</ID>
+    <ID>MagicNumber:DeviceCapabilityAnalyzer.kt$DeviceCapabilityAnalyzer$8</ID>
+    <ID>MagicNumber:DeviceCapabilityAnalyzer.kt$DeviceCapabilityAnalyzer$8.0</ID>
+    <ID>TooManyFunctions:StorageManager.kt$StorageManager</ID>
+  </CurrentIssues>
+</SmellBaseline>
