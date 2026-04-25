@@ -618,7 +618,7 @@ class MapRenderCoordinator(
     ) {
         map.uiSettings.isCompassEnabled = false
         map.uiSettings.isLogoEnabled = false
-        map.uiSettings.isAttributionEnabled = false
+        map.uiSettings.isAttributionEnabled = true
         map.uiSettings.isTiltGesturesEnabled = true
         map.uiSettings.isRotateGesturesEnabled = true
         map.uiSettings.isDoubleTapGesturesEnabled = true
@@ -628,6 +628,14 @@ class MapRenderCoordinator(
         val density = host.resources.displayMetrics.density
         val compassMargin = (18 * density).toInt()
         map.uiSettings.setCompassMargins(0, compassMargin, compassMargin, 0)
+        val attributionMargin = (16 * density).toInt()
+        val attributionBottomMargin = (96 * density).toInt()
+        map.uiSettings.setAttributionMargins(
+            attributionMargin,
+            attributionMargin,
+            attributionMargin,
+            attributionBottomMargin,
+        )
         map.addOnCameraMoveStartedListener { reason ->
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
                 onUserCameraGesture?.invoke()
