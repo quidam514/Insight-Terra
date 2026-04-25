@@ -3525,14 +3525,7 @@ internal fun OfflineMapPanel(
     }
     val streetLabels by coordinator.streetLabels.collectAsState()
     val supportingOverlayKey = remember(supportingOverlayPacks) {
-        supportingOverlayPacks.joinToString(separator = "|") { overlayPack ->
-            listOf(
-                overlayPack.packId,
-                overlayPack.storagePath,
-                overlayPack.overlayPath.orEmpty(),
-                overlayPack.overlayFeatures?.features()?.size?.toString().orEmpty(),
-            ).joinToString(":")
-        }
+        supportingOverlayPacks.supportingOverlayReloadKey()
     }
     var manualMapCenter by remember { mutableStateOf<LatLng?>(null) }
     var lastFollowSnapshot by remember { mutableStateOf<LocationSnapshot?>(null) }
@@ -5432,6 +5425,15 @@ internal fun List<MapSourceOptionSummary>.groupOptionsForRegionalSelector(): Lis
 internal fun List<MapSourceOptionSummary>.firstOptionIdForGroup(groupLabel: String): String? = firstOrNull {
     it.groupLabel == groupLabel
 }?.id
+
+internal fun List<MapPackRuntime>.supportingOverlayReloadKey(): String = joinToString(separator = "|") { overlayPack ->
+    listOf(
+        overlayPack.packId,
+        overlayPack.storagePath,
+        overlayPack.overlayPath.orEmpty(),
+        overlayPack.overlayFeatures?.toJson().orEmpty().hashCode().toString(),
+    ).joinToString(":")
+}
 
 internal fun formatCoordinates(telemetry: GpsTelemetry): String {
     val latitude = telemetry.latitude

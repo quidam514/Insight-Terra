@@ -7,6 +7,7 @@ import com.vasyl.survivalai.core.common.model.LocationSnapshot
 import com.vasyl.survivalai.core.common.model.SavedMapViewport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -288,6 +289,21 @@ class MapsOverlayLogicTest {
         )
 
         assertEquals(null, preferredOverlayFileSourcePath(listOf(largeOverlay)))
+    }
+
+    @Test
+    fun `supporting overlay reload key changes when geometry changes with same feature count`() {
+        val first = testOntarioPack().copy(
+            overlayFeatures = featureCollectionWithPoint(-79.0, 43.0),
+        )
+        val second = first.copy(
+            overlayFeatures = featureCollectionWithPoint(-80.0, 44.0),
+        )
+
+        assertNotEquals(
+            listOf(first).supportingOverlayReloadKey(),
+            listOf(second).supportingOverlayReloadKey(),
+        )
     }
 
     @Test
@@ -941,5 +957,14 @@ class MapsOverlayLogicTest {
         isActive = true,
         isRenderable = true,
         validationErrors = emptyList(),
+    )
+
+    private fun featureCollectionWithPoint(
+        longitude: Double,
+        latitude: Double,
+    ): org.maplibre.geojson.FeatureCollection = org.maplibre.geojson.FeatureCollection.fromFeature(
+        org.maplibre.geojson.Feature.fromGeometry(
+            org.maplibre.geojson.Point.fromLngLat(longitude, latitude),
+        ),
     )
 }
