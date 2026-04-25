@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vasyl.survivalai.feature.meshchat.MeshRoutes
 import com.vasyl.survivalai.feature.meshchat.data.MeshConversationSummary
+import com.vasyl.survivalai.feature.meshchat.data.MeshContactSummary
 import com.vasyl.survivalai.feature.meshchat.data.MeshMessageSummary
 import com.vasyl.survivalai.feature.meshchat.data.MeshPeerSummary
 import com.vasyl.survivalai.feature.meshchat.data.MeshPresentationRepository
@@ -20,7 +21,11 @@ import kotlinx.coroutines.launch
 
 data class MeshChatUiState(
     val conversations: List<MeshConversationSummary> = emptyList(),
+    val contacts: List<MeshContactSummary> = emptyList(),
+    val nearbyPeers: List<MeshPeerSummary> = emptyList(),
     val availability: MeshTransportAvailability = MeshTransportAvailability.Unsupported,
+    val localQrPayload: String = "",
+    val message: String? = null,
 )
 
 data class MeshConversationUiState(
@@ -38,7 +43,7 @@ data class NearbyPeersUiState(
 )
 
 data class MeshSettingsUiState(
-    val settings: MeshSettingsSummary = MeshSettingsSummary("", "", true, true, 30),
+    val settings: MeshSettingsSummary = MeshSettingsSummary("", "", true, true, false, false, 30),
     val nearbyPeerCount: Int = 0,
     val availability: MeshTransportAvailability = MeshTransportAvailability.Unsupported,
 )
@@ -47,15 +52,43 @@ data class MeshSettingsUiState(
 class MeshChatViewModel @Inject constructor(
     private val repository: MeshPresentationRepository,
 ) : ViewModel() {
-    val uiState: StateFlow<MeshChatUiState> = combine(
+    private val message = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    private val qrPayload = kotlinx.coroutines.flow.MutableStateFlow("")
+
+    private data class MeshPrimaryState(
+        val conversations: List<MeshConversationSummary>,
+        val contacts: List<MeshContactSummary>,
+        val nearbyPeers: List<MeshPeerSummary>,
+        val availability: MeshTransportAvailability,
+    )
+
+    private val primaryState = combine(
         repository.observeConversations(),
+        repository.observeContacts(),
+        repository.observeNearbyPeers(),
         repository.observeAvailability(),
-    ) { conversations, availability ->
+    ) { conversations, contacts, nearbyPeers, availability ->
+        MeshPrimaryState(conversations, contacts, nearbyPeers, availability)
+    }
+
+    val uiState: StateFlow<MeshChatUiState> = combine(
+        primaryState,
+        qrPayload,
+        message,
+    ) { primary, localQrPayload, message ->
         MeshChatUiState(
-            conversations = conversations,
-            availability = availability,
+            conversations = primary.conversations,
+            contacts = primary.contacts,
+            nearbyPeers = primary.nearbyPeers,
+            availability = primary.availability,
+            localQrPayload = localQrPayload,
+            message = message,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeshChatUiState())
+
+    init {
+        refreshQrPayload()
+    }
 
     fun resumeScanning() = repository.resumeScanning()
 
@@ -82,6 +115,43 @@ class MeshChatViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    fun addContactFromPeer(peerId: String) {
+        viewModelScope.launch {
+            message.value = repository.addContactFromPeer(peerId).fold(
+                onSuccess = { "Contact added." },
+                onFailure = { it.message ?: "Unable to add contact." },
+            )
+        }
+    }
+
+    fun addContactByUsername(username: String) {
+        viewModelScope.launch {
+            message.value = repository.addContactByUsername(username).fold(
+                onSuccess = { "Contact saved." },
+                onFailure = { it.message ?: "Unable to add contact." },
+            )
+        }
+    }
+
+    fun addContactFromQr(payload: String) {
+        viewModelScope.launch {
+            message.value = repository.addContactFromQr(payload).fold(
+                onSuccess = { "QR contact saved." },
+                onFailure = { it.message ?: "QR code is not a valid Insight Mesh contact." },
+            )
+        }
+    }
+
+    fun refreshQrPayload() {
+        viewModelScope.launch {
+            qrPayload.value = runCatching { repository.buildLocalQrPayload() }.getOrDefault("")
+        }
+    }
+
+    fun dismissMessage() {
+        message.value = null
     }
 }
 
@@ -173,6 +243,18 @@ class MeshSettingsViewModel @Inject constructor(
 
     fun setDiscoverableEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.updateDiscoverableEnabled(enabled) }
+    }
+
+    fun setLocationSharingEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.updateLocationSharingEnabled(enabled) }
+    }
+
+    fun setPathTrackingEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.updatePathTrackingEnabled(enabled) }
+    }
+
+    fun resetCurrentPath() {
+        viewModelScope.launch { repository.resetCurrentPath() }
     }
 
     fun resumeScanning() = repository.resumeScanning()

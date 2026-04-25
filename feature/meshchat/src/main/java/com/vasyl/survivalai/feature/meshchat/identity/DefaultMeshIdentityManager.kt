@@ -44,13 +44,12 @@ class DefaultMeshIdentityManager @Inject constructor(
         }
     }
 
-    override val displayName: String by lazy {
-        runBlocking {
+    override val displayName: String
+        get() = runBlocking {
             preferencesRepository.setMeshProfile()
             preferencesRepository.observePreferences().first().meshDisplayName
-                .ifBlank { "Device ${localPeerId.takeLast(4)}" }
+                .ifBlank { "TerraUser-${localPeerId.takeLast(4)}" }
         }
-    }
 
     override fun sign(payload: ByteArray): ByteArray = Signature.getInstance(signatureAlgorithm).run {
         initSign(keyPair.private)

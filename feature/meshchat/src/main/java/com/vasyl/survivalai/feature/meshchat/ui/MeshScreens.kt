@@ -1,9 +1,12 @@
 package com.vasyl.survivalai.feature.meshchat.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -46,12 +49,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
@@ -73,6 +79,8 @@ import com.vasyl.survivalai.core.ui.theme.TerraWarn
 import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
 import com.vasyl.survivalai.core.ui.theme.TerraWarnRing
 import com.vasyl.survivalai.feature.meshchat.data.MeshConversationSummary
+import com.vasyl.survivalai.feature.meshchat.data.MeshContactSummary
+import com.vasyl.survivalai.feature.meshchat.data.MeshPeerSummary
 import com.vasyl.survivalai.feature.meshchat.meshChatConversationRoute
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
 

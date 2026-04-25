@@ -57,6 +57,7 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.google.gson)
     implementation(libs.okhttp)
+    implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.crypto.tink:tink-android:1.10.0")
     implementation("org.bouncycastle:bcprov-jdk15to18:1.72")
     ksp(libs.hilt.compiler)
