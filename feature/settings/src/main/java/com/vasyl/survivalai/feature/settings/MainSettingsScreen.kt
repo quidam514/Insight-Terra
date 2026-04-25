@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Map
@@ -23,6 +25,8 @@ import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +76,7 @@ fun MainSettingsScreen(
     val state by viewModel.uiState.collectAsState()
     val summary by viewModel.summaryState.collectAsState()
     var showModeMenu by remember { mutableStateOf(false) }
+    var meshUsername by remember(state.preferences.meshDisplayName) { mutableStateOf(state.preferences.meshDisplayName) }
     val selectedChatMode = ChatMode.entries.firstOrNull { it.label == state.preferences.lastChatMode } ?: ChatMode.Auto
     val plantAction = plantIdActionModel(state.preferences)
 
@@ -126,6 +132,64 @@ fun MainSettingsScreen(
                         viewModel.installPlantIdAssets()
                     }
                 },
+            )
+        }
+
+        SettingsSectionLabel("Insight Mesh")
+
+        SettingsCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = meshUsername,
+                    onValueChange = { meshUsername = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Username", color = SettingsTextSecondary) },
+                    supportingText = {
+                        Text(
+                            text = "Used for messages, discovery, QR exchange, contacts, and map labels.",
+                            color = SettingsTextMuted,
+                            fontSize = 10.sp,
+                        )
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { viewModel.updateMeshUsername(meshUsername) }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SettingsElevated,
+                        unfocusedContainerColor = SettingsElevated,
+                        focusedBorderColor = SettingsBorder,
+                        unfocusedBorderColor = SettingsBorder,
+                        focusedTextColor = SettingsTextPrimary,
+                        unfocusedTextColor = SettingsTextPrimary,
+                    ),
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Local ID ${state.preferences.meshLocalPeerId.takeLast(12).ifBlank { "pending" }}", color = SettingsTextMuted, fontSize = 11.sp)
+                    Text("Save", color = SettingsAccentTeal, fontSize = 12.sp, modifier = Modifier.clickable { viewModel.updateMeshUsername(meshUsername) })
+                }
+            }
+            SettingsDivider()
+            SettingsToggleRow(
+                title = "Location sharing",
+                checked = state.preferences.meshLocationSharingEnabled,
+                subtitle = if (state.preferences.meshLocationSharingEnabled) {
+                    "Broadcasts location only to saved reachable contacts."
+                } else {
+                    "Off. Contacts cannot see your mesh location."
+                },
+                onToggle = viewModel::toggleMeshLocationSharingEnabled,
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = "Path tracking",
+                checked = state.preferences.meshPathTrackingEnabled,
+                subtitle = "Stores a local dashed path from activation and shares path points only when location sharing is also on.",
+                onToggle = viewModel::toggleMeshPathTrackingEnabled,
+            )
+            SettingsDivider()
+            MeshPathResetRow(
+                enabled = state.preferences.meshPathTrackingEnabled,
+                onReset = viewModel::resetMeshCurrentPath,
             )
         }
 
@@ -247,6 +311,41 @@ private fun PlantOfflineAssetsRow(
             color = if (actionEnabled) actionAccent else SettingsTextDisabled,
             fontSize = 12.sp,
             modifier = Modifier.clickable(enabled = actionEnabled, onClick = onClick),
+        )
+    }
+}
+
+@Composable
+private fun MeshPathResetRow(
+    enabled: Boolean,
+    onReset: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = "Refresh current path",
+                color = SettingsTextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = if (enabled) "Clears local active path history and continues tracking." else "Clears local active path history.",
+                color = SettingsTextMuted,
+                fontSize = 11.sp,
+            )
+        }
+        Text(
+            text = "Reset",
+            color = SettingsAccentAmber,
+            fontSize = 12.sp,
+            modifier = Modifier.clickable(onClick = onReset),
         )
     }
 }

@@ -675,6 +675,7 @@ class MapRenderCoordinator(
                 telemetry = context.telemetry,
                 savedLocations = context.savedLocations,
                 backtrackTrail = context.backtrackTrail,
+                meshOverlay = context.meshOverlay,
                 activeNavigationTarget = context.activeNavigationTarget,
                 selectedPlace = context.selectedPlace,
                 activeOverlay = mergedOverlayFeatures(),

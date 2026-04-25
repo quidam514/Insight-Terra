@@ -79,6 +79,10 @@ import com.vasyl.survivalai.core.common.model.toLocationSnapshotOrNull
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
 import com.vasyl.survivalai.core.data.repository.MapPackLifecycleManager
+import com.vasyl.survivalai.core.data.repository.MeshMapContact
+import com.vasyl.survivalai.core.data.repository.MeshMapOverlayState
+import com.vasyl.survivalai.core.data.repository.MeshMapPath
+import com.vasyl.survivalai.core.data.repository.MeshMapRepository
 import com.vasyl.survivalai.core.data.repository.MapsRepository
 import com.vasyl.survivalai.core.data.repository.PacksRepository
 import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentRepository
@@ -174,6 +178,7 @@ data class MapsUiState(
     val visibleSavedLocations: List<SavedLocationSummary> = emptyList(),
     val recentSearches: List<MapSearchResultUi> = emptyList(),
     val backtrackTrail: List<LocationSnapshot> = emptyList(),
+    val meshOverlay: MeshMapOverlayState = MeshMapOverlayState(),
     val savedTracks: List<SavedMapTrackSummary> = emptyList(),
     val editingSavedTrackId: String? = null,
     val savedTrackDraftTitle: String = "",
@@ -215,6 +220,7 @@ data class MapsUiState(
 @HiltViewModel
 class MapsViewModel @Inject constructor(
     private val mapsRepository: MapsRepository,
+    private val meshMapRepository: MeshMapRepository,
     private val mapsInterchangeRepository: MapsInterchangeRepository,
     private val mapsRegionalCatalogRepository: MapsRegionalCatalogRepository,
     private val packsRepository: PacksRepository,
@@ -230,6 +236,7 @@ class MapsViewModel @Inject constructor(
         val recentSearches: List<RecentMapPlaceSummary>,
         val navigationOverride: RecentMapPlaceSummary?,
         val backtrackTrail: List<LocationSnapshot>,
+        val meshOverlay: MeshMapOverlayState,
         val savedTracks: List<SavedMapTrackSummary>,
         val mapCatalog: OfflineMapCatalogState,
         val preferences: AppPreferences,
@@ -341,12 +348,14 @@ class MapsViewModel @Inject constructor(
         repositoryMapsData,
         mapPackLifecycleManager.observeCatalogState(),
         preferencesRepository.observePreferences(),
-    ) { repositoryMapsData: RepositoryMapsData, mapCatalog: OfflineMapCatalogState, preferences: AppPreferences ->
+        meshMapRepository.observeOverlayState(),
+    ) { repositoryMapsData: RepositoryMapsData, mapCatalog: OfflineMapCatalogState, preferences: AppPreferences, meshOverlay: MeshMapOverlayState ->
         MapsRepositoryState(
             savedLocations = repositoryMapsData.savedLocations,
             recentSearches = repositoryMapsData.recentSearches,
             navigationOverride = repositoryMapsData.navigationOverride,
             backtrackTrail = repositoryMapsData.backtrackTrail,
+            meshOverlay = meshOverlay,
             savedTracks = repositoryMapsData.savedTracks,
             mapCatalog = mapCatalog,
             preferences = preferences,
@@ -582,6 +591,7 @@ class MapsViewModel @Inject constructor(
                 telemetry = telemetry,
             ),
             backtrackTrail = repositoryState.backtrackTrail,
+            meshOverlay = repositoryState.meshOverlay,
             savedTracks = repositoryState.savedTracks,
             editingSavedTrackId = experienceUiState.editingSavedTrackId,
             savedTrackDraftTitle = experienceUiState.savedTrackDraftTitle,
@@ -2059,6 +2069,7 @@ private fun MapsScreenContent(
             telemetry = uiState.telemetry,
             savedLocations = uiState.savedLocations,
             backtrackTrail = uiState.backtrackTrail,
+            meshOverlay = uiState.meshOverlay,
             activeMapPack = uiState.activePack,
             supportingOverlayPacks = uiState.supportingOverlayPacks,
             activeNavigationTarget = uiState.activeNavigationPlace,
@@ -3468,6 +3479,7 @@ internal fun OfflineMapPanel(
     telemetry: GpsTelemetry,
     savedLocations: List<SavedLocationSummary>,
     backtrackTrail: List<LocationSnapshot>,
+    meshOverlay: MeshMapOverlayState,
     activeMapPack: MapPackRuntime?,
     supportingOverlayPacks: List<MapPackRuntime>,
     activeNavigationTarget: MapPlaceSelection?,
@@ -3621,6 +3633,7 @@ internal fun OfflineMapPanel(
         telemetry,
         savedLocations,
         backtrackTrail,
+        meshOverlay,
         activeNavigationTarget?.id,
         activeNavigationTarget?.latitude,
         activeNavigationTarget?.longitude,
@@ -3645,6 +3658,7 @@ internal fun OfflineMapPanel(
                 telemetry = telemetry,
                 savedLocations = savedLocations,
                 backtrackTrail = backtrackTrail,
+                meshOverlay = meshOverlay,
                 activeNavigationTarget = activeNavigationTarget,
                 navigationOrigin = navigationOrigin,
                 navigationWaypoints = navigationWaypoints,

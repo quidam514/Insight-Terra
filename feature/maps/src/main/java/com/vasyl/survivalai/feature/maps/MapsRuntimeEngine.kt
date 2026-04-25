@@ -9,6 +9,7 @@ import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
 import com.vasyl.survivalai.core.common.model.SavedLocationSummary
 import com.vasyl.survivalai.core.common.model.SavedMapViewport
+import com.vasyl.survivalai.core.data.repository.MeshMapOverlayState
 import kotlinx.coroutines.flow.StateFlow
 import org.maplibre.android.geometry.LatLng
 
@@ -16,6 +17,7 @@ data class MapsRuntimeContext(
     val telemetry: GpsTelemetry,
     val savedLocations: List<SavedLocationSummary>,
     val backtrackTrail: List<LocationSnapshot>,
+    val meshOverlay: MeshMapOverlayState = MeshMapOverlayState(),
     val activeNavigationTarget: MapPlaceSelection?,
     val navigationOrigin: LocationSnapshot? = null,
     val navigationWaypoints: List<MapPlaceSelection> = emptyList(),

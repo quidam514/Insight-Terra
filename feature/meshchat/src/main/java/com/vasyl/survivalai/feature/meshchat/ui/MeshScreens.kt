@@ -94,6 +94,21 @@ fun MeshChatScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var channelInput by remember { mutableStateOf("") }
     var geohashInput by remember { mutableStateOf("") }
+    var selectedSection by remember { mutableStateOf("Threads") }
+    var usernameInput by remember { mutableStateOf("") }
+    var showQrDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        val payload = bitmap?.let(::decodeQrBitmap).orEmpty()
+        viewModel.addContactFromQr(payload)
+    }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            scanLauncher.launch(null)
+        } else {
+            viewModel.addContactFromQr("")
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -108,6 +123,15 @@ fun MeshChatScreen(
             onOpenSettings = onOpenSettings,
         )
         MeshConnectionStatusRow(availability = uiState.availability, peerCount = uiState.conversations.count { it.isNearby })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Threads", "Contacts").forEach { section ->
+                MeshSectionChip(
+                    label = section,
+                    selected = selectedSection == section,
+                    onClick = { selectedSection = section },
+                )
+            }
+        }
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = TerraSurface,
@@ -173,7 +197,42 @@ fun MeshChatScreen(
                 }
             }
         }
-        if (uiState.conversations.isEmpty()) {
+        uiState.message?.let { message ->
+            Surface(color = TerraSurface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, TerraBorder)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(message, color = TerraTextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = viewModel::dismissMessage) { Text("Dismiss") }
+                }
+            }
+        }
+        if (selectedSection == "Contacts") {
+            MeshContactsSection(
+                contacts = uiState.contacts,
+                nearbyPeers = uiState.nearbyPeers,
+                usernameInput = usernameInput,
+                onUsernameInputChange = { usernameInput = it },
+                onAddUsername = {
+                    viewModel.addContactByUsername(usernameInput)
+                    usernameInput = ""
+                },
+                onAddPeer = viewModel::addContactFromPeer,
+                onShowQr = {
+                    viewModel.refreshQrPayload()
+                    showQrDialog = true
+                },
+                onScanQr = {
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        scanLauncher.launch(null)
+                    } else {
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                },
+            )
+        } else if (uiState.conversations.isEmpty()) {
             MeshEmptyState(
                 title = "No conversations yet",
                 body = "Scan for nearby devices to start an offline conversation.",
@@ -189,6 +248,132 @@ fun MeshChatScreen(
                 }
                 item { MeshActivityCard(conversationCount = uiState.conversations.size) }
             }
+        }
+    }
+    if (showQrDialog) {
+        val qrBitmap = remember(uiState.localQrPayload) {
+            uiState.localQrPayload.takeIf(String::isNotBlank)?.let { generateQrBitmap(it, 720) }
+        }
+        AlertDialog(
+            onDismissRequest = { showQrDialog = false },
+            title = { Text("Insight Mesh QR") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (qrBitmap != null) {
+                        Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "Insight Mesh contact QR", modifier = Modifier.size(240.dp))
+                    }
+                    Text("Scan this code from another device to add your username and mesh identity.", color = TerraTextSecondary, fontSize = 12.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showQrDialog = false }) { Text("Close") } },
+        )
+    }
+}
+
+@Composable
+private fun MeshSectionChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        color = if (selected) TerraAccentDim else TerraSurface,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, if (selected) TerraAccentRing else TerraBorder),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            color = if (selected) TerraTextPrimary else TerraTextMuted,
+            fontSize = 10.sp,
+            fontFamily = OutfitFamily,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+        )
+    }
+}
+
+@Composable
+private fun MeshContactsSection(
+    contacts: List<MeshContactSummary>,
+    nearbyPeers: List<MeshPeerSummary>,
+    usernameInput: String,
+    onUsernameInputChange: (String) -> Unit,
+    onAddUsername: () -> Unit,
+    onAddPeer: (String) -> Unit,
+    onShowQr: () -> Unit,
+    onScanQr: () -> Unit,
+) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Surface(color = TerraSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, TerraBorder)) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("CONTACT EXCHANGE", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 1.2.sp, fontFamily = DmMonoFamily)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        MeshAccentButton(text = "Generate QR", onClick = onShowQr)
+                        MeshAccentButton(text = "Scan QR", onClick = onScanQr)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        MeshThreadInput(
+                            value = usernameInput,
+                            onValueChange = onUsernameInputChange,
+                            placeholder = "Username",
+                            modifier = Modifier.weight(1f),
+                        )
+                        MeshAccentButton(text = "Add", onClick = onAddUsername)
+                    }
+                }
+            }
+        }
+        if (contacts.isEmpty()) {
+            item {
+                MeshEmptyState(
+                    title = "No contacts saved",
+                    body = "Add nearby peers, enter a username, or exchange QR codes.",
+                    actionLabel = "Generate QR",
+                    onAction = onShowQr,
+                )
+            }
+        } else {
+            items(contacts, key = { it.peerId }) { contact -> MeshContactCard(contact) }
+        }
+        item { Text("IN REACH", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 1.2.sp, fontFamily = DmMonoFamily, modifier = Modifier.padding(top = 6.dp)) }
+        items(nearbyPeers.filterNot { peer -> contacts.any { it.peerId == peer.peerId } }, key = { it.peerId }) { peer ->
+            MeshDiscoveredPeerCard(peer = peer, onAddPeer = { onAddPeer(peer.peerId) })
+        }
+    }
+}
+
+@Composable
+private fun MeshContactCard(contact: MeshContactSummary) {
+    val color = remember(contact.color) { runCatching { Color(android.graphics.Color.parseColor(contact.color)) }.getOrDefault(TerraInfo) }
+    Surface(color = TerraSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, TerraBorder), modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(14.dp).background(color, RoundedCornerShape(999.dp)))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(contact.displayLabel, color = TerraTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)
+                Text(
+                    listOf(
+                        if (contact.isPending) "pending" else if (contact.isNearby) "in reach" else "out of reach",
+                        "signal ${contact.signalQuality}",
+                        if (contact.locationSharingEnabled) "location on" else "location off",
+                        if (contact.pathTrackingEnabled) "path on" else "path off",
+                    ).joinToString(" · "),
+                    color = if (contact.isNearby) MaterialTheme.colorScheme.primary else TerraTextMuted,
+                    fontSize = 8.sp,
+                    fontFamily = DmMonoFamily,
+                )
+                Text("ID ${contact.peerId.takeLast(12)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)
+            }
+            MiniSignalBars(bars = when (contact.signalQuality) { "Strong" -> 3; "Medium" -> 2; "Weak" -> 1; else -> 0 })
+        }
+    }
+}
+
+@Composable
+private fun MeshDiscoveredPeerCard(peer: MeshPeerSummary, onAddPeer: () -> Unit) {
+    Surface(color = TerraSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, TerraBorder), modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
+                Text(peer.title, color = TerraTextPrimary, fontSize = 12.sp, fontFamily = OutfitFamily)
+                Text("${peer.transportType} · ${peer.signalQuality} · ${peer.peerId.takeLast(8)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)
+            }
+            MeshAccentButton(text = "Add", onClick = onAddPeer)
         }
     }
 }
@@ -632,6 +817,16 @@ fun MeshSettingsScreen(
             checked = uiState.settings.discoverableEnabled,
             onCheckedChange = viewModel::setDiscoverableEnabled,
         )
+        MeshSettingToggle(
+            label = "Location sharing with contacts",
+            checked = uiState.settings.locationSharingEnabled,
+            onCheckedChange = viewModel::setLocationSharingEnabled,
+        )
+        MeshSettingToggle(
+            label = "Path tracking",
+            checked = uiState.settings.pathTrackingEnabled,
+            onCheckedChange = viewModel::setPathTrackingEnabled,
+        )
         Surface(
             color = TerraSurface,
             border = BorderStroke(1.dp, TerraBorder),
@@ -673,6 +868,9 @@ fun MeshSettingsScreen(
             showClearHistoryDialog = true
         }) {
             Text("Clear mesh history")
+        }
+        Button(onClick = viewModel::resetCurrentPath) {
+            Text("Reset current path")
         }
     }
     if (showClearHistoryDialog) {

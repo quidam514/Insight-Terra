@@ -19,6 +19,7 @@ import com.vasyl.survivalai.core.common.model.PlantFeatureAssetDescriptor
 import com.vasyl.survivalai.core.common.model.normalized
 import com.vasyl.survivalai.core.common.model.toReadableSize
 import com.vasyl.survivalai.core.data.db.entity.VaultDocumentEntity
+import com.vasyl.survivalai.core.data.db.dao.MeshPathPointDao
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
 import com.vasyl.survivalai.core.data.plant.PlantIdAssetManager
@@ -97,6 +98,7 @@ class SettingsViewModel @Inject constructor(
     private val modelPreflightService: ModelPreflightService,
     private val modelSmokeTestService: ModelSmokeTestService,
     private val storageManager: StorageManager,
+    private val meshPathPointDao: MeshPathPointDao,
 ) : ViewModel() {
     private val selectedAgentId = MutableStateFlow<String?>(null)
     private val agentName = MutableStateFlow("")
@@ -297,6 +299,7 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             packsRepository.seedDefaultsIfEmpty()
+            preferencesRepository.setMeshProfile()
             agentRepository.seedDefaultAgent()
             mapPackLifecycleManager.reconcileSelection()
             plantAssetDescriptor.value = runCatching { plantIdAssetManager.bundledDescriptor() }.getOrNull()
@@ -632,6 +635,48 @@ class SettingsViewModel @Inject constructor(
             } else {
                 "Return-path backtracking disabled."
             }
+        }
+    }
+
+    fun updateMeshUsername(value: String) {
+        viewModelScope.launch {
+            runCatching { preferencesRepository.setMeshProfile(displayName = value) }
+                .onSuccess { message.value = "Insight Mesh username updated." }
+                .onFailure { message.value = it.message ?: "Insight Mesh username is invalid." }
+        }
+    }
+
+    fun toggleMeshLocationSharingEnabled() {
+        viewModelScope.launch {
+            val enabled = !uiState.value.preferences.meshLocationSharingEnabled
+            preferencesRepository.setMeshProfile(locationSharingEnabled = enabled)
+            message.value = if (enabled) {
+                "Insight Mesh location sharing enabled."
+            } else {
+                "Insight Mesh location sharing disabled."
+            }
+        }
+    }
+
+    fun toggleMeshPathTrackingEnabled() {
+        viewModelScope.launch {
+            val enabled = !uiState.value.preferences.meshPathTrackingEnabled
+            preferencesRepository.setMeshProfile(pathTrackingEnabled = enabled)
+            message.value = if (enabled) {
+                "Insight Mesh path tracking enabled."
+            } else {
+                "Insight Mesh path tracking disabled."
+            }
+        }
+    }
+
+    fun resetMeshCurrentPath() {
+        viewModelScope.launch {
+            val peerId = uiState.value.preferences.meshLocalPeerId
+            if (peerId.isNotBlank()) {
+                meshPathPointDao.clearPeer(peerId)
+            }
+            message.value = "Insight Mesh current path reset."
         }
     }
 
