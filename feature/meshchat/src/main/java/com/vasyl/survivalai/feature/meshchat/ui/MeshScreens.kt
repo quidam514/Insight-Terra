@@ -60,6 +60,7 @@ fun MeshChatScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var channelInput by remember { mutableStateOf("") }
     var geohashInput by remember { mutableStateOf("") }
+    val surfaceTextColor = MaterialTheme.colorScheme.onSurface
 
     Column(
         modifier = Modifier
@@ -76,6 +77,7 @@ fun MeshChatScreen(
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+            contentColor = surfaceTextColor,
         ) {
             Column(
                 modifier = Modifier
@@ -149,6 +151,7 @@ fun MeshChatScreen(
                     Surface(
                         shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        contentColor = surfaceTextColor,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenConversation(conversation.conversationId) },
@@ -175,13 +178,13 @@ fun MeshChatScreen(
                                             else -> "direct"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = surfaceTextColor,
                                     )
                                 }
                                 Text(
                                     text = conversation.transportType ?: if (conversation.isNearby) "BLE live" else "queued",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (conversation.isNearby) Color(0xFF00D4AA) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (conversation.isNearby) Color(0xFF00D4AA) else surfaceTextColor,
                                 )
                             }
                             Text(
@@ -244,7 +247,7 @@ fun NearbyPeersScreen(
                                 Text(
                                     text = if (peer.isNearby) "BLE nearby" else "Seen recently",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (peer.isNearby) Color(0xFF00D4AA) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (peer.isNearby) Color(0xFF00D4AA) else MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                             Button(onClick = {
@@ -289,7 +292,7 @@ fun MeshConversationScreen(
                 color = if (uiState.peerNearby || uiState.conversationType != "DIRECT") {
                     Color(0xFF00D4AA)
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    MaterialTheme.colorScheme.onSurface
                 },
             )
         }
@@ -317,7 +320,7 @@ fun MeshConversationScreen(
                             Text(
                                 text = message.status.lowercase(),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -403,34 +406,34 @@ fun MeshSettingsScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Local ID", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Local ID", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(uiState.settings.localPeerId.ifBlank { "Pending" }, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-            shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Runtime", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    text = when (availability) {
-                        is MeshTransportAvailability.Ready -> "Active${if (uiState.settings.scanningEnabled) " | scanning enabled" else " | scanning paused"}"
-                        is MeshTransportAvailability.PermissionRequired -> "Waiting for Bluetooth permission"
-                        MeshTransportAvailability.BluetoothDisabled -> "Bluetooth is off"
-                        MeshTransportAvailability.Unsupported -> "Bluetooth LE unavailable"
-                        is MeshTransportAvailability.Error -> availability.message
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = "Nearby peers: ${uiState.nearbyPeerCount}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Runtime", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        text = when (availability) {
+                            is MeshTransportAvailability.Ready -> "Active${if (uiState.settings.scanningEnabled) " | scanning enabled" else " | scanning paused"}"
+                            is MeshTransportAvailability.PermissionRequired -> "Waiting for Bluetooth permission"
+                            MeshTransportAvailability.BluetoothDisabled -> "Bluetooth is off"
+                            MeshTransportAvailability.Unsupported -> "Bluetooth LE unavailable"
+                            is MeshTransportAvailability.Error -> availability.message
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = "Nearby peers: ${uiState.nearbyPeerCount}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
-        }
         Button(onClick = {
             viewModel.updateDisplayName(displayName.trim())
             showClearHistoryDialog = true

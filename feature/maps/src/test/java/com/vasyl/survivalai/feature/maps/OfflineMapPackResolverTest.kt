@@ -181,6 +181,69 @@ class OfflineMapPackResolverTest {
         assertTrue(runtime.validationErrors.isEmpty())
     }
 
+    @Test
+    fun `resolver rejects missing style path when no resolved style bundle exists`() {
+        val resolver = OfflineMapPackResolver()
+
+        val runtime = kotlinx.coroutines.runBlocking {
+            resolver.resolvePack(
+                packState(
+                    id = "resolver-style-missing-without-bundle",
+                    descriptor = OfflineMapValidationDescriptor(
+                        stylePath = "/tmp/does-not-exist-style.json",
+                        tileSourceType = MapTileSourceType.STYLE_BUNDLE,
+                        isRenderable = true,
+                    ),
+                ),
+            )
+        }
+
+        assertFalse(runtime.isRenderable)
+        assertTrue(runtime.validationErrors.contains("The resolved style file is missing from local storage."))
+    }
+
+    @Test
+    fun `resolver rejects invalid resolved style bundle`() {
+        val resolver = OfflineMapPackResolver()
+
+        val runtime = kotlinx.coroutines.runBlocking {
+            resolver.resolvePack(
+                packState(
+                    id = "resolver-invalid-style-bundle",
+                    descriptor = OfflineMapValidationDescriptor(
+                        resolvedStyleJson = "not-json",
+                        tileSourceType = MapTileSourceType.STYLE_BUNDLE,
+                        isRenderable = true,
+                    ),
+                ),
+            )
+        }
+
+        assertFalse(runtime.isRenderable)
+        assertTrue(runtime.validationErrors.contains("The resolved style bundle is not a valid MapLibre style JSON at runtime."))
+    }
+
+    @Test
+    fun `resolver rejects missing renderable overlay path`() {
+        val resolver = OfflineMapPackResolver()
+
+        val runtime = kotlinx.coroutines.runBlocking {
+            resolver.resolvePack(
+                packState(
+                    id = "resolver-missing-overlay",
+                    descriptor = OfflineMapValidationDescriptor(
+                        overlayPath = "/tmp/does-not-exist-overlay.geojson",
+                        tileSourceType = MapTileSourceType.GEOJSON_OVERLAY,
+                        isRenderable = true,
+                    ),
+                ),
+            )
+        }
+
+        assertFalse(runtime.isRenderable)
+        assertTrue(runtime.validationErrors.contains("The resolved GeoJSON overlay is missing from local storage."))
+    }
+
     private fun packState(
         id: String,
         descriptor: OfflineMapValidationDescriptor,

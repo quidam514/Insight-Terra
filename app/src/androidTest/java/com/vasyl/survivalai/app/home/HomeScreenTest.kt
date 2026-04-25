@@ -6,7 +6,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
@@ -75,6 +78,26 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Agent setup required").assertIsDisplayed()
         composeRule.onNodeWithText("0 sources").assertIsDisplayed()
         composeRule.onAllNodesWithText("Open Settings ->").assertCountEquals(0)
+    }
+
+    @Test
+    fun locationStatusMessageIsVisibleWhenPresent() {
+        composeRule.setContent {
+            AppTheme {
+                HomeScreenContent(
+                    uiState = populatedState().copy(
+                        location = populatedState().location.copy(message = "Camp saved"),
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+
+        composeRule.onRoot().performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Save Location").assertIsDisplayed()
+        composeRule.onNodeWithText("Camp saved").assertIsDisplayed()
     }
 
     private fun populatedState(): HomeUiState = buildHomeUiState(

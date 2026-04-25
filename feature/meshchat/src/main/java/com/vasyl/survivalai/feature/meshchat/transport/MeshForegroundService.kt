@@ -4,6 +4,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.vasyl.survivalai.feature.meshchat.R
@@ -18,7 +20,7 @@ class MeshForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
-        startForeground(notificationId, buildNotification())
+        startForegroundWithDataSyncType()
         runtimeController.start()
     }
 
@@ -49,6 +51,19 @@ class MeshForegroundService : Service() {
             description = getString(R.string.mesh_runtime_notification_channel_description)
         }
         manager.createNotificationChannel(channel)
+    }
+
+    private fun startForegroundWithDataSyncType() {
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                notificationId,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        } else {
+            startForeground(notificationId, notification)
+        }
     }
 
     private companion object {

@@ -1,63 +1,43 @@
 # Contributing
 
-## Toolchains
+## Before You Open A PR
 
-- JDK 17 for Gradle and Android builds.
-- Node 20 for `Insight Package Store`.
-- Android SDK / emulator for device and instrumentation validation.
-
-## Local Setup
-
-### Android
-
-```bash
-./gradlew assembleDebug lint test
-```
-
-Release builds require an explicit HTTPS Package Store endpoint:
-
-```bash
-./gradlew -PreleasePackStoreBaseUrl=https://your-backend.example/ assembleRelease
-```
-
-Signed release APKs also require these signing inputs:
-
-```bash
-export RELEASE_STORE_FILE=/absolute/path/to/release.jks
-export RELEASE_STORE_PASSWORD=replace-me
-export RELEASE_KEY_ALIAS=upload
-export RELEASE_KEY_PASSWORD=replace-me
-./gradlew -PreleasePackStoreBaseUrl=https://your-backend.example/ :app:assembleRelease :app:lintRelease
-```
-
-See `docs/release/android-apk-packaging.md` for the full packaging flow.
-
-### Package Store
-
-```bash
-cd "Insight Package Store"
-nvm use
-npm ci
-npm run build
-npm test
-npm run start:dev
-```
-
-### Container Option
-
-Use `.devcontainer/devcontainer.json` for a shared Node/JDK environment.
+1. Sync your local toolchain and environment from `BUILD.md`.
+2. Run the verification baseline below.
+3. Update docs when contracts or workflows change (`README.md`, `BUILD.md`, `RELEASE.md`, `ARCHITECTURE.md`, `FRONTEND.md`, `BACKEND.md`, `ROADMAP.md`).
 
 ## Verification Baseline
 
-Run these before merging meaningful changes:
+Android:
 
 ```bash
-./gradlew assembleDebug lint test
-cd "Insight Package Store" && npm ci && npm run build && npm test
-cd backend && npm ci && npm run build && npm test
+./gradlew assembleDebug test lint detekt testFeatureSuite
+./gradlew :feature:meshchat:testDebugUnitTest
 ```
 
-## Current Release Blockers
+Backend:
 
-- ZIM reader still needs real device smoke testing.
-- Split ZIM download/install support is not end-to-end complete.
+```bash
+cd backend
+npm ci
+npm run build
+npm test
+```
+
+Package Store:
+
+```bash
+cd "Insight Package Store"
+npm ci
+npm run build
+npm test
+npm run verify:sources
+```
+
+## Release-Sensitive Changes
+
+If your change affects release behavior, also verify instructions in `RELEASE.md`, especially:
+
+- release package-store endpoint requirements
+- signing inputs and artifact paths
+- release lint/build command behavior

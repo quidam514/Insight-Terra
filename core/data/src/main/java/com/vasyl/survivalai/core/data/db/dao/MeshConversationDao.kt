@@ -1,9 +1,8 @@
 package com.vasyl.survivalai.core.data.db.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import com.vasyl.survivalai.core.data.db.entity.MeshConversationEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -32,7 +31,7 @@ interface MeshConversationDao {
     @Query("SELECT * FROM mesh_conversations WHERE conversationType IN ('CHANNEL', 'GEOHASH')")
     suspend fun getThreadConversations(): List<MeshConversationEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertConversation(conversation: MeshConversationEntity)
 
     @Query("UPDATE mesh_conversations SET unreadCount = 0 WHERE conversationId = :id")

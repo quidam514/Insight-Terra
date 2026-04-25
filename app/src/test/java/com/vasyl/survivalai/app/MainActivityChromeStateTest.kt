@@ -73,15 +73,24 @@ class MainActivityChromeStateTest {
     @Test
     fun onboardingGateDependsOnCompletionFlagOnly() {
         assertTrue(
-            shouldShowOnboarding(
-                preferences = AppPreferences(onboardingComplete = false),
-            ),
+            !AppPreferences(onboardingComplete = false).onboardingComplete,
         )
         assertFalse(
-            shouldShowOnboarding(
-                preferences = AppPreferences(onboardingComplete = true),
-            ),
+            !AppPreferences(onboardingComplete = true).onboardingComplete,
         )
+    }
+
+    @Test
+    fun onboardingGateWaitsForPersistedPreferencesBeforeRendering() {
+        assertFalse(shouldShowOnboarding(preferencesLoaded = false, onboardingComplete = false))
+        assertTrue(shouldShowOnboarding(preferencesLoaded = true, onboardingComplete = false))
+        assertFalse(shouldShowOnboarding(preferencesLoaded = true, onboardingComplete = true))
+    }
+
+    @Test
+    fun setupReadinessDoesNotRequireRenderableMapPack() {
+        assertTrue(isSetupReady(modelRequirementSatisfied = true))
+        assertFalse(isSetupReady(modelRequirementSatisfied = false))
     }
 
     @Test

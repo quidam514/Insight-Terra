@@ -1,28 +1,27 @@
 # Offline Contract
 
-## Scope
+This document defines expected behavior when the device has no internet connectivity.
 
-This document defines the expected no-network behavior for the current shipped modules.
+## Offline-Required Flows
 
-## Offline-Required Modules
+- `feature/chat`: local session history, local model usage, and attachment handling continue without network.
+- `feature/meshchat`: local peer discovery/messaging paths remain functional over BLE runtime.
+- `feature/maps`: map UI, telemetry, saved places/tracks, and map-to-chat attachments degrade gracefully.
+- `feature/settings`: local runtime/settings inspection remains available.
 
-- `feature/chat`: local inference, saved sessions, attachment context, and chat-backed retrieval should continue without network.
-- `feature/meshchat`: local peer discovery, message persistence, and BLE message exchange should continue without network.
-- `feature/maps`: cached/offline map content and GPS display should degrade gracefully with no network.
-- `feature/settings`: local agent/runtime inspection, package selection, and knowledge-vault management should work without network.
+## Network-Optional Flows
 
-## Network-Optional Modules
-
-- `feature:packs`: browsing remote catalogs may require network, but installed-package management must continue offline.
-- `feature:onboarding`: downloading models/packs requires network; existing local setup should remain readable offline.
+- `feature:packs`: remote catalog browsing can require network, but local installed-package management must still work.
+- `feature:onboarding`: network may be required for initial downloads; existing local setup must remain readable offline.
+- Node services (`backend/`, `Insight Package Store/`) are optional for local/offline Android core flows.
 
 ## Degradation Rules
 
-- Missing network must produce explicit user-visible state, not silent failure.
-- Modules marked offline-required must not crash or hang when network is unavailable.
-- Knowledge Vault retrieval remains available through chat-backed RAG using already indexed local content.
+- No silent failures for network-dependent actions.
+- Show explicit user-visible offline/fallback state.
+- Do not crash core screens when remote sources are unreachable.
 
-## Validation
+## Validation Minimum
 
-- Airplane-mode smoke test each offline-required feature before release.
-- Keep this document aligned with tracking docs and README status statements.
+- Run airplane-mode smoke tests for chat, meshchat, maps, and settings before release.
+- Record any network-required path exceptions in `ROADMAP.md` or `RELEASE.md`.

@@ -1226,6 +1226,17 @@ private fun CurrentLocationCard(
                     ),
                 )
             }
+
+            location.message?.let { message ->
+                Text(
+                    text = message,
+                    color = HomeTeal,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

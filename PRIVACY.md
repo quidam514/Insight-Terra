@@ -1,31 +1,30 @@
 # Privacy
 
-## Product Positioning
+## Privacy Position
 
-Insight Terra is intended to be offline-first and privacy-oriented. That claim is only defensible if network-capable dependencies and runtime behavior are audited continuously.
+Insight Terra is built as an offline-first Android product. Privacy claims must be backed by repeatable verification, not documentation-only statements.
 
-## Current Policy
+## Policy
 
-- Core Android user flows should function without continuous internet access.
-- Third-party telemetry, analytics, and crash reporting are not considered implicitly acceptable.
-- New dependencies with network capabilities must be justified and reviewed.
+- Core app workflows should remain usable without continuous internet access.
+- No implicit analytics or telemetry integrations.
+- New network-capable dependencies require explicit review.
+- Browser CORS on Node services is deny-by-default unless allowlisted.
 
-## Known Network-Capable Surfaces
+## Network-Capable Surfaces
 
-- `core/network`
-- `Insight Terra Package Store`
-- Any map/package catalog integrations
-- Android WebView-based library runtime when opening external links
+- `core/network` (Android catalog/package integrations)
+- `backend/` and `Insight Package Store/` services
+- package/map source fetches defined in `shared/package-store/catalog/`
+- external links opened by Android components
 
-## Audit Procedure
+## Verification Expectations
 
-1. Review dependency additions for network capability and data collection behavior.
-2. Review Gradle and npm changes through CI plus Dependabot updates.
-3. Run `npm audit --audit-level=high` for both the Insight Terra Package Store service and `backend`.
-4. Perform representative network capture during Android smoke testing.
-5. Document any intentional outbound traffic and its trigger conditions.
+1. Run `npm audit --audit-level=high` in `backend/` and `Insight Package Store/`.
+2. Run `npm run verify:sources` in `Insight Package Store/`.
+3. Validate offline-required Android features against `docs/offline/OFFLINE_CONTRACT.md`.
+4. Record intentional outbound traffic triggers during release validation.
 
-## Current Gaps
+## Open Gap
 
-- No completed device-level network capture has been recorded yet.
-- README/privacy positioning should continue to be aligned with proven behavior.
+- A current device-level traffic capture record is still pending for release evidence.

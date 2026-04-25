@@ -20,6 +20,7 @@ import com.vasyl.survivalai.core.network.model.PackManifestDto
 import com.vasyl.survivalai.core.network.model.PackDownloadUrlRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.Reader
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.currentCoroutineContext
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import com.google.gson.stream.JsonReader
 
 enum class PackageStoreSourceMode(val label: String) {
     LiveRemote("Live Remote"),
@@ -349,32 +351,7 @@ class PackageStoreRepository @Inject constructor(
             val geometryUrl = metadataJson.stringOrNull("simplifiedGeometryGeoJSON")
                 ?: metadataJson.stringOrNull("gjDownloadURL")
                 ?: error("No GeoJSON download URL is published for ${pack.title}.")
-            val sourceOverlay = fetchJsonObject(geometryUrl)
-            val features = sourceOverlay.jsonArrayOrEmpty("features")
-            val filteredFeatures = selectBoundaryFeatures(pack, features)
-            check(filteredFeatures.size() > 0) {
-                "No boundary geometry could be resolved for ${pack.title}."
-            }
-            val renderedFeatures = JsonArray()
-            filteredFeatures.forEach { feature ->
-                if (!feature.isJsonObject) return@forEach
-                val objectFeature = feature.asJsonObject.deepCopy()
-                val properties = objectFeature.jsonObjectOrNull("properties")?.deepCopy() ?: JsonObject()
-                properties.addProperty("overlayTitle", pack.title)
-                properties.addProperty("overlayRegion", pack.tags.joinToString(separator = ", "))
-                properties.addProperty("overlayProvider", pack.providerLabel)
-                properties.addProperty("overlayLicense", metadataJson.stringOrNull("boundaryLicense").orEmpty())
-                properties.addProperty("overlaySource", metadataJson.stringOrNull("boundarySource").orEmpty())
-                properties.addProperty("overlayBuildDate", metadataJson.stringOrNull("buildDate").orEmpty())
-                objectFeature.add("properties", properties)
-                renderedFeatures.add(objectFeature)
-            }
-            maybePushCenterMarker(renderedFeatures, pack.title)
-            val renderedOverlay = JsonObject().apply {
-                addProperty("type", "FeatureCollection")
-                add("features", renderedFeatures)
-            }
-            temporaryFile.writeText(renderedOverlay.toString())
+            temporaryFile.writeText(fetchGeoJsonOverlay(pack, metadataJson, geometryUrl))
             onProgress(temporaryFile.length(), temporaryFile.length())
             temporaryFile
         } catch (throwable: Throwable) {
@@ -394,6 +371,30 @@ class PackageStoreRepository @Inject constructor(
             }
             val body = response.body ?: error("Package source returned an empty body.")
             return JsonParser.parseString(body.string()).asJsonObject
+        }
+    }
+
+    private suspend fun fetchGeoJsonOverlay(
+        pack: PackStoreSummary,
+        metadataJson: JsonObject,
+        geometryUrl: String,
+    ): String {
+        val request = Request.Builder()
+            .url(geometryUrl)
+            .header("accept", "application/geo+json, application/json")
+            .build()
+        okHttpClient.newCall(request).execute().use { response ->
+            check(response.isSuccessful) {
+                "Package source request failed with HTTP ${response.code}."
+            }
+            val body = response.body ?: error("Package source returned an empty body.")
+            body.charStream().use { reader ->
+                return renderBoundaryOverlayJson(
+                    pack = pack,
+                    metadataJson = metadataJson,
+                    sourceOverlayReader = reader,
+                )
+            }
         }
     }
 
@@ -656,6 +657,156 @@ internal fun List<PackDownloadPartDto>?.toPackDownloadParts(): List<PackDownload
         sha256 = part.sha256.orEmpty(),
     )
 }
+
+internal fun renderBoundaryOverlayJson(
+    pack: PackStoreSummary,
+    metadataJson: JsonObject,
+    sourceOverlayReader: Reader,
+): String {
+    val renderedFeatures = JsonArray()
+    JsonReader(sourceOverlayReader).use { reader ->
+        reader.beginObject()
+        while (reader.hasNext()) {
+            when (reader.nextName()) {
+                "features" -> readSelectedBoundaryFeatures(reader, pack, metadataJson, renderedFeatures)
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+    }
+    check(renderedFeatures.size() > 0) {
+        "No boundary geometry could be resolved for ${pack.title}."
+    }
+    pushBoundaryCenterMarker(renderedFeatures, pack.title)
+    return JsonObject().apply {
+        addProperty("type", "FeatureCollection")
+        add("features", renderedFeatures)
+    }.toString()
+}
+
+private fun readSelectedBoundaryFeatures(
+    reader: JsonReader,
+    pack: PackStoreSummary,
+    metadataJson: JsonObject,
+    renderedFeatures: JsonArray,
+) {
+    reader.beginArray()
+    while (reader.hasNext()) {
+        val feature = JsonParser.parseReader(reader)
+        if (!feature.isJsonObject || !shouldKeepBoundaryFeature(pack, feature.asJsonObject)) continue
+        renderedFeatures.add(enrichBoundaryFeature(feature.asJsonObject, pack, metadataJson))
+    }
+    reader.endArray()
+}
+
+private fun shouldKeepBoundaryFeature(pack: PackStoreSummary, feature: JsonObject): Boolean {
+    val boundaryName = if (pack.sourceUrl.endsWith("/ADM1/")) pack.title.trim().lowercase() else null
+    val geometry = feature.get("geometry")
+    if (geometry == null || geometry.isJsonNull) return false
+    if (boundaryName == null) return true
+    val properties = feature.getJsonObjectOrNull("properties")
+    val shapeName = properties?.getStringOrNull("shapeName")
+        ?: properties?.getStringOrNull("name")
+        ?: ""
+    return shapeName.trim().lowercase() == boundaryName
+}
+
+private fun enrichBoundaryFeature(feature: JsonObject, pack: PackStoreSummary, metadataJson: JsonObject): JsonObject {
+    val objectFeature = feature.deepCopy()
+    val properties = objectFeature.getJsonObjectOrNull("properties")?.deepCopy() ?: JsonObject()
+    properties.addProperty("overlayTitle", pack.title)
+    properties.addProperty("overlayRegion", pack.tags.joinToString(separator = ", "))
+    properties.addProperty("overlayProvider", pack.providerLabel)
+    properties.addProperty("overlayLicense", metadataJson.getStringOrNull("boundaryLicense").orEmpty())
+    properties.addProperty("overlaySource", metadataJson.getStringOrNull("boundarySource").orEmpty())
+    properties.addProperty("overlayBuildDate", metadataJson.getStringOrNull("buildDate").orEmpty())
+    objectFeature.add("properties", properties)
+    return objectFeature
+}
+
+private fun pushBoundaryCenterMarker(features: JsonArray, title: String) {
+    val bounds = calculateBoundaryBounds(features) ?: return
+    val marker = JsonObject().apply {
+        addProperty("type", "Feature")
+        add("properties", JsonObject().apply {
+            addProperty("markerTitle", title)
+            addProperty("markerType", "boundary-center")
+        })
+        add("geometry", JsonObject().apply {
+            addProperty("type", "Point")
+            add("coordinates", JsonArray().apply {
+                add((bounds.first + bounds.second) / 2.0)
+                add((bounds.third + bounds.fourth) / 2.0)
+            })
+        })
+    }
+    features.add(marker)
+}
+
+private fun calculateBoundaryBounds(features: JsonArray): Quadruple<Double, Double, Double, Double>? {
+    var minLongitude = Double.POSITIVE_INFINITY
+    var maxLongitude = Double.NEGATIVE_INFINITY
+    var minLatitude = Double.POSITIVE_INFINITY
+    var maxLatitude = Double.NEGATIVE_INFINITY
+
+    features.forEach { feature ->
+        extendBoundaryBounds(feature.asJsonObject["geometry"]) { longitude, latitude ->
+            minLongitude = minOf(minLongitude, longitude)
+            maxLongitude = maxOf(maxLongitude, longitude)
+            minLatitude = minOf(minLatitude, latitude)
+            maxLatitude = maxOf(maxLatitude, latitude)
+        }
+    }
+
+    return if (
+        minLongitude.isFinite() &&
+        maxLongitude.isFinite() &&
+        minLatitude.isFinite() &&
+        maxLatitude.isFinite()
+    ) {
+        Quadruple(minLongitude, maxLongitude, minLatitude, maxLatitude)
+    } else {
+        null
+    }
+}
+
+private fun extendBoundaryBounds(
+    geometry: JsonElement?,
+    onCoordinate: (longitude: Double, latitude: Double) -> Unit,
+) {
+    if (geometry == null || geometry.isJsonNull) return
+    visitBoundaryCoordinates(geometry.asJsonObject["coordinates"], onCoordinate)
+}
+
+private fun visitBoundaryCoordinates(
+    value: JsonElement?,
+    onCoordinate: (longitude: Double, latitude: Double) -> Unit,
+) {
+    if (value == null || !value.isJsonArray) return
+    val array = value.asJsonArray
+    if (
+        array.size() >= 2 &&
+        array[0].isJsonPrimitive &&
+        array[1].isJsonPrimitive &&
+        array[0].asJsonPrimitive.isNumber &&
+        array[1].asJsonPrimitive.isNumber
+    ) {
+        onCoordinate(array[0].asDouble, array[1].asDouble)
+        return
+    }
+    array.forEach { nested -> visitBoundaryCoordinates(nested, onCoordinate) }
+}
+
+private fun JsonObject.getStringOrNull(name: String): String? = get(name)
+    ?.takeUnless(JsonElement::isJsonNull)
+    ?.takeIf(JsonElement::isJsonPrimitive)
+    ?.asString
+    ?.takeIf(String::isNotBlank)
+
+private fun JsonObject.getJsonObjectOrNull(name: String): JsonObject? = get(name)
+    ?.takeUnless(JsonElement::isJsonNull)
+    ?.takeIf(JsonElement::isJsonObject)
+    ?.asJsonObject
 
 private data class Quadruple<A, B, C, D>(
     val first: A,

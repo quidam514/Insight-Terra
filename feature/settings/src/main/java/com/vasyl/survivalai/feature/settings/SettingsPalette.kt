@@ -190,7 +190,9 @@ internal fun SettingsCard(
                     .background(SettingsAccentTeal.copy(alpha = 0.72f)),
             )
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
                 content = content,
             )
         }
@@ -310,9 +312,10 @@ internal fun AccentIconCircle(
     accent: Color,
     background: Color,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(44.dp)
             .background(background, CircleShape),
         contentAlignment = Alignment.Center,

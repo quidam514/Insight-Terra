@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,7 +50,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -103,6 +103,14 @@ private val NeutralTierBadgeBg = Color(0xFF1A2A1A)
 private val LaunchDisabledBg = OnboardingSurfaceElevated
 private val LaunchDisabledText = TextMuted
 private val LogoRevealEasing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
+internal val OnboardingLogoTopPadding = 16.dp
+internal val ProgressDividerVerticalPadding = 8.dp
+
+internal fun progressSummaryTextColor(): Color = TextPrimary
+
+internal fun tierLabelTextColor(): Color = TextPrimary.copy(alpha = 0.7f)
+
+internal fun tierValueTextColor(): Color = TextPrimary
 
 @Composable
 fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
@@ -144,48 +152,51 @@ fun OnboardingScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        EntryReveal(delayMillis = 0, slide = false) {
-            LogoHeader()
+        Column(modifier = Modifier.fillMaxWidth()) {
+            EntryReveal(delayMillis = 0, slide = false) {
+                LogoHeader()
+            }
+
+            EntryReveal(delayMillis = 120, slide = true) {
+                DeviceCapabilityCard(
+                    deviceInfo = uiState.deviceInfo,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            EntryReveal(delayMillis = 220, slide = true) {
+                ProvisioningCard(
+                    downloads = uiState.downloads,
+                    summaryState = summaryState,
+                    onRetryItem = onRetryItem,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 20.dp),
+                )
+            }
         }
 
-        EntryReveal(delayMillis = 120, slide = true) {
-            DeviceCapabilityCard(
-                deviceInfo = uiState.deviceInfo,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            EntryReveal(delayMillis = 380, slide = false) {
+                ProgressSummary(
+                    completedCount = completedCount,
+                    totalCount = totalCount,
+                    ratio = completionRatio,
+                    allComplete = uiState.allRequiredComplete,
+                )
+            }
 
-        EntryReveal(delayMillis = 220, slide = true) {
-            ProvisioningCard(
-                downloads = uiState.downloads,
-                summaryState = summaryState,
-                onRetryItem = onRetryItem,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 20.dp),
-            )
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        EntryReveal(delayMillis = 380, slide = false) {
-            ProgressSummary(
-                completedCount = completedCount,
-                totalCount = totalCount,
-                ratio = completionRatio,
-                allComplete = uiState.allRequiredComplete,
-            )
-        }
-
-        EntryReveal(delayMillis = 380, slide = false) {
-            ContinueButton(
-                enabled = uiState.allRequiredComplete,
-                onContinue = onContinue,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 14.dp, bottom = 24.dp),
-            )
+            EntryReveal(delayMillis = 380, slide = false) {
+                ContinueButton(
+                    enabled = uiState.allRequiredComplete,
+                    onContinue = onContinue,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 14.dp, bottom = 24.dp),
+                )
+            }
         }
     }
 }
@@ -196,7 +207,7 @@ private fun EntryReveal(
     slide: Boolean,
     content: @Composable () -> Unit,
 ) {
-    var visible = remember(delayMillis) { false }
+    var visible by remember(delayMillis) { mutableStateOf(false) }
     LaunchedEffect(delayMillis) {
         delay(delayMillis.toLong())
         visible = true
@@ -227,7 +238,7 @@ private fun LogoHeader() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 12.dp),
+            .padding(top = OnboardingLogoTopPadding, bottom = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -235,9 +246,7 @@ private fun LogoHeader() {
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .heightIn(max = 52.dp)
-                .widthIn(max = 200.dp)
-                .height(80.dp),
+                .fillMaxWidth(),
         )
     }
 }
@@ -449,14 +458,14 @@ private fun TierMetricCard(
         ) {
             Text(
                 text = "TIER",
-                color = TextMuted,
+                color = tierLabelTextColor(),
                 fontSize = 10.sp,
                 letterSpacing = 1.5.sp,
                 fontWeight = FontWeight.Medium,
             )
             Text(
                 text = "FIELD",
-                color = TextPrimary,
+                color = tierValueTextColor(),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
             )
@@ -695,6 +704,7 @@ private fun ProgressSummary(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(vertical = ProgressDividerVerticalPadding)
                 .padding(horizontal = 16.dp)
                 .height(2.dp)
                 .clip(RoundedCornerShape(1.dp))
@@ -714,10 +724,9 @@ private fun ProgressSummary(
             } else {
                 "$completedCount of $totalCount components ready"
             },
-            color = TextSecondary,
+            color = progressSummaryTextColor(),
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 10.dp),
         )
     }
 }

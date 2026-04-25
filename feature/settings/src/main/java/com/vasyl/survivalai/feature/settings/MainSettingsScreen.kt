@@ -272,6 +272,7 @@ private fun ConfigureCard(
                 accent = accent,
                 background = iconBg,
                 icon = icon,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             )
             Text(
                 text = title,

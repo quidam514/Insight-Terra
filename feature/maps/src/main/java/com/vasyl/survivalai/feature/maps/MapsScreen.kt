@@ -91,6 +91,7 @@ import com.vasyl.survivalai.core.ui.components.layout.ConsolePageHeader
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
+import java.net.URLEncoder
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -5339,6 +5340,24 @@ internal fun formatCoordinates(telemetry: GpsTelemetry): String {
 
 internal fun formatCoordinates(latitude: Double, longitude: Double): String =
     String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
+
+internal fun buildExternalMapUri(
+    latitude: Double,
+    longitude: Double,
+    label: String,
+): Uri = Uri.parse(buildExternalMapUriString(latitude, longitude, label))
+
+internal fun buildExternalMapUriString(
+    latitude: Double,
+    longitude: Double,
+    label: String,
+): String {
+    require(latitude in -90.0..90.0) { "Latitude must be between -90 and 90 degrees." }
+    require(longitude in -180.0..180.0) { "Longitude must be between -180 and 180 degrees." }
+    val encodedLabel = URLEncoder.encode(label.ifBlank { formatCoordinates(latitude, longitude) }, Charsets.UTF_8.name())
+        .replace("+", "%20")
+    return "geo:0,0?q=$latitude,$longitude($encodedLabel)"
+}
 
 private fun formatDistanceMeters(distanceMeters: Double): String = when {
     distanceMeters >= 1_000.0 -> String.format(Locale.US, "%.2f km", distanceMeters / 1_000.0)

@@ -2,6 +2,7 @@
 
 package com.vasyl.survivalai.feature.settings
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -35,9 +36,11 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -53,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,12 +68,31 @@ import com.vasyl.survivalai.core.common.model.ModelModality
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import com.vasyl.survivalai.core.common.model.PackSummary
+import com.vasyl.survivalai.core.common.model.PackUploadType
 import com.vasyl.survivalai.core.common.model.toReadableSize
 import com.vasyl.survivalai.feature.packs.PacksViewModel
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
+internal enum class SettingsPackageUploadTarget {
+    AgentModel,
+    KnowledgeAsset,
+    MapPack,
+}
+
+internal data class SettingsPackageUploadAction(
+    val type: PackUploadType,
+    val target: SettingsPackageUploadTarget,
+)
+
+internal fun settingsPackageUploadActions(): List<SettingsPackageUploadAction> = listOf(
+    SettingsPackageUploadAction(PackUploadType.Llm, SettingsPackageUploadTarget.AgentModel),
+    SettingsPackageUploadAction(PackUploadType.KnowledgeVault, SettingsPackageUploadTarget.KnowledgeAsset),
+    SettingsPackageUploadAction(PackUploadType.Maps, SettingsPackageUploadTarget.MapPack),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 fun PackageStoreScreen(
@@ -79,10 +102,48 @@ fun PackageStoreScreen(
 ) {
     val uiState by packsViewModel.uiState.collectAsState()
     val settingsState by settingsViewModel.uiState.collectAsState()
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
+    var uploadSheetOpen by remember { mutableStateOf(false) }
+    var pendingUploadAction by remember { mutableStateOf(settingsPackageUploadActions().first()) }
 
-    val localModelImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let(settingsViewModel::importAgentModel)
+    val localPackageImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (_: SecurityException) {
+        }
+        when (pendingUploadAction.target) {
+            SettingsPackageUploadTarget.AgentModel -> settingsViewModel.importAgentModel(uri)
+            SettingsPackageUploadTarget.KnowledgeAsset -> settingsViewModel.importKnowledgeAsset(uri)
+            SettingsPackageUploadTarget.MapPack -> settingsViewModel.importMapPack(uri)
+        }
+    }
+
+    if (uploadSheetOpen) {
+        ModalBottomSheet(onDismissRequest = { uploadSheetOpen = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Select upload target", color = SettingsTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                settingsPackageUploadActions().forEach { action ->
+                    SettingsUploadTargetRow(
+                        action = action,
+                        onClick = {
+                            pendingUploadAction = action
+                            uploadSheetOpen = false
+                            localPackageImportLauncher.launch(arrayOf("*/*"))
+                        },
+                    )
+                }
+            }
+        }
     }
 
     val filteredAgentModels = remember(uiState.compatibleModels, query) {
@@ -90,10 +151,18 @@ fun PackageStoreScreen(
             .filter { it.modality == ModelModality.Text }
             .filter { matchesQuery(it.displayName, it.summary, query) }
     }
+    val filteredStoreAgentModels = remember(uiState.storePacks, query) {
+        packageStoreAgentModelPacks(uiState.storePacks)
+            .filter { matchesQuery(it.title, it.description, query) }
+    }
     val filteredVisionModels = remember(uiState.compatibleModels, query) {
         uiState.compatibleModels
             .filter { it.modality == ModelModality.Vision }
             .filter { matchesQuery(it.displayName, it.summary, query) }
+    }
+    val filteredStoreVisionModels = remember(uiState.storePacks, query) {
+        packageStoreVisionModelPacks(uiState.storePacks)
+            .filter { matchesQuery(it.title, it.description, query) }
     }
     val filteredMapPacks = remember(uiState.storePacks, query) {
         uiState.storePacks
@@ -121,7 +190,8 @@ fun PackageStoreScreen(
             }
             item {
                 PackageStoreOverviewCard(
-                    modelCount = filteredAgentModels.size + filteredVisionModels.size,
+                    modelCount = filteredAgentModels.size + filteredStoreAgentModels.size +
+                        filteredVisionModels.size + filteredStoreVisionModels.size,
                     mapCount = filteredMapPacks.size,
                     knowledgeCount = filteredKnowledgePacks.size,
                 )
@@ -136,7 +206,7 @@ fun PackageStoreScreen(
                 PackageSectionHeader(
                     title = "Agent Models",
                     subtitle = "GGUF language models for on-device inference",
-                    countLabel = "${filteredAgentModels.size} available",
+                    countLabel = "${filteredAgentModels.size + filteredStoreAgentModels.size} available",
                     accent = SettingsAccentBlue,
                     icon = Icons.Outlined.Memory,
                     iconBg = Color(0xFF1A2340),
@@ -154,9 +224,9 @@ fun PackageStoreScreen(
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            if (settingsState.allPacks.any { it.category == PackCategory.Llm && !isVisionPack(it.fileName) }) {
+            if (settingsState.allPacks.any { it.category == PackCategory.Llm && !isVisionPack(it) }) {
                 item { LocalLabel() }
-                items(settingsState.allPacks.filter { it.category == PackCategory.Llm && !isVisionPack(it.fileName) }, key = { it.id }) { pack ->
+                items(settingsState.allPacks.filter { it.category == PackCategory.Llm && !isVisionPack(it) }, key = { localPackListKey(it.id) }) { pack ->
                     LocalPackCard(
                         pack = pack,
                         accent = SettingsAccentBlue,
@@ -165,9 +235,20 @@ fun PackageStoreScreen(
                     )
                 }
             }
-            if (filteredAgentModels.isEmpty()) {
+            if (filteredAgentModels.isEmpty() && filteredStoreAgentModels.isEmpty()) {
                 item { SectionEmptyState() }
             } else {
+                items(filteredStoreAgentModels, key = { storePackListKey(it.id) }) { pack ->
+                    StorePackCard(
+                        pack = pack,
+                        accent = SettingsAccentBlue,
+                        accentBg = Color(0xFF1A2340),
+                        installedLabel = "Installed",
+                        progress = uiState.downloadProgressByPackId[pack.id],
+                        installed = settingsState.allPacks.any { it.id == pack.id },
+                        onDownload = { packsViewModel.downloadStorePack(pack.id) },
+                    )
+                }
                 items(filteredAgentModels, key = { it.repoId }) { model ->
                     RemoteModelCard(
                         model = model,
@@ -187,16 +268,16 @@ fun PackageStoreScreen(
                 PackageSectionHeader(
                     title = "Vision Models",
                     subtitle = "Multimodal image understanding models",
-                    countLabel = "${filteredVisionModels.size} available",
+                    countLabel = "${filteredVisionModels.size + filteredStoreVisionModels.size} available",
                     accent = SettingsAccentViolet,
                     icon = Icons.Outlined.Visibility,
                     iconBg = Color(0xFF1E1A40),
                     indent = true,
                 )
             }
-            if (settingsState.allPacks.any { it.category == PackCategory.Llm && isVisionPack(it.fileName) }) {
+            if (settingsState.allPacks.any { it.category == PackCategory.Llm && isVisionPack(it) }) {
                 item { LocalLabel() }
-                items(settingsState.allPacks.filter { it.category == PackCategory.Llm && isVisionPack(it.fileName) }, key = { it.id }) { pack ->
+                items(settingsState.allPacks.filter { it.category == PackCategory.Llm && isVisionPack(it) }, key = { localPackListKey(it.id) }) { pack ->
                     LocalPackCard(
                         pack = pack,
                         accent = SettingsAccentViolet,
@@ -205,9 +286,20 @@ fun PackageStoreScreen(
                     )
                 }
             }
-            if (filteredVisionModels.isEmpty()) {
+            if (filteredVisionModels.isEmpty() && filteredStoreVisionModels.isEmpty()) {
                 item { SectionEmptyState() }
             } else {
+                items(filteredStoreVisionModels, key = { storePackListKey(it.id) }) { pack ->
+                    StorePackCard(
+                        pack = pack,
+                        accent = SettingsAccentViolet,
+                        accentBg = Color(0xFF1E1A40),
+                        installedLabel = "Installed",
+                        progress = uiState.downloadProgressByPackId[pack.id],
+                        installed = settingsState.allPacks.any { it.id == pack.id },
+                        onDownload = { packsViewModel.downloadStorePack(pack.id) },
+                    )
+                }
                 items(filteredVisionModels, key = { it.repoId }) { model ->
                     RemoteModelCard(
                         model = model,
@@ -234,7 +326,7 @@ fun PackageStoreScreen(
             }
             if (settingsState.allPacks.any { it.category == PackCategory.Maps }) {
                 item { LocalLabel() }
-                items(settingsState.allPacks.filter { it.category == PackCategory.Maps }, key = { it.id }) { pack ->
+                items(settingsState.allPacks.filter { it.category == PackCategory.Maps }, key = { localPackListKey(it.id) }) { pack ->
                     LocalPackCard(
                         pack = pack,
                         accent = SettingsAccentEmerald,
@@ -246,7 +338,7 @@ fun PackageStoreScreen(
             if (filteredMapPacks.isEmpty()) {
                 item { SectionEmptyState() }
             } else {
-                items(filteredMapPacks, key = { it.id }) { pack ->
+                items(filteredMapPacks, key = { storePackListKey(it.id) }) { pack ->
                     StorePackCard(
                         pack = pack,
                         accent = SettingsAccentEmerald,
@@ -270,7 +362,7 @@ fun PackageStoreScreen(
             }
             if (settingsState.allPacks.any { it.category == PackCategory.KnowledgeVault } || settingsState.vaultDocuments.isNotEmpty()) {
                 item { LocalLabel() }
-                items(settingsState.allPacks.filter { it.category == PackCategory.KnowledgeVault }, key = { it.id }) { pack ->
+                items(settingsState.allPacks.filter { it.category == PackCategory.KnowledgeVault }, key = { localPackListKey(it.id) }) { pack ->
                     LocalPackCard(
                         pack = pack,
                         accent = SettingsAccentAmber,
@@ -290,7 +382,7 @@ fun PackageStoreScreen(
             if (filteredKnowledgePacks.isEmpty()) {
                 item { SectionEmptyState() }
             } else {
-                items(filteredKnowledgePacks, key = { it.id }) { pack ->
+                items(filteredKnowledgePacks, key = { storePackListKey(it.id) }) { pack ->
                     StorePackCard(
                         pack = pack,
                         accent = SettingsAccentAmber,
@@ -309,7 +401,7 @@ fun PackageStoreScreen(
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 20.dp)
                 .size(56.dp)
-                .clickable { localModelImportLauncher.launch("*/*") },
+                .clickable { uploadSheetOpen = true },
             color = SettingsAccentTeal,
             shape = CircleShape,
             tonalElevation = 0.dp,
@@ -318,12 +410,48 @@ fun PackageStoreScreen(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Outlined.FolderOpen,
-                    contentDescription = "Import local GGUF or package file",
+                    contentDescription = "Import local package",
                     tint = SettingsBg,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun SettingsUploadTargetRow(
+    action: SettingsPackageUploadAction,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        color = SettingsElevated,
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AccentIconCircle(
+                accent = SettingsAccentTeal,
+                background = Color(0xFF0A2018),
+                icon = uploadIconFor(action.type),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(action.type.label, color = SettingsTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(action.type.description, color = SettingsTextSecondary, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+private fun uploadIconFor(type: PackUploadType): ImageVector = when (type) {
+    PackUploadType.Llm -> Icons.Outlined.Memory
+    PackUploadType.KnowledgeVault -> Icons.Outlined.Public
+    PackUploadType.Maps -> Icons.Outlined.Map
 }
 
 @Composable
@@ -760,5 +888,31 @@ private fun matchesQuery(primary: String, secondary: String, query: String): Boo
     return primary.contains(query, ignoreCase = true) || secondary.contains(query, ignoreCase = true)
 }
 
-private fun isVisionPack(fileName: String): Boolean =
-    fileName.contains("vision", true) || fileName.contains("vlm", true)
+internal fun packageStoreAgentModelPacks(packs: List<PackStoreSummary>): List<PackStoreSummary> =
+    packs.filter { it.category == PackCategory.Llm && !isVisionPack(it) }
+
+internal fun packageStoreVisionModelPacks(packs: List<PackStoreSummary>): List<PackStoreSummary> =
+    packs.filter { it.category == PackCategory.Llm && isVisionPack(it) }
+
+internal fun localPackListKey(id: String): String = "local:$id"
+
+internal fun storePackListKey(id: String): String = "store:$id"
+
+private fun isVisionPack(pack: PackSummary): Boolean =
+    pack.modality == ModelModality.Vision || visionSupportText(pack.title, pack.fileName, pack.tags)
+
+private fun isVisionPack(pack: PackStoreSummary): Boolean =
+    visionSupportText(pack.title, pack.fileName, pack.tags)
+
+private fun visionSupportText(title: String, fileName: String, tags: List<String>): Boolean {
+    val searchable = buildString {
+        append(title)
+        append(' ')
+        append(fileName)
+        append(' ')
+        append(tags.joinToString(" "))
+    }
+    return listOf("smolvlm", "vision", "vlm", "multimodal", "mmproj").any { keyword ->
+        searchable.contains(keyword, ignoreCase = true)
+    }
+}

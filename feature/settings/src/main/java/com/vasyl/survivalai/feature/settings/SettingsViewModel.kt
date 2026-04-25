@@ -435,6 +435,17 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun importMapPack(uri: Uri) {
+        viewModelScope.launch {
+            val result = packsRepository.importPack(PackUploadType.Maps, uri)
+            message.value = if (result.isSuccess) {
+                result.successMessage ?: "Map package imported."
+            } else {
+                result.errorMessage
+            }
+        }
+    }
+
     fun removePack(packId: String) {
         val pack = uiState.value.allPacks.firstOrNull { it.id == packId } ?: return
         viewModelScope.launch {

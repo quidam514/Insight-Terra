@@ -323,7 +323,19 @@ class MapsAttachmentSummaryTest {
         assertEquals(45.5231, parsed?.latitude ?: 0.0, 0.0001)
         assertEquals(-122.6765, parsed?.longitude ?: 0.0, 0.0001)
         assertNull(parseCoordinateSearchInput("91.0, 20.0"))
+        assertNull(parseCoordinateSearchInput("45.0, -181.0"))
         assertNull(parseCoordinateSearchInput("not-a-coordinate"))
+    }
+
+    @Test
+    fun `external map uri encodes labels with spaces and punctuation`() {
+        val uri = buildExternalMapUriString(
+            latitude = 45.5231,
+            longitude = -122.6765,
+            label = "Ridge cache #1 / water",
+        )
+
+        assertEquals("geo:0,0?q=45.5231,-122.6765(Ridge%20cache%20%231%20%2F%20water)", uri)
     }
 
     @Test

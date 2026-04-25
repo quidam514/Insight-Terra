@@ -1,9 +1,11 @@
 package com.vasyl.survivalai.feature.maps
 
 import com.vasyl.survivalai.core.common.model.DraftChatAttachment
+import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.common.model.LlmRuntimeSettings
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
 import com.vasyl.survivalai.core.common.model.RecentMapPlaceSummary
+import com.vasyl.survivalai.core.common.model.SavedLocationSummary
 import com.vasyl.survivalai.core.data.db.dao.MapsDao
 import com.vasyl.survivalai.core.data.db.entity.SavedLocationEntity
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
@@ -108,6 +110,57 @@ class LocationContextProviderTest {
 
             assertNull(provider.buildLocationBlock())
         }
+    }
+
+    @Test
+    fun `location context includes fix age and stale flag for current fix`() {
+        val content = buildLocationContextContent(
+            telemetry = GpsTelemetry(
+                statusLabel = "GNSS lock acquired",
+                satellitesUsed = 8,
+                satellitesInView = 11,
+            ),
+            current = LocationSnapshot(
+                latitude = 49.2827,
+                longitude = -123.1207,
+                accuracyMeters = 4.5f,
+                capturedAtEpochMillis = 1_000L,
+            ),
+            nearest = null,
+            activeTargetContext = null,
+            backtrackTrail = emptyList(),
+            savedTracks = emptyList(),
+            backtrackEnabled = false,
+            nowEpochMillis = 1_000L + STALE_LOCATION_CONTEXT_THRESHOLD_MILLIS + 1L,
+        )
+
+        assertTrue(content.contains("fixAgeMillis=${STALE_LOCATION_CONTEXT_THRESHOLD_MILLIS + 1L}"))
+        assertTrue(content.contains("stale=true"))
+    }
+
+    @Test
+    fun `location context does not call saved location nearest without current fix`() {
+        val content = buildLocationContextContent(
+            telemetry = GpsTelemetry(statusLabel = "Location permission not granted"),
+            current = null,
+            nearest = SavedLocationSummary(
+                id = 1L,
+                title = "Cache",
+                note = "Water filter",
+                category = "Supplies",
+                latitude = 49.0,
+                longitude = -123.0,
+                capturedAtEpochMillis = 2_000L,
+            ),
+            activeTargetContext = null,
+            backtrackTrail = emptyList(),
+            savedTracks = emptyList(),
+            backtrackEnabled = false,
+            nowEpochMillis = 10_000L,
+        )
+
+        assertTrue(content.contains("Current fix unavailable."))
+        assertTrue(!content.contains("Nearest saved note:"))
     }
 }
 

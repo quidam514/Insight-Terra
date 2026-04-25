@@ -125,6 +125,7 @@ private data class BottomDestination(
 data class MainUiState(
     val preferences: AppPreferences = AppPreferences(),
     val setupReady: Boolean = false,
+    val preferencesLoaded: Boolean = false,
 )
 
 internal data class ShellChromeState(
@@ -176,15 +177,15 @@ class MainViewModel @Inject constructor(
         preferencesRepository.observePreferences(),
         agentRepository.observeActiveAgent(),
         mapPackLifecycleManager.observeCatalogState(),
-    ) { preferences, activeAgent, mapCatalogState ->
+    ) { preferences, activeAgent, _ ->
         val modelReady = activeAgent != null &&
             activeAgent.packLocalPath.isNotBlank() &&
             File(activeAgent.packLocalPath).exists()
-        val mapsReady = mapCatalogState.renderReadyPacks.isNotEmpty()
         val modelRequirementSatisfied = !requiresChatModel || modelReady
         MainUiState(
             preferences = preferences,
-            setupReady = modelRequirementSatisfied && mapsReady,
+            setupReady = isSetupReady(modelRequirementSatisfied = modelRequirementSatisfied),
+            preferencesLoaded = true,
         )
         }
         .stateIn(
@@ -199,7 +200,11 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences = uiState.preferences
 
-    if (shouldShowOnboarding(preferences = preferences)) {
+    if (!uiState.preferencesLoaded) {
+        return
+    }
+
+    if (shouldShowOnboarding(uiState.preferencesLoaded, preferences.onboardingComplete)) {
         OnboardingRoute()
         return
     }
@@ -345,9 +350,14 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
     }
 }
 
+internal fun isSetupReady(
+    modelRequirementSatisfied: Boolean,
+): Boolean = modelRequirementSatisfied
+
 internal fun shouldShowOnboarding(
-    preferences: AppPreferences,
-): Boolean = !preferences.onboardingComplete
+    preferencesLoaded: Boolean,
+    onboardingComplete: Boolean,
+): Boolean = preferencesLoaded && !onboardingComplete
 
 @Composable
 private fun InsightTerraTopBar(

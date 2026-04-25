@@ -151,12 +151,10 @@ class NativeLlamaEngine @Inject constructor(
         runtimeSettings: LlmRuntimeSettings,
     ): PreparedRuntimeState {
         val normalizedSettings = runtimeSettings.normalized()
-        val contextSize = normalizedSettings.contextSizeOverride
-            ?.coerceIn(MIN_CONTEXT_SIZE, MAX_CONTEXT_SIZE)
-            ?: metadata?.contextSize
-                ?.coerceIn(MIN_CONTEXT_SIZE.toLong(), MAX_CONTEXT_SIZE.toLong())
-                ?.toInt()
-            ?: DEFAULT_CONTEXT_SIZE
+        val contextSize = LlmContextSizePolicy.resolve(
+            override = normalizedSettings.contextSizeOverride,
+            metadataContextSize = metadata?.contextSize,
+        )
         val chatTemplate = normalizedSettings.chatTemplateOverride
             .takeIf(String::isNotBlank)
             ?: metadata?.chatTemplate.orEmpty()
@@ -175,9 +173,6 @@ class NativeLlamaEngine @Inject constructor(
 
     private companion object {
         const val TAG = "NativeLlamaEngine"
-        const val DEFAULT_CONTEXT_SIZE = 4096
-        const val MIN_CONTEXT_SIZE = 1024
-        const val MAX_CONTEXT_SIZE = 32768
         const val AUTO_THREAD_COUNT = 0
     }
 }

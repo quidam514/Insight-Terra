@@ -458,7 +458,7 @@ class BleMeshTransportManager @Inject constructor(
     private val advertiseCallback = object : AdvertiseCallback() {
         override fun onStartFailure(errorCode: Int) {
             isAdvertising = false
-            _availability.value = MeshTransportAvailability.Error("Bluetooth advertising unavailable.")
+            _availability.value = MeshTransportAvailability.Ready(isScanning = isScanning)
         }
     }
 

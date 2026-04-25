@@ -125,6 +125,20 @@ class HomeDashboardLogicTest {
     }
 
     @Test
+    fun `installed knowledge package satisfies vault readiness`() {
+        val readiness = buildReadinessItems(
+            HomeSnapshot(
+                nowMillis = NOW,
+                elapsedRealtimeMillis = 60_000L,
+                knowledgePackCount = 1,
+                vaultDocumentCount = 0,
+            ),
+        )
+
+        assertEquals(ReadinessStatus.READY, readiness.first { it.id == "vault" }.status)
+    }
+
+    @Test
     fun `home ui state builds compact dashboard fields`() {
         val uiState = buildHomeUiState(
             HomeSnapshot(

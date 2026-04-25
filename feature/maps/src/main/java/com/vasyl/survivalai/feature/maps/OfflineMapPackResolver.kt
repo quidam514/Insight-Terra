@@ -1,6 +1,7 @@
 package com.vasyl.survivalai.feature.maps
 
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.vasyl.survivalai.core.common.model.GeoBounds
 import com.vasyl.survivalai.core.common.model.MapRuntimeCenter
 import com.vasyl.survivalai.core.common.model.OfflineMapPackState
@@ -17,7 +18,6 @@ import org.maplibre.geojson.MultiPoint
 import org.maplibre.geojson.MultiPolygon
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
-import org.json.JSONObject
 
 interface MapPackResolver {
     suspend fun resolvePack(packState: OfflineMapPackState): MapPackRuntime
@@ -36,14 +36,14 @@ class OfflineMapPackResolver @Inject constructor() : MapPackResolver {
                 val styleFile = File(stylePath)
                 if (!styleFile.exists()) {
                     runtimeErrors += "The resolved style file is missing from local storage."
-                } else if (runCatching { JSONObject(styleFile.readText()) }.isFailure) {
-                    runtimeErrors += "The resolved style file is not valid JSON at runtime."
+                } else if (!isValidMapLibreStyleJson(styleFile.readText())) {
+                    runtimeErrors += "The resolved style file is not a valid MapLibre style JSON at runtime."
                 }
             }
         }
         resolvedStyleBundle?.let { resolvedStyle ->
-            if (runCatching { JSONObject(resolvedStyle) }.isFailure) {
-                runtimeErrors += "The resolved style bundle is not valid JSON at runtime."
+            if (!isValidMapLibreStyleJson(resolvedStyle)) {
+                runtimeErrors += "The resolved style bundle is not a valid MapLibre style JSON at runtime."
             }
         }
         val overlayFile = overlayPath?.let(::File)
@@ -135,6 +135,11 @@ class OfflineMapPackResolver @Inject constructor() : MapPackResolver {
             overlayGeoJson = null,
             overlayFeatures = overlayFeatures,
         )
+    }
+
+    private fun isValidMapLibreStyleJson(content: String): Boolean {
+        val style = runCatching { JsonParser.parseString(content).asJsonObject }.getOrNull() ?: return false
+        return style.has("version") && style.has("sources") && style.has("layers")
     }
 
     private fun resolveOverlayFeatureCollection(

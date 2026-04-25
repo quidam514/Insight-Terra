@@ -342,7 +342,7 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
     val mapReady = snapshot.mapCatalog.activePack != null
     val mapAvailable = snapshot.mapCatalog.renderReadyPacks.isNotEmpty()
     val libraryReady = snapshot.knowledgePackCount > 0
-    val vaultReady = snapshot.vaultDocumentCount > 0
+    val vaultReady = snapshot.vaultDocumentCount > 0 || snapshot.knowledgePackCount > 0
 
     val modelStatus = when {
         snapshot.model.ready -> ReadinessStatus.READY

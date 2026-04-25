@@ -1,18 +1,14 @@
-# Insight Terra Package Store Local Assets
+# Insight Package Store Local Assets
 
-This folder is only for local development or self-hosted direct-download assets.
+This folder is reserved for optional local `direct_download` assets.
 
-The current local file-backed entries are:
+Current repository state:
 
-- `Insight_Terra_Companion_Q4.gguf`
-- `SmolVLM-500M-Instruct.gguf`
-- `wikipedia_en_all_mini_2026-03.zim`
-- `field_guides_collection.zim`
+- no large direct-download binaries are committed here
+- generated map overlays may appear under `_generated_map_overlays/`
 
-Map source entries currently point to official upstream catalogs instead of local files:
+When using local files for development:
 
-- Geofabrik regional / country extracts
-- BBBike custom city / area extracts
-- OpenStreetMap planet dump
-
-If you move downloadable assets to free cloud storage later, keep the manifest entry here but set `sourceUrl` in `../shared/package-store/catalog/packManifest.ts` to the final hosted file URL.
+1. place assets in this directory
+2. update `shared/package-store/catalog/packManifest.mts` entries to match
+3. keep large production binaries on external object storage and reference them via `sourceUrl`

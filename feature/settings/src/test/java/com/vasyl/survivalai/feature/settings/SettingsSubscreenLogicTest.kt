@@ -7,6 +7,9 @@ import com.vasyl.survivalai.core.common.model.OfflineMapPackState
 import com.vasyl.survivalai.core.common.model.OfflineMapValidationDescriptor
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
 import com.vasyl.survivalai.core.common.model.PackCategory
+import com.vasyl.survivalai.core.common.model.PackUploadType
+import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
+import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import com.vasyl.survivalai.core.common.model.PackSource
 import com.vasyl.survivalai.core.common.model.PackStatus
 import com.vasyl.survivalai.core.common.model.PackSummary
@@ -26,6 +29,49 @@ class SettingsSubscreenLogicTest {
         actions.agentPackageStore()
 
         assertEquals(listOf("store", "store"), events)
+    }
+
+    @Test
+    fun `package store upload actions expose and route every upload type`() {
+        val actions = settingsPackageUploadActions()
+
+        assertEquals(PackUploadType.entries, actions.map(SettingsPackageUploadAction::type))
+        assertEquals(SettingsPackageUploadTarget.AgentModel, actions.first { it.type == PackUploadType.Llm }.target)
+        assertEquals(SettingsPackageUploadTarget.KnowledgeAsset, actions.first { it.type == PackUploadType.KnowledgeVault }.target)
+        assertEquals(SettingsPackageUploadTarget.MapPack, actions.first { it.type == PackUploadType.Maps }.target)
+    }
+
+    @Test
+    fun `package store llm fallback separates agent and vision packs`() {
+        val agentPack = storeLlmPack(
+            id = "agent-qwen",
+            title = "Qwen Agent",
+            fileName = "qwen-agent.gguf",
+            tags = listOf("Agent", "Chat"),
+        )
+        val visionPack = storeLlmPack(
+            id = "agent-smolvlm-vision-support",
+            title = "SmolVLM-500M Vision Support",
+            fileName = "SmolVLM-500M-Instruct-Q8_0.gguf",
+            tags = listOf("Vision", "Support", "Shared"),
+        )
+
+        val storePacks = listOf(agentPack, visionPack)
+
+        assertEquals(listOf(agentPack), packageStoreAgentModelPacks(storePacks))
+        assertEquals(listOf(visionPack), packageStoreVisionModelPacks(storePacks))
+    }
+
+    @Test
+    fun `package store list keys remain unique when a store pack is installed`() {
+        val packId = "agent-insight-survival-companion-q4"
+
+        val keys = listOf(
+            localPackListKey(packId),
+            storePackListKey(packId),
+        )
+
+        assertEquals(keys.distinct(), keys)
     }
 
     @Test
@@ -115,5 +161,25 @@ class SettingsSubscreenLogicTest {
             },
         ),
         lifecycleStatus = OfflineMapPackLifecycleStatus.Available,
+    )
+
+    private fun storeLlmPack(
+        id: String,
+        title: String,
+        fileName: String,
+        tags: List<String>,
+    ): PackStoreSummary = PackStoreSummary(
+        id = id,
+        title = title,
+        fileName = fileName,
+        category = PackCategory.Llm,
+        sizeBytes = 1024L,
+        description = title,
+        formatSpec = "GGUF",
+        hardwareFit = "Storage bound",
+        tags = tags,
+        deliveryMode = PackStoreDeliveryMode.DirectDownload,
+        providerLabel = "Package Store",
+        sourceUrl = "https://example.test/$fileName",
     )
 }
