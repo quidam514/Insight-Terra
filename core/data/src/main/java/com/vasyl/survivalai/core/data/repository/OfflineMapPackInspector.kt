@@ -196,6 +196,13 @@ private fun inspectStyleFile(
         )
     }
 
+    if (tileSourceType == MapTileSourceType.MBTILES || tileSourceType == MapTileSourceType.PMTILES) {
+        return invalidDescriptor(
+            error = "${tileSourceType.name} archives are not renderable until a MapLibre archive resource pipeline is available.",
+            warnings = warnings + styleWarnings,
+        )
+    }
+
     return OfflineMapValidationDescriptor(
         stylePath = styleFile.absolutePath,
         resolvedStyleJson = styleJson.toString(),
