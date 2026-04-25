@@ -6,6 +6,7 @@ import com.google.gson.stream.JsonToken
 import com.vasyl.survivalai.core.common.model.GeoBounds
 import com.vasyl.survivalai.core.common.model.MapRuntimeCenter
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
+import com.vasyl.survivalai.core.common.model.OfflineMapCapabilities
 import com.vasyl.survivalai.core.common.model.OfflineMapValidationDescriptor
 import com.vasyl.survivalai.core.common.model.PackSummary
 import java.io.File
@@ -40,6 +41,8 @@ private fun inspectLocalTarget(target: File): OfflineMapValidationDescriptor {
     }
     return when {
         target.isDirectory -> inspectDirectory(target)
+        target.extension.equals("mbtiles", ignoreCase = true) -> invalidArchiveDescriptor(MapTileSourceType.MBTILES)
+        target.extension.equals("pmtiles", ignoreCase = true) -> invalidArchiveDescriptor(MapTileSourceType.PMTILES)
         target.extension.equals("geojson", ignoreCase = true) -> inspectGeoJsonFile(target)
         target.extension.equals("json", ignoreCase = true) -> inspectJsonFile(target)
         else -> invalidDescriptor("Unsupported map package format for in-app rendering.")
@@ -197,12 +200,10 @@ private fun inspectStyleFile(
     }
 
     if (tileSourceType == MapTileSourceType.MBTILES || tileSourceType == MapTileSourceType.PMTILES) {
-        return invalidDescriptor(
-            error = "${tileSourceType.name} archives are not renderable until a MapLibre archive resource pipeline is available.",
-            warnings = warnings + styleWarnings,
-        )
+        return invalidArchiveDescriptor(tileSourceType, warnings = warnings + styleWarnings)
     }
 
+    val capabilities = detectOfflineMapCapabilities(styleJson, tileSourceType)
     return OfflineMapValidationDescriptor(
         stylePath = styleFile.absolutePath,
         resolvedStyleJson = styleJson.toString(),
@@ -214,6 +215,7 @@ private fun inspectStyleFile(
         maxZoom = maxZoom,
         isRenderable = true,
         validationWarnings = warnings + styleWarnings,
+        capabilities = capabilities,
     )
 }
 
@@ -413,6 +415,58 @@ private fun isMapStyleJsonObject(json: JSONObject): Boolean =
         json.optJSONObject("sources") != null &&
         json.optJSONArray("layers") != null
 
+private fun detectOfflineMapCapabilities(
+    styleJson: JSONObject,
+    tileSourceType: MapTileSourceType,
+): OfflineMapCapabilities {
+    val sourceTokens = mutableListOf<String>()
+    val sources = styleJson.optJSONObject("sources")
+    if (sources != null) {
+        val sourceNames = sources.keys()
+        while (sourceNames.hasNext()) {
+            val sourceName = sourceNames.next()
+            val source = sources.optJSONObject(sourceName) ?: continue
+            sourceTokens += sourceName
+            sourceTokens += source.optString("type")
+        }
+    }
+
+    val layerTokens = mutableListOf<String>()
+    val layers = styleJson.optJSONArray("layers")
+    if (layers != null) {
+        for (index in 0 until layers.length()) {
+            val layer = layers.optJSONObject(index) ?: continue
+            layerTokens += layer.optString("id")
+            layerTokens += layer.optString("type")
+            layerTokens += layer.optString("source")
+            layerTokens += layer.optString("source-layer")
+        }
+    }
+
+    val allTokens = (sourceTokens + layerTokens).map { it.lowercase() }
+    fun containsAny(vararg needles: String): Boolean = allTokens.any { token ->
+        needles.any { needle -> token.contains(needle) }
+    }
+    val hasVectorTiles = sourceTokens.any { it.equals("vector", ignoreCase = true) } ||
+        tileSourceType == MapTileSourceType.DIRECTORY_VECTOR
+    val hasRasterTiles = sourceTokens.any { it.equals("raster", ignoreCase = true) } ||
+        tileSourceType == MapTileSourceType.DIRECTORY_RASTER
+    val hasTerrain = sourceTokens.any { it.equals("raster-dem", ignoreCase = true) } ||
+        containsAny("terrain", "dem", "elevation")
+
+    return OfflineMapCapabilities(
+        hasVectorTiles = hasVectorTiles,
+        hasRasterTiles = hasRasterTiles,
+        hasArchiveTiles = tileSourceType == MapTileSourceType.MBTILES || tileSourceType == MapTileSourceType.PMTILES,
+        hasTerrain = hasTerrain,
+        hasHillshade = containsAny("hillshade"),
+        hasContours = containsAny("contour"),
+        hasLandcover = containsAny("landcover", "landuse"),
+        hasWater = containsAny("water", "waterway"),
+        hasRoads = containsAny("road", "street", "highway", "transportation"),
+    )
+}
+
 private fun isValidGeoJsonPayload(file: File): Boolean = runCatching {
     file.reader().use { reader ->
         isGeoJsonObject(JsonReader(reader))
@@ -509,10 +563,24 @@ private fun invalidDescriptor(
     error: String,
     errors: List<String> = listOf(error),
     warnings: List<String> = emptyList(),
+    tileSourceType: MapTileSourceType = MapTileSourceType.UNKNOWN,
+    capabilities: OfflineMapCapabilities = OfflineMapCapabilities(),
 ): OfflineMapValidationDescriptor = OfflineMapValidationDescriptor(
+    tileSourceType = tileSourceType,
     isRenderable = false,
     validationErrors = errors,
     validationWarnings = warnings,
+    capabilities = capabilities,
+)
+
+private fun invalidArchiveDescriptor(
+    tileSourceType: MapTileSourceType,
+    warnings: List<String> = emptyList(),
+): OfflineMapValidationDescriptor = invalidDescriptor(
+    error = "${tileSourceType.name} archives are not renderable until a MapLibre archive resource pipeline is available.",
+    warnings = warnings,
+    tileSourceType = tileSourceType,
+    capabilities = OfflineMapCapabilities(hasArchiveTiles = true),
 )
 
 private fun isRemoteReference(value: String): Boolean =
