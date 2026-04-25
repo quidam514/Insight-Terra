@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.data.db.dao.PacksDao
 import com.vasyl.survivalai.core.data.db.dao.VaultDao
+import com.vasyl.survivalai.core.data.db.entity.PackEntity
 import com.vasyl.survivalai.core.data.db.entity.VaultDocumentEntity
 import com.vasyl.survivalai.core.storage.StorageManager
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -179,25 +180,7 @@ class VaultRepository @Inject constructor(
 
         val builder = StringBuilder()
         rankPackages(knowledgePackages, query).take(4).forEach { pack ->
-            val tags = pack.tags.split(',')
-                .map(String::trim)
-                .filter(String::isNotBlank)
-                .joinToString()
-
-            builder.append("Knowledge package: ")
-                .append(pack.title)
-                .append('\n')
-                .append("Package file: ")
-                .append(pack.fileName)
-                .append('\n')
-
-            if (tags.isNotBlank()) {
-                builder.append("Tags: ").append(tags).append('\n')
-            }
-            if (pack.localPath.isNotBlank()) {
-                builder.append("Local package path: ").append(pack.localPath).append('\n')
-            }
-            builder.append("Package retrieval is available through the knowledge vault package catalog.\n\n")
+            builder.append(buildKnowledgePackageContext(pack)).append('\n')
         }
 
         documents.forEach { document ->
@@ -363,12 +346,12 @@ class VaultRepository @Inject constructor(
     }
 
     private fun rankPackages(
-        packages: List<com.vasyl.survivalai.core.data.db.entity.PackEntity>,
+        packages: List<PackEntity>,
         query: String,
-    ): List<com.vasyl.survivalai.core.data.db.entity.PackEntity> {
+    ): List<PackEntity> {
         val terms = queryTerms(query)
         return packages.sortedWith(
-            compareByDescending<com.vasyl.survivalai.core.data.db.entity.PackEntity> { pack ->
+            compareByDescending<PackEntity> { pack ->
                 if (terms.isEmpty()) 0 else {
                     val haystack = listOf(pack.title, pack.fileName, pack.tags, pack.description)
                         .joinToString(" ")
@@ -440,3 +423,28 @@ private fun String.normalizeDocumentText(): String = lineSequence()
 private fun String.normalizeExcerpt(): String = normalizeDocumentText()
     .trim()
     .take(1_200)
+
+internal fun buildKnowledgePackageContext(pack: PackEntity): String {
+    val tags = pack.tags.split(',')
+        .map(String::trim)
+        .filter(String::isNotBlank)
+        .joinToString()
+
+    return buildString {
+        append("Installed offline ZIM source: ")
+            .append(pack.title)
+            .append('\n')
+        append("Package file: ")
+            .append(pack.fileName)
+            .append('\n')
+        if (tags.isNotBlank()) {
+            append("Tags: ").append(tags).append('\n')
+        }
+        if (pack.localPath.isNotBlank()) {
+            append("Local package path: ").append(pack.localPath).append('\n')
+        }
+        append("Agent context awareness: installed package metadata is available for offline-source awareness. ")
+        append("Article-level retrieval is not implemented yet; do not claim that article contents were searched.")
+        append('\n')
+    }
+}
