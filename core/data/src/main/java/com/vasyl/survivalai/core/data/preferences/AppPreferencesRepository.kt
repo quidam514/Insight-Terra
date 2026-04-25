@@ -10,6 +10,7 @@ data class AppPreferences(
     val onboardingComplete: Boolean = false,
     val lastChatMode: String = "Auto",
     val locationContextEnabled: Boolean = true,
+    val retrievalContextEnabled: Boolean = true,
     val agentName: String = "INSIGHT TERRA",
     val agentPersona: String = "Field-ready offline survival intelligence agent focused on grounded, practical guidance.",
     val agentCustomInstructions: String = "",
@@ -54,6 +55,7 @@ interface AppPreferencesRepository {
     suspend fun setOnboardingComplete(complete: Boolean)
     suspend fun setLastChatMode(mode: String)
     suspend fun setLocationContextEnabled(enabled: Boolean)
+    suspend fun setRetrievalContextEnabled(enabled: Boolean)
     suspend fun consumeLegacyAgentConfiguration(): LegacyAgentConfiguration?
     suspend fun setSelectedVisionSupportPackId(packId: String)
     suspend fun setSelectedMapPackId(packId: String)

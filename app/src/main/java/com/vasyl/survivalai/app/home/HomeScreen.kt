@@ -15,6 +15,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -81,6 +82,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -95,6 +97,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.vasyl.survivalai.R
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
 import com.vasyl.survivalai.core.common.model.OfflineMapCatalogState
@@ -788,12 +791,10 @@ private fun FieldSessionCard() {
                     .testTag("home_header_logo"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "IT",
-                    color = HomeTeal,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    fontFamily = DmMonoFamily,
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_brand),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

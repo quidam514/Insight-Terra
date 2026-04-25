@@ -346,6 +346,12 @@ fun AgentSettingsScreen(
                 Text("No knowledge packs - add in Package Store", color = SettingsTextSecondary)
             }
 
+            ToggleRow(
+                label = "Use Knowledge Vault in Agent",
+                checked = state.preferences.retrievalContextEnabled,
+                onCheckedChange = viewModel::setRetrievalContextEnabled,
+            )
+
             state.allPacks.filter { it.category.name == "KnowledgeVault" }.forEach { pack ->
                 KnowledgeRow(
                     icon = Icons.AutoMirrored.Outlined.MenuBook,

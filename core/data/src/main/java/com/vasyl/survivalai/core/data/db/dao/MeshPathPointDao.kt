@@ -24,6 +24,9 @@ interface MeshPathPointDao {
     @Query("DELETE FROM mesh_path_points WHERE peerId = :peerId")
     suspend fun clearPeer(peerId: String)
 
+    @Query("DELETE FROM mesh_path_points")
+    suspend fun clearAll()
+
     @Query(
         """
         DELETE FROM mesh_path_points

@@ -6,6 +6,7 @@ import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
+import com.vasyl.survivalai.core.common.model.ModelModality
 import com.vasyl.survivalai.core.common.model.SupportedModelFamily
 import com.vasyl.survivalai.core.common.model.SupportedModelSpec
 import org.junit.Assert.assertEquals
@@ -109,6 +110,38 @@ class OnboardingProvisioningLogicTest {
         )
 
         assertEquals("vision-smolvlm", selected?.id)
+    }
+
+    @Test
+    fun `onboarding package install metadata classifies text and vision model modalities`() {
+        assertEquals(
+            ModelModality.Text,
+            resolveOnboardingModelModality(
+                modelPack(id = "chat-q4", title = "INSIGHT TERRA Companion Q4", fileName = "chat.gguf"),
+            ),
+        )
+        assertEquals(
+            ModelModality.Vision,
+            resolveOnboardingModelModality(
+                modelPack(
+                    id = "vision-smolvlm",
+                    title = "SmolVLM-256M Vision Pack",
+                    fileName = "smolvlm-256m-q8.gguf",
+                    tags = listOf("Vision", "Support"),
+                ),
+            ),
+        )
+        assertEquals(
+            null,
+            resolveOnboardingModelModality(
+                modelPack(
+                    id = "map",
+                    title = "Map",
+                    fileName = "map.geojson",
+                    category = PackCategory.Maps,
+                ),
+            ),
+        )
     }
 
     @Test
@@ -356,11 +389,12 @@ class OnboardingProvisioningLogicTest {
         title: String,
         fileName: String,
         tags: List<String> = listOf("Agent", "Chat"),
+        category: PackCategory = PackCategory.Llm,
     ): PackStoreSummary = PackStoreSummary(
         id = id,
         title = title,
         fileName = fileName,
-        category = PackCategory.Llm,
+        category = category,
         sizeBytes = 1024,
         description = title,
         formatSpec = "GGUF",

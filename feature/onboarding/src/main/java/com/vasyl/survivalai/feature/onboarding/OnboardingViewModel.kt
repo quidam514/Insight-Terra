@@ -22,12 +22,14 @@ import com.google.gson.Gson
 import com.vasyl.survivalai.core.common.model.HardwareProfile
 import com.vasyl.survivalai.core.common.model.HardwareTier
 import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
+import com.vasyl.survivalai.core.common.model.ModelSetupStatus
 import com.vasyl.survivalai.core.common.model.OfflineMapCatalogState
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
+import com.vasyl.survivalai.core.data.repository.AgentRepository
 import com.vasyl.survivalai.core.data.repository.PacksRepository
 import com.vasyl.survivalai.core.data.repository.MapPackLifecycleManager
 import com.vasyl.survivalai.core.network.repository.PackageStoreRepository
@@ -57,6 +59,7 @@ class OnboardingViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val preferencesRepository: AppPreferencesRepository,
     private val packsRepository: PacksRepository,
+    private val agentRepository: AgentRepository,
     private val mapPackLifecycleManager: MapPackLifecycleManager,
     private val packageStoreRepository: PackageStoreRepository,
     private val deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer,
@@ -177,11 +180,30 @@ class OnboardingViewModel @Inject constructor(
         if (!state.allRequiredComplete) return
         viewModelScope.launch {
             runCatching {
+                finalizeProvisionedAgentSetup()
                 preferencesRepository.setOnboardingComplete(true)
             }.onFailure { throwable ->
                 nonBlockingMessage = throwable.message ?: "Unable to complete onboarding."
                 pushState()
             }
+        }
+    }
+
+    private suspend fun finalizeProvisionedAgentSetup() {
+        val coreModelPack = itemAssignments[ProvisioningItemId.CoreAiModel]
+            ?.let { assignedPack -> installedPacks.firstOrNull { it.id == assignedPack.id } }
+            ?.takeIf { it.localPath.isNotBlank() && File(it.localPath).exists() }
+        if (coreModelPack != null) {
+            agentRepository.seedDefaultAgent()
+            packsRepository.updatePackSetupStatus(coreModelPack.id, ModelSetupStatus.Configured)
+        }
+
+        val visionPack = itemAssignments[ProvisioningItemId.VisionPack]
+            ?.let { assignedPack -> installedPacks.firstOrNull { it.id == assignedPack.id } }
+            ?.takeIf { it.localPath.isNotBlank() && File(it.localPath).exists() }
+        if (visionPack != null) {
+            preferencesRepository.setSelectedVisionSupportPackId(visionPack.id)
+            packsRepository.updatePackSetupStatus(visionPack.id, ModelSetupStatus.Configured)
         }
     }
 

@@ -2,9 +2,11 @@ package com.vasyl.survivalai.feature.meshchat.data
 
 import com.vasyl.survivalai.core.data.db.dao.MeshConversationDao
 import com.vasyl.survivalai.core.data.db.dao.MeshMessageDao
+import com.vasyl.survivalai.core.data.db.dao.MeshPathPointDao
 import com.vasyl.survivalai.core.data.db.dao.MeshPeerDao
 import com.vasyl.survivalai.core.data.db.entity.MeshConversationEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshMessageEntity
+import com.vasyl.survivalai.core.data.db.entity.MeshPathPointEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
@@ -42,15 +44,34 @@ class MeshPresentationRepositoryTest {
                     ),
                 )
 
+                override fun observeContacts(): Flow<List<MeshPeerEntity>> = flowOf(emptyList())
+
                 override suspend fun getPeerById(peerId: String): MeshPeerEntity? = null
 
                 override suspend fun getNearbyPeers(): List<MeshPeerEntity> = nearbyPeersFlow.value
+
+                override suspend fun getContacts(): List<MeshPeerEntity> = emptyList()
+
+                override suspend fun getPeersByDisplayName(displayName: String): List<MeshPeerEntity> = emptyList()
+
+                override suspend fun getPendingByDisplayName(displayName: String): MeshPeerEntity? = null
 
                 override suspend fun upsertPeer(peer: MeshPeerEntity) = Unit
 
                 override suspend fun markAllPeersUnavailable() = Unit
 
+                override suspend fun deletePeer(peerId: String) = Unit
+
                 override suspend fun clearAll() = Unit
+            },
+            pathPointDao = object : MeshPathPointDao {
+                override fun observeAll(): Flow<List<MeshPathPointEntity>> = flowOf(emptyList())
+                override fun observeForPeer(peerId: String): Flow<List<MeshPathPointEntity>> = flowOf(emptyList())
+                override suspend fun getForPeer(peerId: String): List<MeshPathPointEntity> = emptyList()
+                override suspend fun insert(point: MeshPathPointEntity): Long = 0L
+                override suspend fun clearPeer(peerId: String) = Unit
+                override suspend fun clearAll() = Unit
+                override suspend fun trimPeer(peerId: String, maxPoints: Int) = Unit
             },
             conversationDao = object : MeshConversationDao {
                 override fun observeConversations(): Flow<List<MeshConversationEntity>> = flowOf(emptyList())
@@ -99,6 +120,7 @@ class MeshPresentationRepositoryTest {
                 override suspend fun setOnboardingComplete(complete: Boolean) = Unit
                 override suspend fun setLastChatMode(mode: String) = Unit
                 override suspend fun setLocationContextEnabled(enabled: Boolean) = Unit
+                override suspend fun setRetrievalContextEnabled(enabled: Boolean) = Unit
                 override suspend fun consumeLegacyAgentConfiguration() = null
                 override suspend fun setSelectedVisionSupportPackId(packId: String) = Unit
                 override suspend fun setSelectedMapPackId(packId: String) = Unit

@@ -125,6 +125,6 @@ class MeshMapRepository @Inject constructor(
 
 fun meshContactColor(peerId: String): String {
     val palette = listOf("#7CD6D1", "#E4A45A", "#D97F3D", "#9BCB6B", "#C792EA", "#61C79C", "#F17C8B")
-    val index = kotlin.math.abs(peerId.hashCode()) % palette.size
+    val index = Math.floorMod(peerId.hashCode(), palette.size)
     return palette[index]
 }

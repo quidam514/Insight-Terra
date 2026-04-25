@@ -204,6 +204,8 @@ private class LegacyMigrationFakeAppPreferencesRepository(
 
     override suspend fun setLocationContextEnabled(enabled: Boolean) = Unit
 
+    override suspend fun setRetrievalContextEnabled(enabled: Boolean) = Unit
+
     override suspend fun consumeLegacyAgentConfiguration(): LegacyAgentConfiguration? {
         val current = preferences.value
         val defaults = AppPreferences()

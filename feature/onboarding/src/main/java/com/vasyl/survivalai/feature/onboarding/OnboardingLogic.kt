@@ -2,6 +2,7 @@ package com.vasyl.survivalai.feature.onboarding
 
 import com.vasyl.survivalai.core.common.model.HardwareProfile
 import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
+import com.vasyl.survivalai.core.common.model.ModelModality
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
@@ -98,6 +99,12 @@ internal fun selectVisionSupportPack(
     }
 
     return visionPacks.firstOrNull()
+}
+
+internal fun resolveOnboardingModelModality(pack: PackStoreSummary): ModelModality? = when {
+    pack.category != PackCategory.Llm -> null
+    isVisionSupportPack(pack) -> ModelModality.Vision
+    else -> ModelModality.Text
 }
 
 internal fun resolveMapPackRecommendations(

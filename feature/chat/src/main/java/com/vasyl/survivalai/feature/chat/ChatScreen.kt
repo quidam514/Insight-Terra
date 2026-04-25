@@ -111,6 +111,7 @@ import com.vasyl.survivalai.core.data.repository.toMetadataJson
 import com.vasyl.survivalai.core.llm.LlamaEngine
 import com.vasyl.survivalai.core.llm.ModelPreflightReport
 import com.vasyl.survivalai.core.llm.ModelPreflightService
+import com.vasyl.survivalai.core.llm.ModelPreflightStatus
 import com.vasyl.survivalai.core.llm.PromptTemplateLayer
 import com.vasyl.survivalai.core.llm.PromptRequest
 import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
@@ -170,11 +171,18 @@ internal const val chatComposerInputTag = "chat_composer_input"
 internal const val chatComposerSendButtonTag = "chat_composer_send"
 
 enum class ChatEngineState {
+    Unavailable,
     Unknown,
-    NoModel,
+    Checking,
+    MissingModel,
+    Downloading,
+    Installing,
     Loading,
     Ready,
-    Error,
+    Generating,
+    Failed,
+    Incompatible,
+    Cancelled,
 }
 
 data class ChatMessageUi(
@@ -497,7 +505,7 @@ class ChatViewModel @Inject constructor(
             activeAgentId = activeAgent?.id,
             activeAgentName = activeAgent?.name.orEmpty(),
             activeAgentPack = activeAgent?.packFileName.orEmpty(),
-            engineState = activeAgentStatus.state,
+            engineState = if (isGenerating) ChatEngineState.Generating else activeAgentStatus.state,
             activeAgentReady = activeAgentStatus.ready,
             activeAgentStatus = activeAgentStatus.message,
             activeSupportModel = supportModel,
@@ -992,7 +1000,11 @@ class ChatViewModel @Inject constructor(
                     activeArtifactSummary = activeArtifactSearchHint(activeArtifact),
                     maxContextCharacters = contextBudget.ragContextCharacters,
                 )
-                val vaultContext = vaultRepository.buildRagContext(ragLookupPrompt)
+                val vaultContext = if (shouldIncludeRetrievalContext(preferences.retrievalContextEnabled, ragLookupPrompt)) {
+                    vaultRepository.buildRagContext(ragLookupPrompt)
+                } else {
+                    ""
+                }
                 val contextEnvelope = buildChatContextEnvelope(
                     moduleLabel = "Agent",
                     mode = mode.value,
@@ -1320,7 +1332,11 @@ class ChatViewModel @Inject constructor(
             activeArtifactSummary = activeArtifactSearchHint(activeArtifact),
             maxContextCharacters = contextBudget.ragContextCharacters,
         )
-        val vaultContext = vaultRepository.buildRagContext(ragLookupPrompt)
+        val vaultContext = if (shouldIncludeRetrievalContext(preferences.retrievalContextEnabled, ragLookupPrompt)) {
+            vaultRepository.buildRagContext(ragLookupPrompt)
+        } else {
+            ""
+        }
         val contextEnvelope = buildChatContextEnvelope(
             moduleLabel = "Agent",
             mode = mode.value,
@@ -1921,9 +1937,16 @@ fun ChatScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                             FeatureCard(
                                 title = when (uiState.engineState) {
-                                    ChatEngineState.NoModel -> "No model selected"
+                                    ChatEngineState.MissingModel -> "Model missing"
+                                    ChatEngineState.Checking -> "Checking model"
+                                    ChatEngineState.Downloading -> "Downloading model"
+                                    ChatEngineState.Installing -> "Installing model"
                                     ChatEngineState.Loading -> "Model loading"
-                                    ChatEngineState.Error -> "Model error"
+                                    ChatEngineState.Generating -> "Generating"
+                                    ChatEngineState.Failed -> "Model error"
+                                    ChatEngineState.Incompatible -> "Incompatible model"
+                                    ChatEngineState.Cancelled -> "Generation stopped"
+                                    ChatEngineState.Unavailable -> "Model unavailable"
                                     ChatEngineState.Unknown -> "Model status"
                                     ChatEngineState.Ready -> "Model ready"
                                 },
@@ -2525,16 +2548,26 @@ internal fun shouldIncludeAutomaticLocationContext(
     else -> true
 }
 
+internal fun shouldIncludeRetrievalContext(
+    retrievalContextEnabled: Boolean,
+    lookupQuery: String,
+): Boolean = retrievalContextEnabled && lookupQuery.isNotBlank()
+
 internal fun resolveChatEngineState(
     hasActiveAgent: Boolean,
     isChecking: Boolean,
     report: ModelPreflightReport?,
 ): ChatEngineState = when {
-    !hasActiveAgent -> ChatEngineState.NoModel
-    isChecking -> ChatEngineState.Loading
+    !hasActiveAgent -> ChatEngineState.MissingModel
+    isChecking -> ChatEngineState.Checking
     report == null -> ChatEngineState.Unknown
     report.ready -> ChatEngineState.Ready
-    else -> ChatEngineState.Error
+    report.status == ModelPreflightStatus.ModelMissing || report.status == ModelPreflightStatus.NoModelConfigured ->
+        ChatEngineState.MissingModel
+    report.status == ModelPreflightStatus.UnsupportedAbi -> ChatEngineState.Incompatible
+    report.status == ModelPreflightStatus.RuntimeMissing || report.status == ModelPreflightStatus.NativeLoadFailure ->
+        ChatEngineState.Unavailable
+    else -> ChatEngineState.Failed
 }
 
 internal fun resolveChatSendBlockedReason(

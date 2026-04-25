@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -398,14 +400,10 @@ private fun InsightTerraTopBar(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "IT",
-                    color = ConsolePrimary,
-                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = DmMonoFamily,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                        fontSize = 10.sp,
-                    ),
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_brand),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
                 )
             }
 

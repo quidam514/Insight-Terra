@@ -137,6 +137,13 @@ class ChatScreenLogicTest {
     }
 
     @Test
+    fun `vault retrieval is skipped when retrieval context setting is disabled`() {
+        assertFalse(shouldIncludeRetrievalContext(retrievalContextEnabled = false, lookupQuery = "where is water stored?"))
+        assertFalse(shouldIncludeRetrievalContext(retrievalContextEnabled = true, lookupQuery = "   "))
+        assertTrue(shouldIncludeRetrievalContext(retrievalContextEnabled = true, lookupQuery = "where is water stored?"))
+    }
+
+    @Test
     fun `automatic location context is skipped when a location attachment is already queued`() {
         assertFalse(
             shouldIncludeAutomaticLocationContext(

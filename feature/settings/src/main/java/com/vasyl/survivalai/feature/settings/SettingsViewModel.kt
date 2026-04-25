@@ -626,6 +626,17 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setRetrievalContextEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setRetrievalContextEnabled(enabled)
+            message.value = if (enabled) {
+                "Knowledge Vault context enabled."
+            } else {
+                "Knowledge Vault context disabled."
+            }
+        }
+    }
+
     fun toggleBacktrackEnabled() {
         viewModelScope.launch {
             val enabled = !uiState.value.preferences.backtrackEnabled
@@ -881,6 +892,7 @@ internal fun buildDiagnosticsReport(
     appendLine("  Onboarding complete: ${state.preferences.onboardingComplete}")
     appendLine("  Last chat mode: ${state.preferences.lastChatMode}")
     appendLine("  Location context: ${state.preferences.locationContextEnabled}")
+    appendLine("  Retrieval context: ${state.preferences.retrievalContextEnabled}")
     appendLine("  Backtrack enabled: ${state.preferences.backtrackEnabled}")
     appendLine("  Selected onboarding map pack: ${state.preferences.selectedMapPackId.ifBlank { "None" }}")
     appendLine("  Selected chat image support pack: ${state.selectedVisionSupportPackFileName.ifBlank { "None" }}")
@@ -897,8 +909,8 @@ internal fun buildDiagnosticsReport(
     appendLine("  Active GGUF: ${state.activeAgentPackFileName.ifBlank { "None" }}")
     appendLine("  Selected agent editor target: ${state.agentName.ifBlank { "None" }}")
     appendLine("  Persona preset: ${state.personaPreset.label}")
-    appendLine("  Persona details: ${state.personaDetails.ifBlank { "None" }}")
-    appendLine("  Custom instructions: ${state.customInstructions.ifBlank { "None" }}")
+    appendLine("  Persona details: ${redactedPresence(state.personaDetails)}")
+    appendLine("  Custom instructions: ${redactedPresence(state.customInstructions)}")
     appendLine()
     appendLine("Plant ID")
     appendLine("  Feature enabled: ${state.preferences.plantIdEnabled}")
@@ -956,6 +968,8 @@ internal fun describeRuntimeTemplateSource(
     preflight?.metadataAvailable == true -> "INSIGHT TERRA prompt profile"
     else -> "Filename fallback prompt profile"
 }
+
+internal fun redactedPresence(value: String): String = if (value.isBlank()) "None" else "Present (redacted)"
 
 internal fun buildSettingsUiState(
     releaseVersion: String,

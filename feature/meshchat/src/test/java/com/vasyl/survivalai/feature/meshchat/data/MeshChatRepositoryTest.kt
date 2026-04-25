@@ -10,6 +10,7 @@ import com.vasyl.survivalai.feature.meshchat.protocol.MeshMessageType
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportEvent
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
+import com.vasyl.survivalai.feature.meshchat.transport.MeshMessageNotifier
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +89,170 @@ class MeshChatRepositoryTest {
 
         assertEquals(1, environment.messages.size)
         assertEquals("RECEIVED", environment.messages.single().status)
+    }
+
+    @Test
+    fun `incoming text creates missing conversation before message insert`() = runBlocking {
+        val environment = repositoryEnvironment(
+            peerNearby = true,
+            enforceConversationBeforeMessageInsert = true,
+        )
+        val envelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-charlie",
+            recipientId = "local-alpha",
+            conversationId = "mesh-peer-charlie",
+            timestampMs = 88L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            payloadBytes = "first contact".encodeToByteArray(),
+            signature = null,
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-charlie",
+                transportType = "BLE",
+                envelope = envelope,
+            ),
+        )
+
+        assertEquals("mesh-peer-charlie", environment.messages.single().conversationId)
+        assertTrue(environment.conversations.containsKey("mesh-peer-charlie"))
+    }
+
+    @Test
+    fun `already persisted incoming text does not increment unread count again`() = runBlocking {
+        val messageId = UUID.randomUUID().toString()
+        val environment = repositoryEnvironment(peerNearby = true, unreadCount = 2)
+        environment.conversations[environment.conversationId] = environment.conversations.getValue(environment.conversationId).copy(
+            lastMessagePreview = "copy once",
+            lastMessageAtMs = 70L,
+        )
+        environment.messageStore += MeshMessageEntity(
+            messageId = messageId,
+            conversationId = environment.conversationId,
+            senderId = "peer-bravo",
+            recipientId = "local-alpha",
+            body = "copy once",
+            createdAtMs = 70L,
+            receivedAtMs = 70L,
+            status = "RECEIVED",
+            direction = "INCOMING",
+            transportType = "BLE",
+            errorMessage = null,
+        )
+        val envelope = MeshEnvelope(
+            messageId = messageId,
+            senderId = "peer-bravo",
+            recipientId = "local-alpha",
+            conversationId = environment.conversationId,
+            timestampMs = 77L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            payloadBytes = "duplicate body".encodeToByteArray(),
+            signature = null,
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = envelope,
+            ),
+        )
+
+        val conversation = environment.conversations.getValue(environment.conversationId)
+        assertEquals(2, conversation.unreadCount)
+        assertEquals("copy once", conversation.lastMessagePreview)
+        assertEquals(70L, conversation.lastMessageAtMs)
+    }
+
+    @Test
+    fun `incoming text notifies after first persistence only`() = runBlocking {
+        val notifier = RecordingMeshMessageNotifier()
+        val environment = repositoryEnvironment(peerNearby = true, notifier = notifier)
+        val envelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = "local-alpha",
+            conversationId = "conv-bravo",
+            timestampMs = 77L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            payloadBytes = "copy once".encodeToByteArray(),
+            signature = null,
+        )
+
+        repeat(2) {
+            environment.transport.events.emit(
+                MeshTransportEvent.EnvelopeReceived(
+                    peerId = "peer-bravo",
+                    transportType = "BLE",
+                    envelope = envelope,
+                ),
+            )
+        }
+
+        assertEquals(listOf("conv-bravo|Bravo|copy once"), notifier.notifications)
+    }
+
+    @Test
+    fun `incoming text does not notify while conversation is visible`() = runBlocking {
+        val notifier = RecordingMeshMessageNotifier()
+        val environment = repositoryEnvironment(peerNearby = true, notifier = notifier)
+        environment.repository.setConversationVisible("conv-bravo", true)
+        val envelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = "local-alpha",
+            conversationId = "conv-bravo",
+            timestampMs = 77L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            payloadBytes = "visible thread".encodeToByteArray(),
+            signature = null,
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = envelope,
+            ),
+        )
+
+        assertTrue(notifier.notifications.isEmpty())
+        assertEquals(0, environment.conversations.getValue("conv-bravo").unreadCount)
+    }
+
+    @Test
+    fun `resetRuntimeState clears visible conversation notification suppression`() = runBlocking {
+        val notifier = RecordingMeshMessageNotifier()
+        val environment = repositoryEnvironment(peerNearby = true, notifier = notifier)
+        environment.repository.setConversationVisible("conv-bravo", true)
+        environment.repository.resetRuntimeState()
+        val envelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = "local-alpha",
+            conversationId = "conv-bravo",
+            timestampMs = 77L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            payloadBytes = "after reset".encodeToByteArray(),
+            signature = null,
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "BLE",
+                envelope = envelope,
+            ),
+        )
+
+        assertEquals(listOf("conv-bravo|Bravo|after reset"), notifier.notifications)
     }
 
     @Test
@@ -558,6 +723,8 @@ private fun repositoryEnvironment(
     unreadCount: Int = 0,
     transportFailures: Int = 0,
     extraConversations: List<MeshConversationEntity> = emptyList(),
+    notifier: MeshMessageNotifier? = null,
+    enforceConversationBeforeMessageInsert: Boolean = false,
 ): RepositoryEnvironment {
     val peers = mutableMapOf(
         "peer-bravo" to MeshPeerEntity(
@@ -621,10 +788,41 @@ private fun repositoryEnvironment(
     }
     val messages = mutableListOf<MeshMessageEntity>()
     val transport = FakeMeshTransportManager(remainingFailures = transportFailures)
+    val conversationStore = InMemoryMeshConversationStore(conversations)
+    val messageStore = if (enforceConversationBeforeMessageInsert) {
+        object : MeshMessageStore {
+            private val delegate = InMemoryMeshMessageStore(messages)
+
+            override suspend fun insert(message: MeshMessageEntity) {
+                check(conversations.containsKey(message.conversationId)) {
+                    "Conversation must exist before inserting a message."
+                }
+                delegate.insert(message)
+            }
+
+            override suspend fun getByMessageId(messageId: String): MeshMessageEntity? =
+                delegate.getByMessageId(messageId)
+
+            override suspend fun getQueuedMessagesForPeer(peerId: String): List<MeshMessageEntity> =
+                delegate.getQueuedMessagesForPeer(peerId)
+
+            override suspend fun updateStatus(messageId: String, status: String, errorMessage: String?) =
+                delegate.updateStatus(messageId, status, errorMessage)
+
+            override suspend fun updateDeliveryAttempt(
+                messageId: String,
+                retryCount: Int,
+                status: String,
+                errorMessage: String?,
+            ) = delegate.updateDeliveryAttempt(messageId, retryCount, status, errorMessage)
+        }
+    } else {
+        InMemoryMeshMessageStore(messages)
+    }
     val repository = DefaultMeshChatRepository(
         peerStore = InMemoryMeshPeerStore(peers),
-        conversationStore = InMemoryMeshConversationStore(conversations),
-        messageStore = InMemoryMeshMessageStore(messages),
+        conversationStore = conversationStore,
+        messageStore = messageStore,
         transportManager = transport,
         identityManager = object : MeshIdentityManager {
             override val localPeerId: String = "local-alpha"
@@ -642,6 +840,7 @@ private fun repositoryEnvironment(
         duplicateFilter = MeshDuplicateFilter(windowSize = 32),
         scope = CoroutineScope(Dispatchers.Unconfined),
         sendTimeoutMs = sendTimeoutMs,
+        meshMessageNotifier = notifier,
     )
     return RepositoryEnvironment(
         repository = repository,
@@ -651,6 +850,14 @@ private fun repositoryEnvironment(
         messageStore = messages,
         conversationId = "conv-bravo",
     )
+}
+
+private class RecordingMeshMessageNotifier : MeshMessageNotifier {
+    val notifications = mutableListOf<String>()
+
+    override fun showIncomingMessage(conversationId: String, title: String, body: String) {
+        notifications += "$conversationId|$title|$body"
+    }
 }
 
 private class FakeMeshTransportManager(

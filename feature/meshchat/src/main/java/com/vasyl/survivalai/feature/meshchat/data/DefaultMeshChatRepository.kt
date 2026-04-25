@@ -22,6 +22,8 @@ import com.vasyl.survivalai.feature.meshchat.protocol.MeshEnvelope
 import com.vasyl.survivalai.feature.meshchat.protocol.MeshMessageType
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportEvent
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
+import com.vasyl.survivalai.feature.meshchat.transport.MeshMessageNotifier
+import com.vasyl.survivalai.feature.meshchat.transport.MeshNotificationManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -32,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -52,6 +55,7 @@ class DefaultMeshChatRepository internal constructor(
     private val pathPointDao: MeshPathPointDao? = null,
     private val applicationContext: Context? = null,
     private val locationBroadcastIntervalMs: Long = 30_000L,
+    private val meshMessageNotifier: MeshMessageNotifier? = null,
 ) {
     companion object {
         private const val maxSendAttempts = 3
@@ -71,6 +75,7 @@ class DefaultMeshChatRepository internal constructor(
         duplicateFilter: MeshDuplicateFilter,
         preferencesRepository: AppPreferencesRepository,
         pathPointDao: MeshPathPointDao,
+        meshNotificationManager: MeshNotificationManager,
         @ApplicationContext applicationContext: Context,
     ) : this(
         peerStore = peerStore,
@@ -85,12 +90,15 @@ class DefaultMeshChatRepository internal constructor(
         pathPointDao = pathPointDao,
         applicationContext = applicationContext,
         locationBroadcastIntervalMs = 30_000L,
+        meshMessageNotifier = meshNotificationManager,
     )
 
     private val pendingDeliveryTimeouts = ConcurrentHashMap<String, Job>()
     private val nearbyPeerIds = ConcurrentHashMap.newKeySet<String>()
     private val topologyGraph = ConcurrentHashMap<String, MutableSet<String>>()
+    private val visibleConversationIds = ConcurrentHashMap.newKeySet<String>()
     private var lastBroadcastLocation: MeshLocationPayload? = null
+    private var lastProfileSignature: String? = null
 
     init {
         scope.launch {
@@ -109,6 +117,7 @@ class DefaultMeshChatRepository internal constructor(
         transportManager.events
             .onEach { event -> handleTransportEvent(event) }
             .launchIn(scope)
+        startProfileRuntime()
         startLocationRuntime()
     }
 
@@ -267,11 +276,27 @@ class DefaultMeshChatRepository internal constructor(
         pendingDeliveryTimeouts.clear()
         nearbyPeerIds.clear()
         topologyGraph.clear()
+        visibleConversationIds.clear()
         duplicateFilter.clear()
         transportManager.stopRuntime()
         transportManager.clearRegisteredThreads()
         transportManager.startRuntime()
         transportManager.resumeScanning()
+    }
+
+    suspend fun publishLocalProfile() {
+        peerStore.getNearbyPeers()
+            .map(MeshPeerEntity::peerId)
+            .distinct()
+            .forEach { peerId -> publishProfile(peerId) }
+    }
+
+    fun setConversationVisible(conversationId: String, visible: Boolean) {
+        if (visible) {
+            visibleConversationIds += conversationId
+        } else {
+            visibleConversationIds -= conversationId
+        }
     }
 
     private suspend fun sendDirectMessage(
@@ -612,33 +637,42 @@ class DefaultMeshChatRepository internal constructor(
             }
         }
         val body = envelope.payloadBytes.decodeToString()
-        if (messageStore.getByMessageId(envelope.messageId) == null) {
-            messageStore.insert(
-                MeshMessageEntity(
-                    messageId = envelope.messageId,
-                    conversationId = conversation.conversationId,
-                    senderId = envelope.senderId,
-                    recipientId = envelope.recipientId,
-                    body = body,
-                    createdAtMs = envelope.timestampMs,
-                    receivedAtMs = envelope.timestampMs,
-                    status = "RECEIVED",
-                    direction = "INCOMING",
-                    transportType = event.transportType,
-                    isRelayed = envelope.route.isNotEmpty(),
-                    hopCount = envelope.route.size,
-                    errorMessage = null,
-                ),
-            )
+        if (messageStore.getByMessageId(envelope.messageId) != null) {
+            return
         }
+        conversationStore.upsert(conversation)
+        messageStore.insert(
+            MeshMessageEntity(
+                messageId = envelope.messageId,
+                conversationId = conversation.conversationId,
+                senderId = envelope.senderId,
+                recipientId = envelope.recipientId,
+                body = body,
+                createdAtMs = envelope.timestampMs,
+                receivedAtMs = envelope.timestampMs,
+                status = "RECEIVED",
+                direction = "INCOMING",
+                transportType = event.transportType,
+                isRelayed = envelope.route.isNotEmpty(),
+                hopCount = envelope.route.size,
+                errorMessage = null,
+            ),
+        )
         conversationStore.upsert(
             conversation.copy(
                 updatedAtMs = envelope.timestampMs,
-                unreadCount = conversation.unreadCount + 1,
+                unreadCount = if (conversation.conversationId in visibleConversationIds) 0 else conversation.unreadCount + 1,
                 lastMessagePreview = body,
                 lastMessageAtMs = envelope.timestampMs,
             ),
         )
+        if (conversation.conversationId !in visibleConversationIds) {
+            meshMessageNotifier?.showIncomingMessage(
+                conversationId = conversation.conversationId,
+                title = conversation.displayLabel,
+                body = body,
+            )
+        }
     }
 
     private suspend fun flushQueuedMessages(peerId: String) {
@@ -811,6 +845,23 @@ class DefaultMeshChatRepository internal constructor(
                     handleLocationRuntimeTick(preferences)
                     delay(locationBroadcastIntervalMs)
                 }
+            }
+        }
+    }
+
+    private fun startProfileRuntime() {
+        val prefsRepository = preferencesRepository ?: return
+        scope.launch {
+            prefsRepository.observePreferences().collect { preferences ->
+                val signature = listOf(
+                    preferences.meshDisplayName,
+                    preferences.meshLocationSharingEnabled.toString(),
+                    preferences.meshPathTrackingEnabled.toString(),
+                ).joinToString("|")
+                if (lastProfileSignature != null && lastProfileSignature != signature) {
+                    publishLocalProfile()
+                }
+                lastProfileSignature = signature
             }
         }
     }

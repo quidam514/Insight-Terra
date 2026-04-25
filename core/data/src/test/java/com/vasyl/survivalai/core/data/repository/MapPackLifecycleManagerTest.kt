@@ -362,6 +362,8 @@ private class FakePreferencesRepository(
 
     override suspend fun setLocationContextEnabled(enabled: Boolean) = Unit
 
+    override suspend fun setRetrievalContextEnabled(enabled: Boolean) = Unit
+
     override suspend fun consumeLegacyAgentConfiguration(): LegacyAgentConfiguration? = null
 
     override suspend fun setSelectedVisionSupportPackId(packId: String) = Unit

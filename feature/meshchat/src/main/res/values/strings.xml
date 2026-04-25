@@ -3,4 +3,8 @@
     <string name="mesh_runtime_notification_channel_description">Keeps mesh discovery and relay routing active.</string>
     <string name="mesh_runtime_notification_title">Insight Mesh active</string>
     <string name="mesh_runtime_notification_body">Scanning, relaying, and channel sync are running.</string>
+    <string name="mesh_message_notification_channel_name">Insight Mesh Messages</string>
+    <string name="mesh_message_notification_channel_description">Notifications for new incoming Insight Mesh messages.</string>
+    <string name="mesh_message_notification_title">New Insight Mesh message</string>
+    <string name="mesh_message_notification_private_body">Open Insight Terra to read this mesh message.</string>
 </resources>

@@ -198,6 +198,10 @@ class MeshPresentationRepository @Inject constructor(
         preferencesRepository.setMeshProfile(pathTrackingEnabled = enabled)
     }
 
+    fun setConversationVisible(conversationId: String, visible: Boolean) {
+        actions.setConversationVisible(conversationId, visible)
+    }
+
     suspend fun resetCurrentPath() {
         val peerId = preferencesRepository.observePreferences().map { it.meshLocalPeerId }.first()
         if (peerId.isNotBlank()) {
@@ -217,6 +221,7 @@ class MeshPresentationRepository @Inject constructor(
     suspend fun clearAllData() {
         messageDao.clearAll()
         conversationDao.clearAll()
+        pathPointDao.clearAll()
         peerDao.clearAll()
         actions.resetRuntimeState()
     }
@@ -280,7 +285,7 @@ class MeshPresentationRepository @Inject constructor(
         peerDao.upsertPeer(
             existing?.copy(
                 displayName = qr.username,
-                contactState = "CONTACT",
+                contactState = if (qr.peerId == null) "PENDING" else "CONTACT",
                 contactColor = existing.contactColor ?: meshContactColor(peerId),
                 addedVia = existing.addedVia ?: "QR",
                 lastSeenAtMs = now.coerceAtLeast(existing.lastSeenAtMs),

@@ -118,6 +118,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -143,6 +144,7 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.textColor
@@ -220,7 +222,7 @@ data class MapsUiState(
 @HiltViewModel
 class MapsViewModel @Inject constructor(
     private val mapsRepository: MapsRepository,
-    private val meshMapRepository: MeshMapRepository,
+    private val meshMapRepository: MeshMapRepository? = null,
     private val mapsInterchangeRepository: MapsInterchangeRepository,
     private val mapsRegionalCatalogRepository: MapsRegionalCatalogRepository,
     private val packsRepository: PacksRepository,
@@ -348,7 +350,7 @@ class MapsViewModel @Inject constructor(
         repositoryMapsData,
         mapPackLifecycleManager.observeCatalogState(),
         preferencesRepository.observePreferences(),
-        meshMapRepository.observeOverlayState(),
+        meshMapRepository?.observeOverlayState() ?: flowOf(MeshMapOverlayState()),
     ) { repositoryMapsData: RepositoryMapsData, mapCatalog: OfflineMapCatalogState, preferences: AppPreferences, meshOverlay: MeshMapOverlayState ->
         MapsRepositoryState(
             savedLocations = repositoryMapsData.savedLocations,
@@ -4423,6 +4425,12 @@ internal fun ensureOfflineLayers(style: Style) {
     if (style.getSource(BACKTRACK_SOURCE_ID) as? GeoJsonSource == null) {
         style.addSource(GeoJsonSource(BACKTRACK_SOURCE_ID, emptyFeatureCollection()))
     }
+    if (style.getSource(MESH_PATH_SOURCE_ID) as? GeoJsonSource == null) {
+        style.addSource(GeoJsonSource(MESH_PATH_SOURCE_ID, emptyFeatureCollection()))
+    }
+    if (style.getSource(MESH_CONTACT_SOURCE_ID) as? GeoJsonSource == null) {
+        style.addSource(GeoJsonSource(MESH_CONTACT_SOURCE_ID, emptyFeatureCollection()))
+    }
     if (style.getSource(NAVIGATION_SOURCE_ID) as? GeoJsonSource == null) {
         style.addSource(GeoJsonSource(NAVIGATION_SOURCE_ID, emptyFeatureCollection()))
     }
@@ -4471,6 +4479,16 @@ internal fun ensureOfflineLayers(style: Style) {
                 lineColor("#61C79C"),
                 lineWidth(3.0f),
                 lineOpacity(0.78f),
+            ),
+        )
+    }
+    if (style.getLayer(MESH_PATH_LAYER_ID) == null) {
+        style.addLayer(
+            LineLayer(MESH_PATH_LAYER_ID, MESH_PATH_SOURCE_ID).withProperties(
+                lineColor(Expression.get("color")),
+                lineWidth(3.0f),
+                lineOpacity(0.82f),
+                lineDasharray(arrayOf(1.4f, 1.2f)),
             ),
         )
     }
@@ -4580,6 +4598,43 @@ internal fun ensureOfflineLayers(style: Style) {
             ),
         )
     }
+    if (style.getLayer(MESH_CONTACT_OFFLINE_LAYER_ID) == null) {
+        style.addLayer(
+            CircleLayer(MESH_CONTACT_OFFLINE_LAYER_ID, MESH_CONTACT_SOURCE_ID)
+                .withFilter(Expression.eq(Expression.get("nearby"), false))
+                .withProperties(
+                    circleColor(Expression.get("color")),
+                    circleRadius(6.0f),
+                    circleOpacity(0.42f),
+                    circleStrokeColor("#071019"),
+                    circleStrokeWidth(1.6f),
+                ),
+        )
+    }
+    if (style.getLayer(MESH_CONTACT_LAYER_ID) == null) {
+        style.addLayer(
+            CircleLayer(MESH_CONTACT_LAYER_ID, MESH_CONTACT_SOURCE_ID)
+                .withFilter(Expression.eq(Expression.get("nearby"), true))
+                .withProperties(
+                    circleColor(Expression.get("color")),
+                    circleRadius(7.0f),
+                    circleOpacity(0.92f),
+                    circleStrokeColor("#071019"),
+                    circleStrokeWidth(2.2f),
+                ),
+        )
+    }
+    if (style.getLayer(MESH_CONTACT_LABEL_LAYER_ID) == null) {
+        style.addLayer(
+            SymbolLayer(MESH_CONTACT_LABEL_LAYER_ID, MESH_CONTACT_SOURCE_ID).withProperties(
+                textField(Expression.get("label")),
+                textColor("#F5FBFF"),
+                textHaloColor("#071019"),
+                textHaloWidth(1.4f),
+                textSize(11f),
+            ),
+        )
+    }
 }
 
 internal fun updateOfflineSources(
@@ -4587,6 +4642,7 @@ internal fun updateOfflineSources(
     telemetry: GpsTelemetry,
     savedLocations: List<SavedLocationSummary>,
     backtrackTrail: List<LocationSnapshot>,
+    meshOverlay: MeshMapOverlayState,
     activeNavigationTarget: MapPlaceSelection?,
     selectedPlace: MapPlaceSelection?,
     activeOverlay: FeatureCollection?,
@@ -4628,6 +4684,12 @@ internal fun updateOfflineSources(
     }
     (style.getSource(BACKTRACK_SOURCE_ID) as? GeoJsonSource)?.setGeoJson(
         buildBacktrackFeatureCollection(backtrackTrail),
+    )
+    (style.getSource(MESH_PATH_SOURCE_ID) as? GeoJsonSource)?.setGeoJson(
+        buildMeshPathFeatureCollection(meshOverlay.paths),
+    )
+    (style.getSource(MESH_CONTACT_SOURCE_ID) as? GeoJsonSource)?.setGeoJson(
+        buildMeshContactFeatureCollection(meshOverlay.contacts),
     )
     (style.getSource(NAVIGATION_SOURCE_ID) as? GeoJsonSource)?.setGeoJson(
         navigationRoute,
@@ -4838,6 +4900,32 @@ private fun buildBacktrackFeatureCollection(
         ),
     )
 }
+
+private fun buildMeshPathFeatureCollection(paths: List<MeshMapPath>): FeatureCollection = FeatureCollection.fromFeatures(
+    paths.filter { it.points.size >= 2 }.map { path ->
+        Feature.fromGeometry(
+            LineString.fromLngLats(
+                path.points.map { point -> Point.fromLngLat(point.longitude, point.latitude) },
+            ),
+        ).apply {
+            addStringProperty("color", path.color)
+            addStringProperty("label", path.username)
+            addBooleanProperty("local", path.isLocalUser)
+        }
+    },
+)
+
+private fun buildMeshContactFeatureCollection(contacts: List<MeshMapContact>): FeatureCollection = FeatureCollection.fromFeatures(
+    contacts.map { contact ->
+        Feature.fromGeometry(Point.fromLngLat(contact.longitude, contact.latitude)).apply {
+            addStringProperty("color", contact.color)
+            addStringProperty("label", contact.username)
+            addStringProperty("signal", contact.signalQuality)
+            addBooleanProperty("nearby", contact.isNearby)
+            addNumberProperty("lastSeenAtMs", contact.lastSeenAtMs)
+        }
+    },
+)
 
 private fun buildNavigationFeatureCollection(
     telemetry: GpsTelemetry,
@@ -5444,6 +5532,12 @@ internal const val ACTIVE_PACK_POINT_LAYER_ID = "insight-pack-point-layer"
 internal const val ACTIVE_PACK_LABEL_LAYER_ID = "insight-pack-label-layer"
 private const val BACKTRACK_SOURCE_ID = "insight-backtrack-source"
 private const val BACKTRACK_LAYER_ID = "insight-backtrack-layer"
+private const val MESH_PATH_SOURCE_ID = "insight-mesh-path-source"
+private const val MESH_PATH_LAYER_ID = "insight-mesh-path-layer"
+private const val MESH_CONTACT_SOURCE_ID = "insight-mesh-contact-source"
+private const val MESH_CONTACT_OFFLINE_LAYER_ID = "insight-mesh-contact-offline-layer"
+private const val MESH_CONTACT_LAYER_ID = "insight-mesh-contact-layer"
+private const val MESH_CONTACT_LABEL_LAYER_ID = "insight-mesh-contact-label-layer"
 private const val NAVIGATION_SOURCE_ID = "insight-navigation-source"
 private const val NAVIGATION_ALTERNATIVES_SOURCE_ID = "insight-navigation-alternatives-source"
 private const val NAVIGATION_CASING_LAYER_ID = "insight-navigation-casing-layer"

@@ -62,6 +62,7 @@ private object FakePreferencesRepository : AppPreferencesRepository {
     override suspend fun setOnboardingComplete(complete: Boolean) = Unit
     override suspend fun setLastChatMode(mode: String) = Unit
     override suspend fun setLocationContextEnabled(enabled: Boolean) = Unit
+    override suspend fun setRetrievalContextEnabled(enabled: Boolean) = Unit
     override suspend fun consumeLegacyAgentConfiguration() = null
     override suspend fun setSelectedVisionSupportPackId(packId: String) = Unit
     override suspend fun setSelectedMapPackId(packId: String) = Unit

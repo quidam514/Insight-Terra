@@ -3,6 +3,7 @@ package com.vasyl.survivalai.feature.meshchat.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +100,15 @@ fun MeshChatScreen(
     var usernameInput by remember { mutableStateOf("") }
     var showQrDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    var notificationPermissionGranted by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationPermissionGranted = granted
+    }
     val scanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         val payload = bitmap?.let(::decodeQrBitmap).orEmpty()
         viewModel.addContactFromQr(payload)
@@ -106,7 +117,7 @@ fun MeshChatScreen(
         if (granted) {
             scanLauncher.launch(null)
         } else {
-            viewModel.addContactFromQr("")
+            viewModel.reportCameraPermissionDenied()
         }
     }
 
@@ -123,6 +134,25 @@ fun MeshChatScreen(
             onOpenSettings = onOpenSettings,
         )
         MeshConnectionStatusRow(availability = uiState.availability, peerCount = uiState.conversations.count { it.isNearby })
+        if (!notificationPermissionGranted) {
+            Surface(color = TerraWarnDim, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, TerraWarnRing)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Enable notifications to receive Insight Mesh messages while the app is in the background.",
+                        color = TerraTextPrimary,
+                        fontSize = 11.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                        Text("Enable")
+                    }
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Threads", "Contacts").forEach { section ->
                 MeshSectionChip(
@@ -353,6 +383,7 @@ private fun MeshContactCard(contact: MeshContactSummary) {
                         "signal ${contact.signalQuality}",
                         if (contact.locationSharingEnabled) "location on" else "location off",
                         if (contact.pathTrackingEnabled) "path on" else "path off",
+                        contact.addedVia?.lowercase() ?: "saved",
                     ).joinToString(" · "),
                     color = if (contact.isNearby) MaterialTheme.colorScheme.primary else TerraTextMuted,
                     fontSize = 8.sp,
@@ -525,7 +556,7 @@ private fun MeshThreadCard(conversation: MeshConversationSummary, onClick: () ->
                 )
                 if (conversation.preview != null) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("field-peer", color = TerraTextMuted, fontSize = 8.sp, fontFamily = OutfitFamily)
+                        Text(conversation.title, color = TerraTextMuted, fontSize = 8.sp, fontFamily = OutfitFamily)
                         Text("LIVE", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)
                     }
                 }
@@ -617,7 +648,10 @@ fun NearbyPeersScreen(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
-        MeshAvailabilityBanner(availability = uiState.availability)
+        MeshAvailabilityBanner(
+            availability = uiState.availability,
+            onPermissionResult = viewModel::resumeScanning,
+        )
         if (uiState.peers.isEmpty()) {
             MeshEmptyState(
                 title = "No peers detected",
@@ -668,6 +702,11 @@ fun MeshConversationScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
+
+    DisposableEffect(viewModel) {
+        viewModel.setVisible(true)
+        onDispose { viewModel.setVisible(false) }
+    }
 
     Column(
         modifier = Modifier
@@ -720,7 +759,7 @@ fun MeshConversationScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             if (!outgoing) {
-                                Text("field-peer", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)
+                                Text(uiState.title, color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)
                             }
                             Text(text = message.body, color = TerraTextPrimary, fontSize = 11.sp, fontFamily = OutfitFamily)
                             Text(
@@ -796,7 +835,10 @@ fun MeshSettingsScreen(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
-        MeshAvailabilityBanner(availability = uiState.availability)
+        MeshAvailabilityBanner(
+            availability = uiState.availability,
+            onPermissionResult = viewModel::resumeScanning,
+        )
         OutlinedTextField(
             value = displayName,
             onValueChange = { displayName = it },
@@ -863,10 +905,7 @@ fun MeshSettingsScreen(
                     )
                 }
             }
-        Button(onClick = {
-            viewModel.updateDisplayName(displayName.trim())
-            showClearHistoryDialog = true
-        }) {
+        Button(onClick = { showClearHistoryDialog = true }) {
             Text("Clear mesh history")
         }
         Button(onClick = viewModel::resetCurrentPath) {
@@ -952,14 +991,17 @@ private fun MeshSettingToggle(
 }
 
 @Composable
-private fun MeshAvailabilityBanner(availability: MeshTransportAvailability) {
+private fun MeshAvailabilityBanner(
+    availability: MeshTransportAvailability,
+    onPermissionResult: () -> Unit,
+) {
     if (availability is MeshTransportAvailability.Ready) {
         return
     }
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) { }
+    ) { onPermissionResult() }
     val action: (() -> Unit)? = when (availability) {
         is MeshTransportAvailability.PermissionRequired -> {
             { permissionLauncher.launch(availability.permissions.toTypedArray()) }

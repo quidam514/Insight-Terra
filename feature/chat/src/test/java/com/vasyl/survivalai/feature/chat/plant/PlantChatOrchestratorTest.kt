@@ -283,6 +283,56 @@ class PlantChatOrchestratorTest {
     }
 
     @Test
+    fun `generic image prompt does not run plant classifier without plant cue`() {
+        runBlocking {
+            val context = RuntimeEnvironment.getApplication()
+            val storageManager = StorageManager(context)
+            storageManager.appStorageRoot().deleteRecursively()
+            storageManager.appStorageRoot().mkdirs()
+            val preferencesRepository = FakeAppPreferencesRepository()
+            val plantIdAssetManager = PlantIdAssetManager(
+                context = context,
+                preferencesRepository = preferencesRepository,
+                storageManager = storageManager,
+            )
+            val installError = plantIdAssetManager.installBundledAssets()
+            assertEquals("", installError)
+
+            val imageFile = tempImageFile(storageManager, "trailhead.jpg")
+            val recognitionService = FakePlantRecognitionService()
+            val visionAnalyzer = FakeVisionAnalyzer(
+                caption = "A backpack beside a trail marker in rocky terrain.",
+                objects = listOf("pack", "terrain", "marker"),
+            )
+            val orchestrator = PlantChatOrchestrator(
+                chatRepository = ChatRepository(EmptyChatDao()),
+                plantIdAssetManager = plantIdAssetManager,
+                plantRecognitionService = recognitionService,
+                visionAnalyzer = visionAnalyzer,
+            )
+
+            val result = orchestrator.prepare(
+                sessionId = 1L,
+                userMessageId = 10L,
+                prompt = "describe this picture",
+                imageAttachments = listOf(
+                    LocalImageAttachment(
+                        id = "attachment-1",
+                        name = "trailhead.jpg",
+                        localPath = imageFile.absolutePath,
+                        contextSummary = "Image attachment: trailhead.jpg",
+                    ),
+                ),
+                plantToolEnabled = false,
+            )
+
+            assertTrue(result is PlantToolPreparation.NotApplicable)
+            assertEquals(0, recognitionService.identifyCallCount)
+            assertEquals(0, visionAnalyzer.analyzeCallCount)
+        }
+    }
+
+    @Test
     fun `classifier failure degrades to repairable local plant scan state instead of crashing`() {
         runBlocking {
             val context = RuntimeEnvironment.getApplication()
@@ -373,6 +423,8 @@ private class FakeAppPreferencesRepository(
     override suspend fun setLastChatMode(mode: String) = Unit
 
     override suspend fun setLocationContextEnabled(enabled: Boolean) = Unit
+
+    override suspend fun setRetrievalContextEnabled(enabled: Boolean) = Unit
 
     override suspend fun consumeLegacyAgentConfiguration(): LegacyAgentConfiguration? = null
 

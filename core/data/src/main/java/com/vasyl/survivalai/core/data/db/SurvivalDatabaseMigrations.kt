@@ -145,8 +145,78 @@ internal object SurvivalDatabaseMigrations {
                     FROM `mesh_conversations`
                     """.trimIndent(),
                 )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `mesh_messages_backup` AS
+                    SELECT * FROM `mesh_messages`
+                    """.trimIndent(),
+                )
+                db.execSQL("DROP TABLE `mesh_messages`")
                 db.execSQL("DROP TABLE `mesh_conversations`")
                 db.execSQL("ALTER TABLE `mesh_conversations_new` RENAME TO `mesh_conversations`")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `mesh_messages` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `messageId` TEXT NOT NULL,
+                        `conversationId` TEXT NOT NULL,
+                        `senderId` TEXT NOT NULL,
+                        `recipientId` TEXT,
+                        `body` TEXT NOT NULL,
+                        `createdAtMs` INTEGER NOT NULL,
+                        `receivedAtMs` INTEGER,
+                        `status` TEXT NOT NULL,
+                        `direction` TEXT NOT NULL,
+                        `transportType` TEXT,
+                        `isRelayed` INTEGER NOT NULL,
+                        `hopCount` INTEGER NOT NULL,
+                        `retryCount` INTEGER NOT NULL,
+                        `errorMessage` TEXT,
+                        FOREIGN KEY(`conversationId`) REFERENCES `mesh_conversations`(`conversationId`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `mesh_messages` (
+                        `id`,
+                        `messageId`,
+                        `conversationId`,
+                        `senderId`,
+                        `recipientId`,
+                        `body`,
+                        `createdAtMs`,
+                        `receivedAtMs`,
+                        `status`,
+                        `direction`,
+                        `transportType`,
+                        `isRelayed`,
+                        `hopCount`,
+                        `retryCount`,
+                        `errorMessage`
+                    )
+                    SELECT
+                        `id`,
+                        `messageId`,
+                        `conversationId`,
+                        `senderId`,
+                        `recipientId`,
+                        `body`,
+                        `createdAtMs`,
+                        `receivedAtMs`,
+                        `status`,
+                        `direction`,
+                        `transportType`,
+                        `isRelayed`,
+                        `hopCount`,
+                        `retryCount`,
+                        `errorMessage`
+                    FROM `mesh_messages_backup`
+                    """.trimIndent(),
+                )
+                db.execSQL("DROP TABLE `mesh_messages_backup`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_mesh_messages_conversationId` ON `mesh_messages` (`conversationId`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_mesh_messages_messageId` ON `mesh_messages` (`messageId`)")
             }
         },
         object : Migration(11, 12) {

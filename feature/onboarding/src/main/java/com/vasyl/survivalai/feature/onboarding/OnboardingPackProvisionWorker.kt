@@ -63,7 +63,11 @@ class OnboardingPackProvisionWorker(
 
         val installResult = try {
             setProgress(provisioningProgressData(stage = PackProvisionStage.Installing))
-            dependencies.packsRepository().installPackageStorePack(pack = pack, downloadedFile = downloadedFile)
+            dependencies.packsRepository().installPackageStorePack(
+                pack = pack,
+                downloadedFile = downloadedFile,
+                modality = resolveOnboardingModelModality(pack),
+            )
         } finally {
             downloadedFile.deleteDownloadedPayload()
         }

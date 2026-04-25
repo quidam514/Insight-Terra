@@ -196,6 +196,10 @@ private class FakeAppPreferencesRepository(
         preferences.value = preferences.value.copy(locationContextEnabled = enabled)
     }
 
+    override suspend fun setRetrievalContextEnabled(enabled: Boolean) {
+        preferences.value = preferences.value.copy(retrievalContextEnabled = enabled)
+    }
+
     override suspend fun consumeLegacyAgentConfiguration(): LegacyAgentConfiguration? = null
 
     override suspend fun setSelectedVisionSupportPackId(packId: String) = Unit

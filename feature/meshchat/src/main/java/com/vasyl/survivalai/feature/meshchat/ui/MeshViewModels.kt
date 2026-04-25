@@ -153,6 +153,10 @@ class MeshChatViewModel @Inject constructor(
     fun dismissMessage() {
         message.value = null
     }
+
+    fun reportCameraPermissionDenied() {
+        message.value = "Camera permission is required to scan Insight Mesh QR codes."
+    }
 }
 
 @HiltViewModel
@@ -209,6 +213,13 @@ class MeshConversationViewModel @Inject constructor(
     fun send(body: String) {
         viewModelScope.launch {
             repository.sendMessage(conversationId, body)
+        }
+    }
+
+    fun setVisible(visible: Boolean) {
+        repository.setConversationVisible(conversationId, visible)
+        if (visible) {
+            viewModelScope.launch { repository.markConversationRead(conversationId) }
         }
     }
 

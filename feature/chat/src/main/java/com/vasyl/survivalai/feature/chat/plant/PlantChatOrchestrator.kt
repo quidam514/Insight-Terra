@@ -69,16 +69,7 @@ class PlantChatOrchestrator @Inject constructor(
         } else {
             null
         }
-        val autoDetectedRecognition = if (!promptOrAttachmentCueRequested && installedBundle != null) {
-            recognizeLikelyPlantOrNull(
-                imageAttachment = imageAttachment,
-                installedBundle = installedBundle,
-            )
-        } else {
-            null
-        }
-        val triggerRequested = promptOrAttachmentCueRequested || autoDetectedRecognition != null
-        if (!triggerRequested) {
+        if (!promptOrAttachmentCueRequested) {
             return if (priorMemoryBlock.isNotBlank()) {
                 PlantToolPreparation.MemoryOnly(priorMemoryBlock)
             } else {
@@ -136,7 +127,7 @@ class PlantChatOrchestrator @Inject constructor(
             subject = imageAttachment.name.substringBeforeLast('.').replace('_', ' ').ifBlank { imageAttachment.name },
             imagePath = imageAttachment.localPath,
         )
-        val recognition = autoDetectedRecognition ?: runCatching {
+        val recognition = runCatching {
             plantRecognitionService.identify(
                 imagePath = imageAttachment.localPath,
                 installedBundle = readyBundle,
@@ -172,22 +163,6 @@ class PlantChatOrchestrator @Inject constructor(
             cardData = cardData,
             memoryBlock = buildPlantMemoryBlock(combinedCards),
         )
-    }
-
-    private suspend fun recognizeLikelyPlantOrNull(
-        imageAttachment: LocalImageAttachment,
-        installedBundle: com.vasyl.survivalai.core.common.model.PlantInstalledAssetBundle,
-    ): com.vasyl.survivalai.core.common.model.PlantRecognitionResult? {
-        val recognition = runCatching {
-            plantRecognitionService.identify(
-                imagePath = imageAttachment.localPath,
-                installedBundle = installedBundle,
-            )
-        }.getOrNull() ?: return null
-        return recognition.takeIf {
-            it.confidenceBand != PlantConfidenceBand.Low ||
-                it.topCandidate.confidence >= ATTACHMENT_AUTO_ROUTE_MIN_CONFIDENCE
-        }
     }
 
     fun isPlantRelatedPrompt(prompt: String): Boolean = isPlantRelatedPromptText(prompt)
@@ -322,7 +297,6 @@ class PlantChatOrchestrator @Inject constructor(
 
 private const val UNKNOWN_CONFIDENCE_THRESHOLD = 0.25f
 private const val MAX_MEMORY_CARDS = 5
-private const val ATTACHMENT_AUTO_ROUTE_MIN_CONFIDENCE = 0.45f
 private const val MAX_ALTERNATIVE_CANDIDATES = 3
 private const val MAX_OBJECT_TRAITS = 4
 

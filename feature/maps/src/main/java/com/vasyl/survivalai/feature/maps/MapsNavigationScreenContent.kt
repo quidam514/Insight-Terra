@@ -209,6 +209,7 @@ internal fun MapsNavigationScreenContent(
             telemetry = uiState.telemetry,
             savedLocations = uiState.savedLocations,
             backtrackTrail = uiState.backtrackTrail,
+            meshOverlay = uiState.meshOverlay,
             activeMapPack = uiState.activePack,
             supportingOverlayPacks = uiState.supportingOverlayPacks,
             activeNavigationTarget = uiState.activeNavigationPlace,

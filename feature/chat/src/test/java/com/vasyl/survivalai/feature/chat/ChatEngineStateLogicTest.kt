@@ -9,7 +9,7 @@ class ChatEngineStateLogicTest {
     @Test
     fun `no active agent maps to no-model state`() {
         assertEquals(
-            ChatEngineState.NoModel,
+            ChatEngineState.MissingModel,
             resolveChatEngineState(
                 hasActiveAgent = false,
                 isChecking = false,
@@ -21,7 +21,7 @@ class ChatEngineStateLogicTest {
     @Test
     fun `checking active agent maps to loading state`() {
         assertEquals(
-            ChatEngineState.Loading,
+            ChatEngineState.Checking,
             resolveChatEngineState(
                 hasActiveAgent = true,
                 isChecking = true,
@@ -48,13 +48,43 @@ class ChatEngineStateLogicTest {
     @Test
     fun `failed preflight maps to error state`() {
         assertEquals(
-            ChatEngineState.Error,
+            ChatEngineState.Failed,
             resolveChatEngineState(
                 hasActiveAgent = true,
                 isChecking = false,
                 report = ModelPreflightReport(
                     status = ModelPreflightStatus.ModelInvalid,
                     summary = "Configured model file is not a valid GGUF.",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `missing model preflight maps to missing model state`() {
+        assertEquals(
+            ChatEngineState.MissingModel,
+            resolveChatEngineState(
+                hasActiveAgent = true,
+                isChecking = false,
+                report = ModelPreflightReport(
+                    status = ModelPreflightStatus.ModelMissing,
+                    summary = "Active GGUF is missing from local storage.",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `unsupported runtime maps to incompatible state`() {
+        assertEquals(
+            ChatEngineState.Incompatible,
+            resolveChatEngineState(
+                hasActiveAgent = true,
+                isChecking = false,
+                report = ModelPreflightReport(
+                    status = ModelPreflightStatus.UnsupportedAbi,
+                    summary = "Unsupported ABI.",
                 ),
             ),
         )

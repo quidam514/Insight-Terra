@@ -50,6 +50,7 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                 onboardingComplete = prefs[OnboardingCompleteKey] ?: false,
                 lastChatMode = prefs[LastChatModeKey] ?: "Auto",
                 locationContextEnabled = prefs[LocationContextEnabledKey] ?: true,
+                retrievalContextEnabled = prefs[RetrievalContextEnabledKey] ?: true,
                 agentName = prefs[AgentNameKey] ?: "INSIGHT TERRA",
                 agentPersona = prefs[AgentPersonaKey]
                     ?: "Field-ready offline survival intelligence agent focused on grounded, practical guidance.",
@@ -103,6 +104,12 @@ class DataStoreAppPreferencesRepository @Inject constructor(
     override suspend fun setLocationContextEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[LocationContextEnabledKey] = enabled
+        }
+    }
+
+    override suspend fun setRetrievalContextEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[RetrievalContextEnabledKey] = enabled
         }
     }
 
@@ -388,6 +395,7 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val OnboardingCompleteKey = booleanPreferencesKey("onboarding_complete")
         val LastChatModeKey = stringPreferencesKey("last_chat_mode")
         val LocationContextEnabledKey = booleanPreferencesKey("location_context_enabled")
+        val RetrievalContextEnabledKey = booleanPreferencesKey("retrieval_context_enabled")
         val AgentNameKey = stringPreferencesKey("agent_name")
         val AgentPersonaKey = stringPreferencesKey("agent_persona")
         val AgentCustomInstructionsKey = stringPreferencesKey("agent_custom_instructions")
