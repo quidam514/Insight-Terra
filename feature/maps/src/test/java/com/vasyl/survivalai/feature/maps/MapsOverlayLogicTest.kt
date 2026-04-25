@@ -307,6 +307,18 @@ class MapsOverlayLogicTest {
     }
 
     @Test
+    fun `active map reload key changes when overlay geometry changes with same feature count`() {
+        val first = testOntarioPack().copy(
+            overlayFeatures = featureCollectionWithPoint(-79.0, 43.0),
+        )
+        val second = first.copy(
+            overlayFeatures = featureCollectionWithPoint(-80.0, 44.0),
+        )
+
+        assertNotEquals(first.mapPackReloadKey(), second.mapPackReloadKey())
+    }
+
+    @Test
     fun `follow mode recenters only after meaningful movement or elapsed time`() {
         val previous = LocationSnapshot(
             latitude = 49.2827,

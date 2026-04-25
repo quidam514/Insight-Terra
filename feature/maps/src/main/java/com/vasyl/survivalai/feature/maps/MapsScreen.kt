@@ -3527,6 +3527,9 @@ internal fun OfflineMapPanel(
     val supportingOverlayKey = remember(supportingOverlayPacks) {
         supportingOverlayPacks.supportingOverlayReloadKey()
     }
+    val activeMapPackReloadKey = remember(activeMapPack) {
+        activeMapPack?.mapPackReloadKey().orEmpty()
+    }
     var manualMapCenter by remember { mutableStateOf<LatLng?>(null) }
     var lastFollowSnapshot by remember { mutableStateOf<LocationSnapshot?>(null) }
     var lastFollowBearing by remember { mutableStateOf<Double?>(null) }
@@ -3604,9 +3607,7 @@ internal fun OfflineMapPanel(
     }
 
     LaunchedEffect(
-        activeMapPack?.packId,
-        activeMapPack?.resolvedStyleJson,
-        activeMapPack?.stylePath,
+        activeMapPackReloadKey,
         supportingOverlayKey,
     ) {
         coordinator.loadPack(
@@ -5427,13 +5428,18 @@ internal fun List<MapSourceOptionSummary>.firstOptionIdForGroup(groupLabel: Stri
 }?.id
 
 internal fun List<MapPackRuntime>.supportingOverlayReloadKey(): String = joinToString(separator = "|") { overlayPack ->
-    listOf(
-        overlayPack.packId,
-        overlayPack.storagePath,
-        overlayPack.overlayPath.orEmpty(),
-        overlayPack.overlayFeatures?.toJson().orEmpty().hashCode().toString(),
-    ).joinToString(":")
+    overlayPack.mapPackReloadKey()
 }
+
+internal fun MapPackRuntime.mapPackReloadKey(): String = listOf(
+    packId,
+    storagePath,
+    stylePath.orEmpty(),
+    resolvedStyleJson.orEmpty().hashCode().toString(),
+    overlayPath.orEmpty(),
+    overlayGeoJson.orEmpty().hashCode().toString(),
+    overlayFeatures?.toJson().orEmpty().hashCode().toString(),
+).joinToString(":")
 
 internal fun formatCoordinates(telemetry: GpsTelemetry): String {
     val latitude = telemetry.latitude
