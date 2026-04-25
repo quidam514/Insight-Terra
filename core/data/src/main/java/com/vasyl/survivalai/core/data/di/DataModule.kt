@@ -46,6 +46,9 @@ object DatabaseModule {
     fun provideMeshMessageDao(database: SurvivalDatabase) = database.meshMessageDao()
 
     @Provides
+    fun provideMeshPathPointDao(database: SurvivalDatabase) = database.meshPathPointDao()
+
+    @Provides
     fun provideVaultDao(database: SurvivalDatabase) = database.vaultDao()
 
     @Provides

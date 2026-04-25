@@ -37,6 +37,8 @@ data class AppPreferences(
     val meshDisplayName: String = "",
     val meshScanningEnabled: Boolean = true,
     val meshDiscoverableEnabled: Boolean = true,
+    val meshLocationSharingEnabled: Boolean = false,
+    val meshPathTrackingEnabled: Boolean = false,
     val meshRetentionDays: Int = 30,
     val llmRuntime: LlmRuntimeSettings = LlmRuntimeSettings(),
 )
@@ -78,6 +80,8 @@ interface AppPreferencesRepository {
         displayName: String? = null,
         scanningEnabled: Boolean? = null,
         discoverableEnabled: Boolean? = null,
+        locationSharingEnabled: Boolean? = null,
+        pathTrackingEnabled: Boolean? = null,
         retentionDays: Int? = null,
     ) = Unit
     suspend fun setLlmRuntimeSettings(settings: LlmRuntimeSettings)

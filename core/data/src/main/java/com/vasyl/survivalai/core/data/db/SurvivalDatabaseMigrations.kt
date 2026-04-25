@@ -149,5 +149,38 @@ internal object SurvivalDatabaseMigrations {
                 db.execSQL("ALTER TABLE `mesh_conversations_new` RENAME TO `mesh_conversations`")
             }
         },
+        object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `contactState` TEXT NOT NULL DEFAULT 'DISCOVERED'")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `contactColor` TEXT")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `addedVia` TEXT")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `signalRssi` INTEGER")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `signalQuality` TEXT NOT NULL DEFAULT 'Unknown'")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `locationSharingEnabled` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `pathTrackingEnabled` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `lastLatitude` REAL")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `lastLongitude` REAL")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `lastLocationAccuracyMeters` REAL")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `lastLocationAltitudeMeters` REAL")
+                db.execSQL("ALTER TABLE `mesh_peers` ADD COLUMN `lastLocationAtMs` INTEGER")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `mesh_path_points` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `peerId` TEXT NOT NULL,
+                        `latitude` REAL NOT NULL,
+                        `longitude` REAL NOT NULL,
+                        `accuracyMeters` REAL,
+                        `altitudeMeters` REAL,
+                        `capturedAtMs` INTEGER NOT NULL,
+                        `receivedAtMs` INTEGER NOT NULL,
+                        `isLocalUser` INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_mesh_path_points_peerId` ON `mesh_path_points` (`peerId`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_mesh_path_points_peerId_capturedAtMs` ON `mesh_path_points` (`peerId`, `capturedAtMs`)")
+            }
+        },
     )
 }

@@ -23,6 +23,8 @@ enum class MeshMessageType(val code: Byte) {
     ChannelText(0x02),
     LocationText(0x03),
     Announcement(0x04),
+    Profile(0x05),
+    LocationShare(0x06),
     Handshake(0x10),
     Ack(0x20),
     Relay(0x30),

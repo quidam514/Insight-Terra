@@ -2,6 +2,7 @@
 .idea/
 .tools/
 .venv/
+.worktrees/
 build/
 captures/
 local.properties

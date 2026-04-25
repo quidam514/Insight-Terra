@@ -30,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,6 +37,14 @@ import androidx.compose.ui.unit.sp
 import com.vasyl.survivalai.core.common.model.NavigationVector
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackStatus
+import com.vasyl.survivalai.core.ui.theme.TerraAccent
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
+import com.vasyl.survivalai.core.ui.theme.TerraDanger
+import com.vasyl.survivalai.core.ui.theme.TerraSurface
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
+import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
 import kotlin.math.abs
 
 internal data class MapsBottomSheetUi(
@@ -309,7 +316,7 @@ internal fun MapsBottomSheet(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0x52FFFFFF))
+                        .background(SheetHandleColor)
                         .padding(horizontal = 22.dp, vertical = 3.dp),
                 )
                 Text(
@@ -445,12 +452,12 @@ private fun BottomSheetIconAction(
                         .padding(top = 2.dp, end = 2.dp)
                         .clip(CircleShape)
                         .background(BadgeColor)
-                        .border(width = 1.dp, color = Color(0xFF161C25), shape = CircleShape)
+                        .border(width = 1.dp, color = ActionBorder, shape = CircleShape)
                         .padding(horizontal = 5.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = badgeCount.toString(),
-                        color = Color.White,
+                        color = SheetTextPrimary,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -725,15 +732,16 @@ private fun SheetSecondaryButton(
     }
 }
 
-private val SheetSurface = Color(0xEA0C1018)
-private val ActionSurface = Color(0xE60C1018)
-private val ActionBorder = Color(0x21FFFFFF)
-private val SheetTextPrimary = Color(0xDFF4FBFF)
-private val SheetTextSecondary = Color(0xBFF4FBFF)
-private val SheetTextDisabled = Color(0x6FF4FBFF)
-private val AccentColor = Color(0xFF63D2A3)
-private val BadgeColor = Color(0xFFD84B4B)
-private val ErrorColor = Color(0xFFFF9080)
+private val SheetSurface = TerraSurface
+private val ActionSurface = TerraSurface2
+private val ActionBorder = TerraBorder
+private val SheetHandleColor = TerraTextPrimary.copy(alpha = 0.32f)
+private val SheetTextPrimary = TerraTextPrimary
+private val SheetTextSecondary = TerraTextSecondary
+private val SheetTextDisabled = TerraTextMuted
+private val AccentColor = TerraAccent
+private val BadgeColor = TerraDanger
+private val ErrorColor = TerraDanger
 
 private fun resolvePlaceSourceLabel(place: MapPlaceSelection): String = when (place.source) {
     MapPlaceSource.CurrentFix -> "Current fix"

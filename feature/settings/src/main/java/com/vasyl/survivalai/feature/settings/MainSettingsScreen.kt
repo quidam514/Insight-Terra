@@ -38,6 +38,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
+import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
 import com.vasyl.survivalai.core.common.model.ChatMode
 import com.vasyl.survivalai.core.common.model.PlantAssetInstallState
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
@@ -156,7 +159,7 @@ fun MainSettingsScreen(
                 ConfigureCard(
                     icon = Icons.Outlined.SmartToy,
                     accent = SettingsAccentBlue,
-                    iconBg = Color(0xFF1A2340),
+                    iconBg = TerraInfoDim,
                     title = "My Agent",
                     subtitle = "${summary.activeModelName} | ${summary.activeVisionModel ?: "no vision"}",
                     onClick = onOpenAgent,
@@ -166,7 +169,7 @@ fun MainSettingsScreen(
                 ConfigureCard(
                     icon = Icons.Outlined.Map,
                     accent = SettingsAccentEmerald,
-                    iconBg = Color(0xFF0D2318),
+                    iconBg = TerraAccentDim,
                     title = "Maps",
                     subtitle = summary.activeMapName,
                     onClick = onOpenMaps,
@@ -176,7 +179,7 @@ fun MainSettingsScreen(
                 ConfigureCard(
                     icon = Icons.Outlined.Inventory2,
                     accent = SettingsAccentViolet,
-                    iconBg = Color(0xFF1E1A40),
+                    iconBg = TerraSurface2,
                     title = "Packages",
                     subtitle = "M ${summary.packageCounts.models} | Map ${summary.packageCounts.maps} | K ${summary.packageCounts.knowledgePacks}",
                     onClick = onOpenPackageStore,

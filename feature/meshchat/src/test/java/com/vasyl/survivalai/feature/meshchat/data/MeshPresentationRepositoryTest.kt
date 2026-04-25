@@ -125,6 +125,8 @@ class MeshPresentationRepositoryTest {
                     displayName: String?,
                     scanningEnabled: Boolean?,
                     discoverableEnabled: Boolean?,
+                    locationSharingEnabled: Boolean?,
+                    pathTrackingEnabled: Boolean?,
                     retentionDays: Int?,
                 ) = Unit
                 override suspend fun setLlmRuntimeSettings(settings: com.vasyl.survivalai.core.common.model.LlmRuntimeSettings) = Unit

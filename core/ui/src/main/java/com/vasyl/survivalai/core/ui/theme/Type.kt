@@ -23,6 +23,13 @@ private val InterFamily = FontFamily(
     Font(R.font.inter_variable, FontWeight.Bold),
 )
 
+val OutfitFamily = InterFamily
+
+val DmMonoFamily = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Medium),
+)
+
 val AppTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = SpaceGroteskFamily,

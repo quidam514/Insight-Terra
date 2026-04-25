@@ -7,7 +7,11 @@ import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
 interface MeshPeerStore {
     suspend fun get(peerId: String): MeshPeerEntity?
     suspend fun getNearbyPeers(): List<MeshPeerEntity>
+    suspend fun getContacts(): List<MeshPeerEntity>
+    suspend fun getPeersByDisplayName(displayName: String): List<MeshPeerEntity>
+    suspend fun getPendingByDisplayName(displayName: String): MeshPeerEntity?
     suspend fun upsert(peer: MeshPeerEntity)
+    suspend fun delete(peerId: String)
 }
 
 interface MeshConversationStore {
@@ -40,8 +44,21 @@ class InMemoryMeshPeerStore(
     override suspend fun getNearbyPeers(): List<MeshPeerEntity> =
         peers.values.filter(MeshPeerEntity::isNearby)
 
+    override suspend fun getContacts(): List<MeshPeerEntity> =
+        peers.values.filter { it.contactState == "CONTACT" }
+
+    override suspend fun getPeersByDisplayName(displayName: String): List<MeshPeerEntity> =
+        peers.values.filter { it.displayName.equals(displayName, ignoreCase = true) }
+
+    override suspend fun getPendingByDisplayName(displayName: String): MeshPeerEntity? =
+        peers.values.firstOrNull { it.contactState == "PENDING" && it.displayName.equals(displayName, ignoreCase = true) }
+
     override suspend fun upsert(peer: MeshPeerEntity) {
         peers[peer.peerId] = peer
+    }
+
+    override suspend fun delete(peerId: String) {
+        peers.remove(peerId)
     }
 }
 

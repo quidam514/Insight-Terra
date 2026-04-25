@@ -62,6 +62,10 @@ import com.vasyl.survivalai.core.common.model.AgentPersonaPreset
 import com.vasyl.survivalai.core.common.model.LlmRuntimeSettings
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.toReadableSize
+import com.vasyl.survivalai.core.ui.theme.TerraAccent
+import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
+import com.vasyl.survivalai.core.ui.theme.TerraOnAccent
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
 
 private data class RolePresetOption(
     val label: String,
@@ -203,7 +207,7 @@ fun AgentSettingsScreen(
                         if (state.selectedPackFileName.isNotBlank()) {
                             Row(
                                 modifier = Modifier
-                                    .background(Color(0xFF1D9E75).copy(alpha = 0.22f), RoundedCornerShape(999.dp))
+                                    .background(TerraAccentDim, RoundedCornerShape(999.dp))
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -211,13 +215,13 @@ fun AgentSettingsScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.CheckCircle,
                                     contentDescription = null,
-                                    tint = Color(0xFF1D9E75),
+                                    tint = TerraAccent,
                                     modifier = Modifier.size(12.dp),
                                 )
                                 Text(
                                     "Active",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF1D9E75),
+                                    color = TerraAccent,
                                 )
                             }
                         }
@@ -228,7 +232,7 @@ fun AgentSettingsScreen(
                             ?: "Choose a local GGUF model",
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 10.sp,
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = SettingsTextSecondary,
                     )
                 }
                 IconButton(onClick = { showModels = true }) {
@@ -438,7 +442,7 @@ fun AgentSettingsScreen(
                 )
                 Button(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D3748)),
+                    colors = ButtonDefaults.buttonColors(containerColor = TerraSurface2),
                     onClick = {
                         val defaults = LlmRuntimeSettings()
                         temperatureValue = defaults.temperature
@@ -478,7 +482,7 @@ fun AgentSettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1D9E75)),
+            colors = ButtonDefaults.buttonColors(containerColor = TerraAccent, contentColor = TerraOnAccent),
             onClick = {
                 val currentAgentId = state.selectedAgentId
                 if (currentAgentId != null) {
@@ -552,7 +556,7 @@ private fun KnowledgeRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.75f))
+            Icon(icon, contentDescription = null, tint = SettingsTextSecondary)
             Column {
                 Text(name, style = MaterialTheme.typography.bodyMedium, color = SettingsTextPrimary)
                 Text(sizeLabel, style = MaterialTheme.typography.labelSmall, color = SettingsTextSecondary)

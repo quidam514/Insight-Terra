@@ -23,6 +23,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
+import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
+import com.vasyl.survivalai.core.ui.theme.OutfitFamily
+import com.vasyl.survivalai.core.ui.theme.TerraAccent
+import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
+import com.vasyl.survivalai.core.ui.theme.TerraAccentRing
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
+import com.vasyl.survivalai.core.ui.theme.TerraWarn
+import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
+import com.vasyl.survivalai.core.ui.theme.TerraWarnRing
 
 @Composable
 internal fun StatusPillRow(
@@ -30,13 +42,13 @@ internal fun StatusPillRow(
     modifier: Modifier = Modifier,
 ) {
     val hasFix = telemetry.latitude != null && telemetry.longitude != null
-    val fixColor = if (hasFix) Color(0xFF57D39B) else Color(0xFFF2C15C)
+    val fixColor = if (hasFix) TerraAccent else TerraWarn
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusPill {
+        StatusPill(hasFix = hasFix) {
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
@@ -47,19 +59,19 @@ internal fun StatusPillRow(
             Text(
                 text = telemetry.coordinateLabel(),
                 style = PillPrimaryText,
-                color = OverlayTextPrimary,
+                color = TerraTextPrimary,
                 maxLines = 1,
             )
         }
-        StatusPill {
+        StatusPill(hasFix = hasFix) {
             GpsSignalBars(
                 filledBars = telemetry.signalBars(),
-                activeColor = if (hasFix) Color(0xFF9CE5C4) else Color(0xFFF2C15C),
+                activeColor = if (hasFix) TerraAccent else TerraWarn,
             )
             Text(
                 text = telemetry.accuracyLabel(),
                 style = PillSecondaryText,
-                color = OverlayTextSecondary,
+                color = TerraTextSecondary,
                 maxLines = 1,
             )
         }
@@ -68,14 +80,17 @@ internal fun StatusPillRow(
 
 @Composable
 private fun StatusPill(
+    hasFix: Boolean,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val background = if (hasFix) TerraAccentDim else TerraWarnDim
+    val border = if (hasFix) TerraAccentRing else TerraWarnRing
     Row(
         modifier = Modifier
             .height(32.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(OverlaySurface)
-            .border(width = 1.dp, color = OverlayBorder, shape = RoundedCornerShape(20.dp))
+            .background(background)
+            .border(width = 1.dp, color = border, shape = RoundedCornerShape(20.dp))
             .padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -99,7 +114,7 @@ private fun GpsSignalBars(
             val left = index * (barWidth + barWidth / 2f)
             val top = size.height * (1f - heightFactor)
             drawRoundRect(
-                color = if (index < filledBars) activeColor else Color(0x40FFFFFF),
+                color = if (index < filledBars) activeColor else TerraSurface2,
                 topLeft = androidx.compose.ui.geometry.Offset(left, top),
                 size = androidx.compose.ui.geometry.Size(barWidth, size.height - top),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f),
@@ -140,9 +155,5 @@ private fun GpsTelemetry.signalBars(): Int {
 }
 }
 
-private val OverlaySurface = Color(0xE60C1018)
-private val OverlayBorder = Color(0x1FFFFFFF)
-private val OverlayTextPrimary = Color(0xDFF4FBFF)
-private val OverlayTextSecondary = Color(0xBFF4FBFF)
-private val PillPrimaryText = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium)
-private val PillSecondaryText = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Normal)
+private val PillPrimaryText = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, fontFamily = DmMonoFamily)
+private val PillSecondaryText = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Normal, fontFamily = OutfitFamily)

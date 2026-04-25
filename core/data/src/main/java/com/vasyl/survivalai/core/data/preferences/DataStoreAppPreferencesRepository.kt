@@ -45,6 +45,7 @@ class DataStoreAppPreferencesRepository @Inject constructor(
             }
         }
         .map { prefs ->
+            val localPeerId = prefs[MeshLocalPeerIdKey].orEmpty()
             AppPreferences(
                 onboardingComplete = prefs[OnboardingCompleteKey] ?: false,
                 lastChatMode = prefs[LastChatModeKey] ?: "Auto",
@@ -75,10 +76,13 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                 activeChatSessionId = prefs[ActiveChatSessionIdKey],
                 chatDraftInput = prefs[ChatDraftInputKey] ?: "",
                 chatDraftAttachments = (prefs[ChatDraftAttachmentsKey] ?: "").toDraftChatAttachments(),
-                meshLocalPeerId = prefs[MeshLocalPeerIdKey] ?: "",
-                meshDisplayName = prefs[MeshDisplayNameKey] ?: "",
+                meshLocalPeerId = localPeerId,
+                meshDisplayName = prefs[MeshDisplayNameKey]?.takeIf(String::isNotBlank)
+                    ?: defaultMeshUsername(localPeerId),
                 meshScanningEnabled = prefs[MeshScanningEnabledKey] ?: true,
                 meshDiscoverableEnabled = prefs[MeshDiscoverableEnabledKey] ?: true,
+                meshLocationSharingEnabled = prefs[MeshLocationSharingEnabledKey] ?: false,
+                meshPathTrackingEnabled = prefs[MeshPathTrackingEnabledKey] ?: false,
                 meshRetentionDays = prefs[MeshRetentionDaysKey] ?: 30,
                 llmRuntime = buildLlmRuntimeSettings(prefs),
             )
@@ -255,23 +259,38 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         displayName: String?,
         scanningEnabled: Boolean?,
         discoverableEnabled: Boolean?,
+        locationSharingEnabled: Boolean?,
+        pathTrackingEnabled: Boolean?,
         retentionDays: Int?,
     ) {
         dataStore.edit { prefs ->
+            var resolvedPeerId = prefs[MeshLocalPeerIdKey]
             when {
                 localPeerId == null && !prefs.contains(MeshLocalPeerIdKey) -> {
-                    prefs[MeshLocalPeerIdKey] = UUID.randomUUID().toString()
+                    resolvedPeerId = UUID.randomUUID().toString()
+                    prefs[MeshLocalPeerIdKey] = resolvedPeerId
                 }
-                localPeerId != null -> prefs[MeshLocalPeerIdKey] = localPeerId
+                localPeerId != null -> {
+                    resolvedPeerId = localPeerId
+                    prefs[MeshLocalPeerIdKey] = localPeerId
+                }
             }
             if (displayName != null) {
-                prefs[MeshDisplayNameKey] = displayName
+                prefs[MeshDisplayNameKey] = normalizeMeshUsername(displayName).getOrThrow()
+            } else if ((prefs[MeshDisplayNameKey] ?: "").isBlank()) {
+                prefs[MeshDisplayNameKey] = defaultMeshUsername(resolvedPeerId.orEmpty())
             }
             if (scanningEnabled != null) {
                 prefs[MeshScanningEnabledKey] = scanningEnabled
             }
             if (discoverableEnabled != null) {
                 prefs[MeshDiscoverableEnabledKey] = discoverableEnabled
+            }
+            if (locationSharingEnabled != null) {
+                prefs[MeshLocationSharingEnabledKey] = locationSharingEnabled
+            }
+            if (pathTrackingEnabled != null) {
+                prefs[MeshPathTrackingEnabledKey] = pathTrackingEnabled
             }
             if (retentionDays != null) {
                 prefs[MeshRetentionDaysKey] = retentionDays
@@ -400,6 +419,8 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val MeshDisplayNameKey = stringPreferencesKey("mesh_display_name")
         val MeshScanningEnabledKey = booleanPreferencesKey("mesh_scanning_enabled")
         val MeshDiscoverableEnabledKey = booleanPreferencesKey("mesh_discoverable_enabled")
+        val MeshLocationSharingEnabledKey = booleanPreferencesKey("mesh_location_sharing_enabled")
+        val MeshPathTrackingEnabledKey = booleanPreferencesKey("mesh_path_tracking_enabled")
         val MeshRetentionDaysKey = intPreferencesKey("mesh_retention_days")
         val ChatDraftAttachmentsKey = stringPreferencesKey("chat_draft_attachments")
         val LlmTemperatureKey = stringPreferencesKey("llm_temperature")

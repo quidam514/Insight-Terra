@@ -2,7 +2,7 @@
     <string name="app_name">INSIGHT TERRA</string>
     <string name="destination_home">Home</string>
     <string name="destination_agent">Agent</string>
-    <string name="destination_mesh">IM</string>
+    <string name="destination_mesh">Chat</string>
     <string name="destination_maps">Maps</string>
     <string name="destination_settings">Settings</string>
 </resources>

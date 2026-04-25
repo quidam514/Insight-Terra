@@ -7,6 +7,14 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -24,6 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -57,10 +66,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -103,7 +117,21 @@ import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
 import com.vasyl.survivalai.core.storage.StorageManager
 import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
 import com.vasyl.survivalai.core.ui.components.cards.FeatureCard
+import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
+import com.vasyl.survivalai.core.ui.theme.OutfitFamily
+import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
+import com.vasyl.survivalai.core.ui.theme.TerraAccentRing
+import com.vasyl.survivalai.core.ui.theme.TerraBase
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
+import com.vasyl.survivalai.core.ui.theme.TerraDangerDim
+import com.vasyl.survivalai.core.ui.theme.TerraDangerRing
+import com.vasyl.survivalai.core.ui.theme.TerraOnAccent
+import com.vasyl.survivalai.core.ui.theme.TerraSurface
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
+import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
 import com.vasyl.survivalai.core.vision.VisionAnalyzer
 import com.vasyl.survivalai.feature.chat.plant.PlantChatOrchestrator
 import com.vasyl.survivalai.feature.chat.plant.PlantToolPreparation
@@ -1869,15 +1897,7 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.background,
-                            Color(0xFF0F1B27),
-                            MaterialTheme.colorScheme.surface,
-                        ),
-                    ),
-                )
+                .background(TerraBase)
                 .padding(innerPadding)
                 .padding(horizontal = spacing.md, vertical = spacing.sm),
         ) {
@@ -1969,10 +1989,11 @@ fun ChatScreen(
                 }
                 if (uiState.isGenerating || uiState.streamingResponse.isNotBlank()) {
                     item {
-                        FeatureCard(
-                            title = "Generating",
-                            summary = uiState.streamingResponse.ifBlank { "Preparing local response..." },
-                        )
+                        if (uiState.streamingResponse.isBlank()) {
+                            ArcSpinnerBubble()
+                        } else {
+                            StreamingAssistantBubble(content = uiState.streamingResponse)
+                        }
                     }
                 }
             }
@@ -2041,6 +2062,100 @@ fun ChatScreen(
 }
 
 @Composable
+private fun ArcSpinnerBubble() {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        Surface(
+            modifier = Modifier.size(width = 64.dp, height = 40.dp),
+            color = TerraSurface,
+            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp),
+            border = BorderStroke(1.dp, TerraBorder),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                val transition = rememberInfiniteTransition(label = "arc_spinner")
+                val rotation by transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 800, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+                    label = "arc_spinner_rotation",
+                )
+                val accentColor = MaterialTheme.colorScheme.primary
+                Canvas(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .graphicsLayer { rotationZ = rotation },
+                ) {
+                    drawCircle(
+                        color = TerraBorder,
+                        radius = 9.dp.toPx(),
+                        style = Stroke(width = 2.dp.toPx()),
+                    )
+                    drawArc(
+                        color = accentColor,
+                        startAngle = -90f,
+                        sweepAngle = 205f,
+                        useCenter = false,
+                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+                    )
+                    drawCircle(
+                        color = accentColor.copy(alpha = 0.6f),
+                        radius = 1.8.dp.toPx(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreamingAssistantBubble(content: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        Surface(
+            color = TerraSurface,
+            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp),
+            border = BorderStroke(1.dp, TerraBorder),
+            modifier = Modifier.widthIn(max = 560.dp),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "Assistant",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = OutfitFamily,
+                )
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = content,
+                        color = TerraTextPrimary,
+                        fontSize = 12.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontFamily = OutfitFamily,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 3.dp, bottom = 2.dp)
+                            .size(width = 2.dp, height = 14.dp)
+                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(1.dp)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ChatTextMessageCard(
     message: ChatMessageUi,
     onOpenActions: () -> Unit,
@@ -2059,15 +2174,22 @@ private fun ChatTextMessageCard(
     ) {
         Surface(
             color = if (isUser) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                TerraAccentDim
             } else {
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                TerraSurface
             },
-            shape = RoundedCornerShape(24.dp),
+            shape = if (isUser) {
+                RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomEnd = 4.dp, bottomStart = 14.dp)
+            } else {
+                RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp)
+            },
+            border = BorderStroke(1.dp, if (isUser) TerraAccentRing else TerraBorder),
             modifier = Modifier.widthIn(max = 560.dp),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md),
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
                 Row(
@@ -2086,15 +2208,22 @@ private fun ChatTextMessageCard(
                         Text(
                             text = roleLabel,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = OutfitFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 9.sp,
+                            ),
                             color = if (isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                         Text(
                             text = formatChatHistoryTimestamp(message.timestamp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = DmMonoFamily,
+                                fontSize = 7.sp,
+                            ),
+                            color = TerraTextMuted,
                         )
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f),
@@ -2112,7 +2241,7 @@ private fun ChatTextMessageCard(
                 }
                 ChatMarkdownText(
                     markdown = message.content,
-                    textColor = MaterialTheme.colorScheme.onSurface,
+                    textColor = TerraTextPrimary,
                 )
             }
         }
@@ -2150,8 +2279,10 @@ internal fun CompactChatComposer(
     var attachmentMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shadowElevation = 12.dp,
+        color = TerraSurface,
+        border = BorderStroke(1.dp, TerraBorder),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
@@ -2171,8 +2302,9 @@ internal fun CompactChatComposer(
                 ) {
                     attachments.forEach { attachment ->
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                            shape = RoundedCornerShape(18.dp),
+                            color = TerraSurface2,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, TerraBorder),
                         ) {
                             Column(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -2180,7 +2312,7 @@ internal fun CompactChatComposer(
                             ) {
                                 Text(
                                     text = attachment.typeLabel.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = OutfitFamily, fontSize = 10.sp),
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                                 Row(
@@ -2189,8 +2321,8 @@ internal fun CompactChatComposer(
                                 ) {
                                     Text(
                                         text = attachment.name,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = OutfitFamily, fontSize = 10.sp),
+                                        color = TerraTextSecondary,
                                     )
                                     Text(
                                         text = "Remove",
@@ -2256,22 +2388,23 @@ internal fun CompactChatComposer(
             ) {
                 Box(modifier = Modifier.wrapContentWidth()) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        color = TerraSurface2,
                         shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, TerraBorder),
                         modifier = Modifier
                             .testTag(chatComposerAttachButtonTag)
                             .clickable { attachmentMenuExpanded = true },
                     ) {
                         Box(
                             modifier = Modifier
-                                .width(54.dp)
-                                .padding(vertical = 18.dp),
+                                .width(42.dp)
+                                .padding(vertical = 11.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = "+",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = TerraTextSecondary,
                             )
                         }
                     }
@@ -2325,8 +2458,13 @@ internal fun CompactChatComposer(
                     shape = RoundedCornerShape(22.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f),
+                        unfocusedContainerColor = TerraSurface2,
+                        disabledContainerColor = TerraSurface2.copy(alpha = 0.5f),
+                        focusedTextColor = TerraTextPrimary,
+                        unfocusedTextColor = TerraTextPrimary,
+                        focusedPlaceholderColor = TerraTextMuted,
+                        unfocusedPlaceholderColor = TerraTextMuted,
+                        cursorColor = MaterialTheme.colorScheme.primary,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent,
@@ -2335,11 +2473,12 @@ internal fun CompactChatComposer(
 
                 Surface(
                     color = if (isGenerating || sendEnabled) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                        if (isGenerating) TerraDangerDim else MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
+                        Color.Transparent
                     },
                     shape = RoundedCornerShape(20.dp),
+                    border = if (isGenerating) BorderStroke(1.dp, TerraDangerRing) else null,
                     modifier = Modifier
                         .testTag(chatComposerSendButtonTag)
                         .clickable(enabled = isGenerating || sendEnabled) {
@@ -2349,16 +2488,16 @@ internal fun CompactChatComposer(
                     Box(
                         modifier = Modifier
                             .width(68.dp)
-                            .padding(vertical = 16.dp),
+                            .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = if (isGenerating) "Stop" else "Send",
                             style = MaterialTheme.typography.labelLarge,
                             color = if (isGenerating || sendEnabled) {
-                                MaterialTheme.colorScheme.primary
+                                if (isGenerating) MaterialTheme.colorScheme.error else TerraOnAccent
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                TerraTextMuted
                             },
                         )
                     }

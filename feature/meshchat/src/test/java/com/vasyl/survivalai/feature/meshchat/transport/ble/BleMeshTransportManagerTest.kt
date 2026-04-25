@@ -88,6 +88,8 @@ private object FakePreferencesRepository : AppPreferencesRepository {
         displayName: String?,
         scanningEnabled: Boolean?,
         discoverableEnabled: Boolean?,
+        locationSharingEnabled: Boolean?,
+        pathTrackingEnabled: Boolean?,
         retentionDays: Int?,
     ) = Unit
     override suspend fun setLlmRuntimeSettings(settings: LlmRuntimeSettings) = Unit

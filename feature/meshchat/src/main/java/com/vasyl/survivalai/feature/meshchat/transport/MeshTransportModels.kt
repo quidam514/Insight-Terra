@@ -18,6 +18,7 @@ sealed interface MeshTransportEvent {
         val transportType: String,
         val displayName: String? = null,
         val isNearby: Boolean = true,
+        val rssi: Int? = null,
     ) : MeshTransportEvent
 
     data class PeerLost(

@@ -25,6 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vasyl.survivalai.core.data.repository.ChatSessionHistoryItem
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
+import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
+import com.vasyl.survivalai.core.ui.theme.TerraSurface
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
+import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
 
 @Composable
 internal fun ChatSessionToolbar(
@@ -38,8 +44,8 @@ internal fun ChatSessionToolbar(
     val spacing = LocalSpacing.current
 
     Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
-        shape = RoundedCornerShape(24.dp),
+        color = TerraSurface,
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = spacing.sm),
@@ -58,7 +64,7 @@ internal fun ChatSessionToolbar(
             Text(
                 text = currentSessionTitle.ifBlank { "Field Session" },
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = TerraTextPrimary,
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -68,7 +74,7 @@ internal fun ChatSessionToolbar(
                 Text(
                     text = if (sessionCount == 1) "1 saved session" else "$sessionCount saved sessions",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TerraTextMuted,
                 )
             }
             Row(
@@ -90,7 +96,7 @@ private fun ChatToolbarActionChip(
     onClick: () -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+        color = TerraSurface2,
         shape = RoundedCornerShape(999.dp),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
@@ -98,7 +104,7 @@ private fun ChatToolbarActionChip(
             text = title,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = TerraTextSecondary,
         )
     }
 }
@@ -109,7 +115,7 @@ private fun ChatHistorySearchField(
     onValueChange: (String) -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
+        color = TerraSurface2,
         shape = RoundedCornerShape(18.dp),
     ) {
         TextField(
@@ -127,14 +133,14 @@ private fun ChatHistoryMetaChip(
     label: String,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f),
+        color = TerraSurface2,
         shape = RoundedCornerShape(999.dp),
     ) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = TerraTextMuted,
         )
     }
 }
@@ -158,9 +164,9 @@ private fun ChatHistorySelectionChip(
 ) {
     Surface(
         color = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            TerraAccentDim
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+            TerraSurface2
         },
         shape = RoundedCornerShape(999.dp),
     ) {
@@ -168,7 +174,7 @@ private fun ChatHistorySelectionChip(
             text = if (selected) "Active" else "Saved",
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) MaterialTheme.colorScheme.primary else TerraTextMuted,
         )
     }
 }
@@ -194,12 +200,12 @@ internal fun ChatHistorySheet(
         Text(
             text = "Session history",
             style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = TerraTextPrimary,
         )
         Text(
             text = "Reopen recent chats or remove old field sessions.",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = TerraTextMuted,
         )
         if (sessions.isNotEmpty()) {
             ChatHistorySearchField(
@@ -212,7 +218,7 @@ internal fun ChatHistorySheet(
                 Text(
                     text = "No saved chat sessions yet.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TerraTextMuted,
                 )
             }
 
@@ -220,7 +226,7 @@ internal fun ChatHistorySheet(
                 Text(
                     text = "No sessions match that search.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = TerraTextMuted,
                 )
             }
 
@@ -253,9 +259,9 @@ private fun ChatHistoryRow(
 
     Surface(
         color = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+            TerraAccentDim
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+            TerraSurface2
         },
         shape = RoundedCornerShape(22.dp),
         modifier = Modifier
@@ -280,7 +286,7 @@ private fun ChatHistoryRow(
                     Text(
                         text = session.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = TerraTextPrimary,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                         ChatHistorySelectionChip(selected = selected)
@@ -301,7 +307,7 @@ private fun ChatHistoryRow(
                     .orEmpty()
                     .ifBlank { "No messages yet." },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TerraTextMuted,
             )
             ChatHistoryMetaChip(
                 label = formatChatHistoryTimestamp(session.lastMessageTimestamp ?: session.updatedAt),

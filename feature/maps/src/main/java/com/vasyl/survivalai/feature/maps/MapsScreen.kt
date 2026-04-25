@@ -48,8 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.IntOffset
@@ -89,6 +87,14 @@ import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
 import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
 import com.vasyl.survivalai.core.ui.components.layout.ConsolePageHeader
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
+import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
+import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
+import com.vasyl.survivalai.core.ui.theme.TerraBase
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
+import com.vasyl.survivalai.core.ui.theme.TerraSurface
+import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.net.URLEncoder
@@ -2046,15 +2052,7 @@ private fun MapsScreenContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.background,
-                        Color(0xFF0C1822),
-                        MaterialTheme.colorScheme.surface,
-                    ),
-                ),
-            )
+            .background(TerraBase)
             .imePadding(),
     ) {
         OfflineMapPanel(
@@ -2117,8 +2115,9 @@ private fun MapsScreenContent(
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                shape = RoundedCornerShape(20.dp),
+                color = TerraSurface,
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
@@ -2131,7 +2130,8 @@ private fun MapsScreenContent(
                     )
                     Text(
                         text = formatCoordinates(uiState.telemetry),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = DmMonoFamily),
+                        color = TerraTextPrimary,
                     )
                     Text(
                         text = buildString {
@@ -2140,14 +2140,15 @@ private fun MapsScreenContent(
                             append(if (uiState.followGps) "Follow GPS" else "Manual view")
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TerraTextMuted,
                     )
                 }
             }
 
             Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                shape = RoundedCornerShape(20.dp),
+                color = TerraSurface,
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
@@ -2161,18 +2162,20 @@ private fun MapsScreenContent(
                     Text(
                         text = uiState.activePack?.displayName ?: "Maps",
                         style = MaterialTheme.typography.labelLarge,
+                        color = TerraTextPrimary,
                     )
                     Text(
                         text = "${pipelineStatus.installLabel} | ${pipelineStatus.activationLabel} | ${pipelineStatus.renderLabel}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = TerraTextMuted,
                     )
                 }
             }
 
             Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                shape = RoundedCornerShape(22.dp),
+                color = TerraSurface,
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -3835,16 +3838,16 @@ private fun StreetLabelOverlay(
     Box(modifier = modifier) {
         labels.forEach { label ->
             val backgroundColor = when (label.emphasis) {
-                MapStreetLabelEmphasis.Highway -> Color(0xCC4D3821)
-                MapStreetLabelEmphasis.Arterial -> Color(0xCC102B3A)
-                MapStreetLabelEmphasis.Street -> Color(0xCC07131B)
-                MapStreetLabelEmphasis.Poi -> Color(0xCC2D2410)
+                MapStreetLabelEmphasis.Highway -> TerraWarnDim.copy(alpha = 0.8f)
+                MapStreetLabelEmphasis.Arterial -> TerraAccentDim.copy(alpha = 0.8f)
+                MapStreetLabelEmphasis.Street -> TerraBase.copy(alpha = 0.82f)
+                MapStreetLabelEmphasis.Poi -> TerraWarnDim.copy(alpha = 0.62f)
             }
             val contentColor = when (label.emphasis) {
-                MapStreetLabelEmphasis.Highway -> Color(0xFFFFF3C8)
-                MapStreetLabelEmphasis.Arterial -> Color(0xFFF6FCFF)
-                MapStreetLabelEmphasis.Street -> Color(0xFFF4FBFF)
-                MapStreetLabelEmphasis.Poi -> Color(0xFFF7F1D5)
+                MapStreetLabelEmphasis.Highway -> TerraTextPrimary
+                MapStreetLabelEmphasis.Arterial -> TerraTextPrimary
+                MapStreetLabelEmphasis.Street -> TerraTextPrimary
+                MapStreetLabelEmphasis.Poi -> TerraTextPrimary
             }
             Surface(
                 color = backgroundColor,

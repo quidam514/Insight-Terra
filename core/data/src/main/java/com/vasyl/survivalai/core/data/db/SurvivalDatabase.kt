@@ -6,6 +6,7 @@ import com.vasyl.survivalai.core.data.db.dao.AgentsDao
 import com.vasyl.survivalai.core.data.db.dao.ChatDao
 import com.vasyl.survivalai.core.data.db.dao.MeshConversationDao
 import com.vasyl.survivalai.core.data.db.dao.MeshMessageDao
+import com.vasyl.survivalai.core.data.db.dao.MeshPathPointDao
 import com.vasyl.survivalai.core.data.db.dao.MeshPeerDao
 import com.vasyl.survivalai.core.data.db.dao.MapsDao
 import com.vasyl.survivalai.core.data.db.dao.PacksDao
@@ -15,6 +16,7 @@ import com.vasyl.survivalai.core.data.db.entity.ChatMessageEntity
 import com.vasyl.survivalai.core.data.db.entity.ChatSessionEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshConversationEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshMessageEntity
+import com.vasyl.survivalai.core.data.db.entity.MeshPathPointEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
 import com.vasyl.survivalai.core.data.db.entity.PackEntity
 import com.vasyl.survivalai.core.data.db.entity.SavedLocationEntity
@@ -28,11 +30,12 @@ import com.vasyl.survivalai.core.data.db.entity.VaultDocumentEntity
         MeshPeerEntity::class,
         MeshConversationEntity::class,
         MeshMessageEntity::class,
+        MeshPathPointEntity::class,
         VaultDocumentEntity::class,
         SavedLocationEntity::class,
         PackEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 /**
@@ -44,6 +47,7 @@ abstract class SurvivalDatabase : RoomDatabase() {
     abstract fun meshPeerDao(): MeshPeerDao
     abstract fun meshConversationDao(): MeshConversationDao
     abstract fun meshMessageDao(): MeshMessageDao
+    abstract fun meshPathPointDao(): MeshPathPointDao
     abstract fun vaultDao(): VaultDao
     abstract fun mapsDao(): MapsDao
     abstract fun packsDao(): PacksDao

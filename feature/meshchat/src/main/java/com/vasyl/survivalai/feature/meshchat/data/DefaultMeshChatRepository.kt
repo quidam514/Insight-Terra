@@ -1,14 +1,28 @@
 package com.vasyl.survivalai.feature.meshchat.data
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import androidx.core.content.ContextCompat
+import com.vasyl.survivalai.core.common.model.haversineDistanceMeters
+import com.vasyl.survivalai.core.data.db.dao.MeshPathPointDao
 import com.vasyl.survivalai.core.data.db.entity.MeshConversationEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshMessageEntity
+import com.vasyl.survivalai.core.data.db.entity.MeshPathPointEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
+import com.vasyl.survivalai.core.data.preferences.AppPreferences
+import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
+import com.vasyl.survivalai.core.data.repository.meshContactColor
 import com.vasyl.survivalai.feature.meshchat.identity.MeshIdentityManager
 import com.vasyl.survivalai.feature.meshchat.protocol.MeshDuplicateFilter
 import com.vasyl.survivalai.feature.meshchat.protocol.MeshEnvelope
 import com.vasyl.survivalai.feature.meshchat.protocol.MeshMessageType
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportEvent
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -18,6 +32,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -32,9 +48,17 @@ class DefaultMeshChatRepository internal constructor(
     private val duplicateFilter: MeshDuplicateFilter,
     private val scope: CoroutineScope,
     private val sendTimeoutMs: Long,
+    private val preferencesRepository: AppPreferencesRepository? = null,
+    private val pathPointDao: MeshPathPointDao? = null,
+    private val applicationContext: Context? = null,
+    private val locationBroadcastIntervalMs: Long = 30_000L,
 ) {
     companion object {
         private const val maxSendAttempts = 3
+        private const val maxPathPointsPerPeer = 1_000
+        private const val minPathPointDistanceMeters = 8.0
+        private const val minPathPointIntervalMs = 15_000L
+        private const val minBroadcastDistanceMeters = 10.0
     }
 
     @Inject
@@ -45,6 +69,9 @@ class DefaultMeshChatRepository internal constructor(
         transportManager: MeshTransportManager,
         identityManager: MeshIdentityManager,
         duplicateFilter: MeshDuplicateFilter,
+        preferencesRepository: AppPreferencesRepository,
+        pathPointDao: MeshPathPointDao,
+        @ApplicationContext applicationContext: Context,
     ) : this(
         peerStore = peerStore,
         conversationStore = conversationStore,
@@ -54,11 +81,16 @@ class DefaultMeshChatRepository internal constructor(
         duplicateFilter = duplicateFilter,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         sendTimeoutMs = 15_000L,
+        preferencesRepository = preferencesRepository,
+        pathPointDao = pathPointDao,
+        applicationContext = applicationContext,
+        locationBroadcastIntervalMs = 30_000L,
     )
 
     private val pendingDeliveryTimeouts = ConcurrentHashMap<String, Job>()
     private val nearbyPeerIds = ConcurrentHashMap.newKeySet<String>()
     private val topologyGraph = ConcurrentHashMap<String, MutableSet<String>>()
+    private var lastBroadcastLocation: MeshLocationPayload? = null
 
     init {
         scope.launch {
@@ -77,6 +109,7 @@ class DefaultMeshChatRepository internal constructor(
         transportManager.events
             .onEach { event -> handleTransportEvent(event) }
             .launchIn(scope)
+        startLocationRuntime()
     }
 
     suspend fun sendMessage(
@@ -365,6 +398,8 @@ class DefaultMeshChatRepository internal constructor(
                         transportType = event.transportType,
                         lastSeenAtMs = now,
                         isNearby = event.isNearby,
+                        signalRssi = event.rssi,
+                        signalQuality = signalQualityLabel(event.rssi),
                     ) ?: MeshPeerEntity(
                         peerId = event.peerId,
                         displayName = event.displayName ?: event.peerId.takeLast(6),
@@ -376,10 +411,13 @@ class DefaultMeshChatRepository internal constructor(
                         trustState = "UNKNOWN",
                         isNearby = event.isNearby,
                         capabilities = null,
+                        signalRssi = event.rssi,
+                        signalQuality = signalQualityLabel(event.rssi),
                     ),
                 )
                 flushQueuedMessages(peerId = event.peerId)
                 if (event.isNearby) {
+                    publishProfile(peerId = event.peerId)
                     publishTopologyAnnouncement(excludingPeerId = event.peerId)
                 }
             }
@@ -440,8 +478,73 @@ class DefaultMeshChatRepository internal constructor(
                     learnTopology(originPeerId = envelope.senderId, reachablePeers = reachablePeers)
                     return
                 }
+                if (envelope.type == MeshMessageType.Profile || envelope.type == MeshMessageType.Handshake) {
+                    persistIncomingProfile(event = event, peer = peer)
+                    return
+                }
+                if (envelope.type == MeshMessageType.LocationShare) {
+                    persistIncomingLocation(event = event, peer = peer)
+                    return
+                }
                 persistIncomingEnvelope(event = event, peer = peer)
             }
+        }
+    }
+
+    private suspend fun persistIncomingProfile(
+        event: MeshTransportEvent.EnvelopeReceived,
+        peer: MeshPeerEntity,
+    ) {
+        val profile = parseMeshProfilePayload(event.envelope.payloadBytes).getOrNull() ?: return
+        val pending = peerStore.getPendingByDisplayName(profile.username)
+        val contactState = when {
+            peer.contactState == "CONTACT" -> "CONTACT"
+            pending != null -> "CONTACT"
+            else -> peer.contactState
+        }
+        val color = peer.contactColor ?: pending?.contactColor ?: if (contactState == "CONTACT") meshContactColor(event.peerId) else null
+        peerStore.upsert(
+            peer.copy(
+                displayName = profile.username,
+                alias = peer.alias,
+                contactState = contactState,
+                contactColor = color,
+                addedVia = peer.addedVia ?: pending?.addedVia,
+                locationSharingEnabled = profile.locationSharingEnabled,
+                pathTrackingEnabled = profile.pathTrackingEnabled,
+                lastSeenAtMs = event.envelope.timestampMs,
+            ),
+        )
+        if (pending != null && pending.peerId != event.peerId) {
+            peerStore.delete(pending.peerId)
+        }
+    }
+
+    private suspend fun persistIncomingLocation(
+        event: MeshTransportEvent.EnvelopeReceived,
+        peer: MeshPeerEntity,
+    ) {
+        val location = parseMeshLocationPayload(event.envelope.payloadBytes).getOrNull() ?: return
+        val prefs = preferencesRepository?.observePreferences()?.first()
+        val canStoreLocation = prefs?.meshLocationSharingEnabled == true && peer.contactState == "CONTACT" && location.locationSharingEnabled
+        val updatedPeer = peer.copy(
+            displayName = location.username,
+            locationSharingEnabled = location.locationSharingEnabled,
+            pathTrackingEnabled = location.pathTrackingEnabled,
+            lastSeenAtMs = event.envelope.timestampMs,
+            lastLatitude = if (canStoreLocation) location.latitude else peer.lastLatitude,
+            lastLongitude = if (canStoreLocation) location.longitude else peer.lastLongitude,
+            lastLocationAccuracyMeters = if (canStoreLocation) location.accuracyMeters else peer.lastLocationAccuracyMeters,
+            lastLocationAltitudeMeters = if (canStoreLocation) location.altitudeMeters else peer.lastLocationAltitudeMeters,
+            lastLocationAtMs = if (canStoreLocation) location.capturedAtMs else peer.lastLocationAtMs,
+        )
+        peerStore.upsert(updatedPeer)
+        if (canStoreLocation && location.pathTrackingEnabled) {
+            recordPathPoint(
+                peerId = event.peerId,
+                location = location,
+                isLocalUser = false,
+            )
         }
     }
 
@@ -700,6 +803,95 @@ class DefaultMeshChatRepository internal constructor(
         transportManager.send(excludingPeerId, announcement)
     }
 
+    private fun startLocationRuntime() {
+        val prefsRepository = preferencesRepository ?: return
+        scope.launch {
+            prefsRepository.observePreferences().collectLatest { preferences ->
+                while (preferences.meshLocationSharingEnabled || preferences.meshPathTrackingEnabled) {
+                    handleLocationRuntimeTick(preferences)
+                    delay(locationBroadcastIntervalMs)
+                }
+            }
+        }
+    }
+
+    private suspend fun handleLocationRuntimeTick(preferences: AppPreferences) {
+        val context = applicationContext ?: return
+        val snapshot = context.latestMeshLocationOrNull(
+            username = preferences.meshDisplayName,
+            locationSharingEnabled = preferences.meshLocationSharingEnabled,
+            pathTrackingEnabled = preferences.meshPathTrackingEnabled,
+        ) ?: return
+        if (preferences.meshPathTrackingEnabled && preferences.meshLocalPeerId.isNotBlank()) {
+            recordPathPoint(peerId = preferences.meshLocalPeerId, location = snapshot, isLocalUser = true)
+        }
+        if (!preferences.meshLocationSharingEnabled || !shouldBroadcastLocation(snapshot)) return
+        val envelope = buildSignedEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            recipientId = null,
+            conversationId = "mesh-location-${identityManager.localPeerId}",
+            timestampMs = snapshot.capturedAtMs,
+            type = MeshMessageType.LocationShare,
+            threadType = "SYSTEM",
+            threadKey = "location",
+            transportScope = "BLE",
+            payload = buildMeshLocationPayload(snapshot),
+        )
+        peerStore.getContacts()
+            .filter { peer -> peer.isNearby }
+            .forEach { peer -> transportManager.send(peer.peerId, envelope) }
+        lastBroadcastLocation = snapshot
+    }
+
+    private suspend fun publishProfile(peerId: String) {
+        val prefs = preferencesRepository?.observePreferences()?.first() ?: return
+        val envelope = buildSignedEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            recipientId = peerId,
+            conversationId = "mesh-profile-${identityManager.localPeerId}",
+            timestampMs = System.currentTimeMillis(),
+            type = MeshMessageType.Profile,
+            threadType = "SYSTEM",
+            threadKey = "profile",
+            transportScope = "BLE",
+            payload = buildMeshProfilePayload(
+                username = prefs.meshDisplayName,
+                locationSharingEnabled = prefs.meshLocationSharingEnabled,
+                pathTrackingEnabled = prefs.meshPathTrackingEnabled,
+            ),
+        )
+        transportManager.send(peerId, envelope)
+    }
+
+    private suspend fun recordPathPoint(peerId: String, location: MeshLocationPayload, isLocalUser: Boolean) {
+        val dao = pathPointDao ?: return
+        val last = dao.getForPeer(peerId).lastOrNull()
+        if (last != null) {
+            val distance = haversineDistanceMeters(last.latitude, last.longitude, location.latitude, location.longitude)
+            val elapsed = location.capturedAtMs - last.capturedAtMs
+            if (distance < minPathPointDistanceMeters && elapsed < minPathPointIntervalMs) return
+        }
+        dao.insert(
+            MeshPathPointEntity(
+                peerId = peerId,
+                latitude = location.latitude,
+                longitude = location.longitude,
+                accuracyMeters = location.accuracyMeters,
+                altitudeMeters = location.altitudeMeters,
+                capturedAtMs = location.capturedAtMs,
+                receivedAtMs = System.currentTimeMillis(),
+                isLocalUser = isLocalUser,
+            ),
+        )
+        dao.trimPeer(peerId = peerId, maxPoints = maxPathPointsPerPeer)
+    }
+
+    private fun shouldBroadcastLocation(next: MeshLocationPayload): Boolean {
+        val last = lastBroadcastLocation ?: return true
+        val distance = haversineDistanceMeters(last.latitude, last.longitude, next.latitude, next.longitude)
+        return distance >= minBroadcastDistanceMeters || next.capturedAtMs - last.capturedAtMs >= locationBroadcastIntervalMs
+    }
+
     private fun shouldRelayEnvelope(envelope: MeshEnvelope): Boolean {
         if (envelope.recipientId == null || envelope.recipientId == identityManager.localPeerId) {
             return false
@@ -765,4 +957,34 @@ class DefaultMeshChatRepository internal constructor(
         topologyGraph[firstPeerId]?.remove(secondPeerId)
         topologyGraph[secondPeerId]?.remove(firstPeerId)
     }
+}
+
+@SuppressLint("MissingPermission")
+private fun Context.latestMeshLocationOrNull(
+    username: String,
+    locationSharingEnabled: Boolean,
+    pathTrackingEnabled: Boolean,
+): MeshLocationPayload? {
+    val hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    val hasCoarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    if (!hasFine && !hasCoarse) return null
+    val manager = getSystemService(LocationManager::class.java) ?: return null
+    val providers = if (hasFine) {
+        listOf(LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER, LocationManager.NETWORK_PROVIDER)
+    } else {
+        listOf(LocationManager.PASSIVE_PROVIDER, LocationManager.NETWORK_PROVIDER)
+    }
+    val location = providers.mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+        .maxByOrNull(Location::getTime)
+        ?: return null
+    return MeshLocationPayload(
+        username = username,
+        locationSharingEnabled = locationSharingEnabled,
+        pathTrackingEnabled = pathTrackingEnabled,
+        latitude = location.latitude,
+        longitude = location.longitude,
+        accuracyMeters = location.accuracy.takeIf { location.hasAccuracy() },
+        altitudeMeters = location.altitude.takeIf { location.hasAltitude() },
+        capturedAtMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis(),
+    )
 }

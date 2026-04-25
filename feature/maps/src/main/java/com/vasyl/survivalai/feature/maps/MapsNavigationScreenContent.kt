@@ -57,6 +57,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.vasyl.survivalai.core.ui.theme.TerraAccent
+import com.vasyl.survivalai.core.ui.theme.TerraBase
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
+import com.vasyl.survivalai.core.ui.theme.TerraSurface
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
+import com.vasyl.survivalai.core.ui.theme.TerraWarn
+import com.vasyl.survivalai.core.ui.theme.TerraWarnRing
 
 @Composable
 internal fun MapsNavigationScreenContent(
@@ -194,7 +203,7 @@ internal fun MapsNavigationScreenContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF050B12)),
+            .background(TerraBase),
     ) {
         OfflineMapPanel(
             telemetry = uiState.telemetry,
@@ -462,7 +471,7 @@ internal fun MapsNavigationScreenContent(
                 Text(
                     text = message,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    color = Color(0xDFF4FBFF),
+                    color = ChromeTextPrimary,
                     style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
                 )
             }
@@ -564,7 +573,7 @@ private fun MapFloatingSearchBar(
                     },
                 singleLine = true,
                 textStyle = TextStyle(
-                    color = Color(0xDFF4FBFF),
+                    color = ChromeTextPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                 ),
@@ -575,7 +584,7 @@ private fun MapFloatingSearchBar(
                     if (query.isBlank()) {
                         Text(
                             text = "Search places or coordinates",
-                            color = Color(0x8FF4FBFF),
+                            color = ChromeTextPlaceholder,
                             style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
                         )
                     }
@@ -625,7 +634,7 @@ private fun SearchResultDropdown(
             ) {
                 Text(
                     text = if (query.isBlank()) "Recent places" else "Search results",
-                    color = Color(0xBFF4FBFF),
+                    color = ChromeTextSecondary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -644,7 +653,7 @@ private fun SearchResultDropdown(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x70161C25))
+                        .background(ChromeResultSurface)
                         .clickable { onSelectResult(result.place) }
                         .padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -652,13 +661,13 @@ private fun SearchResultDropdown(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = result.place.title,
-                            color = Color(0xDFF4FBFF),
+                            color = ChromeTextPrimary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
                             text = result.supportingText,
-                            color = Color(0x99F4FBFF),
+                            color = ChromeTextMuted,
                             fontSize = 10.sp,
                         )
                     }
@@ -705,11 +714,16 @@ private fun iconTint(
     else -> IconTint
 }
 
-private val ChromeSurface = Color(0xE60C1018)
-private val ChromeBorder = Color(0x1FFFFFFF)
-private val ChromeSnackbarSurface = Color(0xF20C1018)
-private val IconTint = Color(0xDFF4FBFF)
-private val SearchIconTint = Color(0xBFF4FBFF)
-private val AccentColor = Color(0xFF63D2A3)
-private val WarningTint = Color(0xFFF2C15C)
-private val WarningBorder = Color(0x80F2C15C)
+private val ChromeSurface = TerraSurface
+private val ChromeResultSurface = TerraSurface2.copy(alpha = 0.7f)
+private val ChromeBorder = TerraBorder
+private val ChromeSnackbarSurface = TerraSurface
+private val ChromeTextPrimary = TerraTextPrimary.copy(alpha = 0.87f)
+private val ChromeTextSecondary = TerraTextPrimary.copy(alpha = 0.75f)
+private val ChromeTextMuted = TerraTextPrimary.copy(alpha = 0.6f)
+private val ChromeTextPlaceholder = TerraTextPrimary.copy(alpha = 0.56f)
+private val IconTint = TerraTextPrimary
+private val SearchIconTint = TerraTextSecondary
+private val AccentColor = TerraAccent
+private val WarningTint = TerraWarn
+private val WarningBorder = TerraWarnRing

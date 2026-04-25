@@ -15,8 +15,20 @@ class RoomMeshPeerStore @Inject constructor(
 
     override suspend fun getNearbyPeers(): List<MeshPeerEntity> = dao.getNearbyPeers()
 
+    override suspend fun getContacts(): List<MeshPeerEntity> = dao.getContacts()
+
+    override suspend fun getPeersByDisplayName(displayName: String): List<MeshPeerEntity> =
+        dao.getPeersByDisplayName(displayName)
+
+    override suspend fun getPendingByDisplayName(displayName: String): MeshPeerEntity? =
+        dao.getPendingByDisplayName(displayName)
+
     override suspend fun upsert(peer: MeshPeerEntity) {
         dao.upsertPeer(peer)
+    }
+
+    override suspend fun delete(peerId: String) {
+        dao.deletePeer(peerId)
     }
 }
 

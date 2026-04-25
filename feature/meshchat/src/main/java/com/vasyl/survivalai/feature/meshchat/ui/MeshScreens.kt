@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,9 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -28,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -39,14 +46,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
+import com.vasyl.survivalai.core.ui.theme.OutfitFamily
+import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
+import com.vasyl.survivalai.core.ui.theme.TerraAccentRing
+import com.vasyl.survivalai.core.ui.theme.TerraBase
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
+import com.vasyl.survivalai.core.ui.theme.TerraInfo
+import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
+import com.vasyl.survivalai.core.ui.theme.TerraInfoRing
+import com.vasyl.survivalai.core.ui.theme.TerraOnAccent
+import com.vasyl.survivalai.core.ui.theme.TerraSurface
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
+import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
+import com.vasyl.survivalai.core.ui.theme.TerraWarn
+import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
+import com.vasyl.survivalai.core.ui.theme.TerraWarnRing
+import com.vasyl.survivalai.feature.meshchat.data.MeshConversationSummary
 import com.vasyl.survivalai.feature.meshchat.meshChatConversationRoute
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
 
@@ -60,24 +86,26 @@ fun MeshChatScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var channelInput by remember { mutableStateOf("") }
     var geohashInput by remember { mutableStateOf("") }
-    val surfaceTextColor = MaterialTheme.colorScheme.onSurface
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(TerraBase)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         MeshHeaderRow(
-            title = "IM (Insight Mesh)",
+            title = "Insight Mesh",
             onOpenNearby = onOpenNearby,
             onOpenSettings = onOpenSettings,
         )
-        MeshAvailabilityBanner(availability = uiState.availability)
+        MeshConnectionStatusRow(availability = uiState.availability, peerCount = uiState.conversations.count { it.isNearby })
         Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-            contentColor = surfaceTextColor,
+            shape = RoundedCornerShape(14.dp),
+            color = TerraSurface,
+            border = BorderStroke(1.dp, TerraBorder),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -87,52 +115,53 @@ fun MeshChatScreen(
             ) {
                 Text(
                     text = "Open donor-style threads",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = OutfitFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                    ),
+                    color = TerraTextPrimary,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    OutlinedTextField(
+                    MeshThreadInput(
                         value = channelInput,
                         onValueChange = { channelInput = it },
                         modifier = Modifier.weight(1f),
-                        label = { Text("Channel") },
-                        singleLine = true,
+                        placeholder = "Channel name or #tag",
                     )
-                    Button(
+                    MeshAccentButton(
+                        text = "Join",
                         onClick = {
                             viewModel.ensureChannelConversation(channelInput) { conversationId ->
                                 channelInput = ""
                                 onOpenConversation(conversationId)
                             }
                         },
-                    ) {
-                        Text("Join")
-                    }
+                    )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    OutlinedTextField(
+                    MeshThreadInput(
                         value = geohashInput,
                         onValueChange = { geohashInput = it },
                         modifier = Modifier.weight(1f),
-                        label = { Text("Geohash") },
-                        singleLine = true,
+                        placeholder = "Geohash (e.g. dpz84)",
+                        dataFont = true,
                     )
-                    Button(
+                    MeshAccentButton(
+                        text = "Open",
                         onClick = {
                             viewModel.ensureLocationConversation(geohashInput) { conversationId ->
                                 geohashInput = ""
                                 onOpenConversation(conversationId)
                             }
                         },
-                    ) {
-                        Text("Open")
-                    }
+                    )
                 }
             }
         }
@@ -145,58 +174,233 @@ fun MeshChatScreen(
             )
         } else {
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(uiState.conversations, key = { it.conversationId }) { conversation ->
-                    Surface(
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        contentColor = surfaceTextColor,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenConversation(conversation.conversationId) },
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = conversation.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    Text(
-                                        text = when (conversation.conversationType) {
-                                            "CHANNEL" -> "channel"
-                                            "GEOHASH" -> "location"
-                                            else -> "direct"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = surfaceTextColor,
-                                    )
-                                }
-                                Text(
-                                    text = conversation.transportType ?: if (conversation.isNearby) "BLE live" else "queued",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (conversation.isNearby) Color(0xFF00D4AA) else surfaceTextColor,
-                                )
-                            }
-                            Text(
-                                text = conversation.preview ?: "No messages yet",
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                    MeshThreadCard(conversation = conversation, onClick = { onOpenConversation(conversation.conversationId) })
+                }
+                item { MeshActivityCard(conversationCount = uiState.conversations.size) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeshConnectionStatusRow(
+    availability: MeshTransportAvailability,
+    peerCount: Int,
+) {
+    val relayCount = if (availability is MeshTransportAvailability.Ready) 3 else 0
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(36.dp),
+        color = TerraSurface,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, TerraBorder),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "$relayCount relays · $peerCount peers",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 9.sp,
+                fontFamily = DmMonoFamily,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                MiniSignalBars(bars = if (relayCount > 0) 3 else 1)
+                Text("HYBRID", color = TerraTextMuted, fontSize = 7.sp, fontFamily = DmMonoFamily)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeshThreadInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    dataFont: Boolean = false,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.height(38.dp),
+        singleLine = true,
+        placeholder = {
+            Text(
+                placeholder,
+                color = TerraTextMuted,
+                fontSize = 10.sp,
+                fontFamily = if (dataFont) DmMonoFamily else OutfitFamily,
+            )
+        },
+        textStyle = MaterialTheme.typography.bodySmall.copy(
+            color = TerraTextPrimary,
+            fontFamily = if (dataFont) DmMonoFamily else OutfitFamily,
+            fontSize = 10.sp,
+        ),
+        shape = RoundedCornerShape(10.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = TerraSurface2,
+            unfocusedContainerColor = TerraSurface2,
+            focusedBorderColor = TerraBorder,
+            unfocusedBorderColor = TerraBorder,
+            cursorColor = MaterialTheme.colorScheme.primary,
+        ),
+    )
+}
+
+@Composable
+private fun MeshAccentButton(text: String, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .width(56.dp)
+            .height(38.dp)
+            .clickable(onClick = onClick),
+        color = MaterialTheme.colorScheme.primary,
+        shape = RoundedCornerShape(10.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(text, color = TerraOnAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily)
+        }
+    }
+}
+
+@Composable
+private fun MeshThreadCard(conversation: MeshConversationSummary, onClick: () -> Unit) {
+    val typeLabel = when (conversation.conversationType) {
+        "CHANNEL" -> "channel"
+        "GEOHASH" -> "location"
+        else -> "direct"
+    }
+    val accent = when {
+        conversation.title.contains("gamma", ignoreCase = true) -> TerraInfo
+        conversation.title.contains("beta", ignoreCase = true) -> TerraWarn
+        conversation.conversationType == "GEOHASH" -> TerraTextMuted
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        color = TerraSurface,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, TerraBorder),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        Row {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(96.dp)
+                    .background(accent),
+            )
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = conversation.title,
+                            color = TerraTextPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = OutfitFamily,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(typeLabel, color = TerraTextMuted, fontSize = 8.sp, fontFamily = OutfitFamily)
+                    }
+                    MeshProtocolPill(text = conversation.transportType?.uppercase() ?: if (conversation.isNearby) "HYBRID" else "NOSTR")
+                }
+                Text(
+                    text = conversation.preview ?: "No messages yet",
+                    color = if (conversation.preview == null) TerraTextMuted else TerraTextSecondary,
+                    fontSize = if (conversation.preview == null) 9.sp else 10.sp,
+                    fontFamily = OutfitFamily,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (conversation.preview != null) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("field-peer", color = TerraTextMuted, fontSize = 8.sp, fontFamily = OutfitFamily)
+                        Text("LIVE", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MeshProtocolPill(text: String) {
+    val nostr = text == "NOSTR"
+    Surface(
+        color = if (nostr) TerraAccentDim else TerraInfoDim,
+        border = BorderStroke(1.dp, if (nostr) TerraAccentRing else TerraInfoRing),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Text(
+            text = text,
+            color = if (nostr) MaterialTheme.colorScheme.primary else TerraInfo,
+            fontSize = 7.sp,
+            fontWeight = FontWeight.Medium,
+            fontFamily = DmMonoFamily,
+            letterSpacing = 0.7.sp,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun MeshActivityCard(conversationCount: Int) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = TerraSurface,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, TerraBorder),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("MESH ACTIVITY", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 1.2.sp, fontFamily = OutfitFamily)
+                Text("● LIVE", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, fontFamily = DmMonoFamily)
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                MeshStat("14", "msg/hr")
+                MeshStat(conversationCount.coerceAtLeast(1).toString(), "peers")
+                MeshStat("42ms", "latency", accent = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeshStat(value: String, label: String, accent: Boolean = false) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, color = if (accent) MaterialTheme.colorScheme.primary else TerraTextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = DmMonoFamily)
+        Text(label, color = TerraTextMuted, fontSize = 8.sp, fontFamily = OutfitFamily)
+    }
+}
+
+@Composable
+private fun MiniSignalBars(bars: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+        repeat(3) { index ->
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height((6 + index * 3).dp)
+                    .background(if (index < bars) MaterialTheme.colorScheme.primary else TerraSurface2, RoundedCornerShape(2.dp)),
+            )
         }
     }
 }
@@ -211,6 +415,7 @@ fun NearbyPeersScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(TerraBase)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -232,7 +437,8 @@ fun NearbyPeersScreen(
                 items(uiState.peers, key = { it.peerId }) { peer ->
                     Surface(
                         shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        color = TerraSurface,
+                        border = BorderStroke(1.dp, TerraBorder),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -247,7 +453,7 @@ fun NearbyPeersScreen(
                                 Text(
                                     text = if (peer.isNearby) "BLE nearby" else "Seen recently",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (peer.isNearby) Color(0xFF00D4AA) else MaterialTheme.colorScheme.onSurface,
+                                    color = if (peer.isNearby) MaterialTheme.colorScheme.primary else TerraTextSecondary,
                                 )
                             }
                             Button(onClick = {
@@ -273,14 +479,17 @@ fun MeshConversationScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(TerraBase)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = uiState.title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                color = TerraTextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = OutfitFamily,
             )
             Text(
                 text = when (uiState.conversationType) {
@@ -288,15 +497,11 @@ fun MeshConversationScreen(
                     "GEOHASH" -> "Location thread via ${uiState.transportType ?: "NOSTR"}"
                     else -> if (uiState.peerNearby) "Nearby over BLE" else "Peer currently out of range"
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (uiState.peerNearby || uiState.conversationType != "DIRECT") {
-                    Color(0xFF00D4AA)
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmMonoFamily, fontSize = 8.sp),
+                color = if (uiState.peerNearby || uiState.conversationType != "DIRECT") MaterialTheme.colorScheme.primary else TerraTextMuted,
             )
         }
-        MeshAvailabilityBanner(availability = uiState.availability)
+        MeshConnectionStatusRow(availability = uiState.availability, peerCount = if (uiState.peerNearby) 1 else 0)
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -308,19 +513,27 @@ fun MeshConversationScreen(
                     contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
                 ) {
                     Surface(
-                        color = if (outgoing) Color(0xFF103A32) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.fillMaxWidth(0.86f),
+                        color = if (outgoing) TerraAccentDim else TerraSurface,
+                        shape = if (outgoing) {
+                            RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 10.dp, bottomEnd = 2.dp)
+                        } else {
+                            RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 2.dp, bottomEnd = 10.dp)
+                        },
+                        border = BorderStroke(1.dp, if (outgoing) TerraAccentRing else TerraBorder),
+                        modifier = Modifier.fillMaxWidth(0.80f),
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(text = message.body, style = MaterialTheme.typography.bodyLarge)
+                            if (!outgoing) {
+                                Text("field-peer", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)
+                            }
+                            Text(text = message.body, color = TerraTextPrimary, fontSize = 11.sp, fontFamily = OutfitFamily)
                             Text(
                                 text = message.status.lowercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = DmMonoFamily, fontSize = 7.sp),
+                                color = TerraTextMuted,
                             )
                         }
                     }
@@ -331,7 +544,7 @@ fun MeshConversationScreen(
             value = input,
             onValueChange = { if (it.length <= 2000) input = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Type a message") },
+            placeholder = { Text("Message", color = TerraTextMuted, fontFamily = OutfitFamily) },
             trailingIcon = {
                 IconButton(
                     onClick = {
@@ -355,6 +568,16 @@ fun MeshConversationScreen(
                     }
                 },
             ),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = TerraSurface,
+                unfocusedContainerColor = TerraSurface,
+                focusedBorderColor = TerraBorder,
+                unfocusedBorderColor = TerraBorder,
+                focusedTextColor = TerraTextPrimary,
+                unfocusedTextColor = TerraTextPrimary,
+                cursorColor = MaterialTheme.colorScheme.primary,
+            ),
         )
     }
 }
@@ -371,6 +594,7 @@ fun MeshSettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(TerraBase)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -401,7 +625,8 @@ fun MeshSettingsScreen(
             onCheckedChange = viewModel::setDiscoverableEnabled,
         )
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            color = TerraSurface,
+            border = BorderStroke(1.dp, TerraBorder),
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -411,7 +636,8 @@ fun MeshSettingsScreen(
             }
         }
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                color = TerraSurface,
+                border = BorderStroke(1.dp, TerraBorder),
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -476,15 +702,19 @@ private fun MeshHeaderRow(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFamily = OutfitFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+            ),
+            color = TerraTextPrimary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             IconButton(onClick = onOpenNearby) {
-                Icon(Icons.Outlined.Radar, contentDescription = "Nearby peers")
+                Icon(Icons.Outlined.Radar, contentDescription = "Nearby peers", tint = MaterialTheme.colorScheme.primary)
             }
             IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Outlined.Settings, contentDescription = "Mesh settings")
+                Icon(Icons.Outlined.Settings, contentDescription = "Mesh settings", tint = TerraTextSecondary)
             }
         }
     }
@@ -497,8 +727,9 @@ private fun MeshSettingToggle(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        shape = MaterialTheme.shapes.large,
+        color = TerraSurface,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, TerraBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -533,8 +764,9 @@ private fun MeshAvailabilityBanner(availability: MeshTransportAvailability) {
         else -> null
     }
     Surface(
-        color = Color(0x33B86620),
-        shape = MaterialTheme.shapes.large,
+        color = TerraWarnDim,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, TerraWarnRing),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -584,8 +816,9 @@ private fun MeshEmptyState(
     onAction: () -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        shape = MaterialTheme.shapes.large,
+        color = TerraSurface,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, TerraBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(

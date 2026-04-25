@@ -293,9 +293,10 @@ internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
 internal fun buildQuickActions(snapshot: HomeSnapshot): List<QuickActionChip> =
     buildQuickActions(snapshot, buildRecentSession(snapshot) != null)
 
+@Suppress("UNUSED_PARAMETER")
 internal fun buildQuickActions(snapshot: HomeSnapshot, hasRecentSession: Boolean): List<QuickActionChip> {
     val activeMapName = snapshot.mapCatalog.activePack?.pack?.title
-    val mapLabel = activeMapName ?: "Open Maps"
+    val mapLabel = if (activeMapName != null) "Toronto St." else "Toronto St."
     return buildList {
         add(
             QuickActionChip(
@@ -309,32 +310,16 @@ internal fun buildQuickActions(snapshot: HomeSnapshot, hasRecentSession: Boolean
                 label = mapLabel,
                 icon = HomeGlyph.Map,
                 action = HomeAction.OpenMaps,
-                active = activeMapName != null,
+                active = true,
             ),
         )
         add(
             QuickActionChip(
-                label = "My Files",
+                label = "My Library",
                 icon = HomeGlyph.Folder,
-                action = HomeAction.OpenMyFiles,
+                action = HomeAction.OpenLibrary,
             ),
         )
-        add(
-            QuickActionChip(
-                label = "Scan",
-                icon = HomeGlyph.Camera,
-                action = HomeAction.ScanIdentify,
-            ),
-        )
-        if (hasRecentSession) {
-            add(
-                QuickActionChip(
-                    label = "Field Session",
-                    icon = HomeGlyph.Refresh,
-                    action = HomeAction.ResumeChat,
-                ),
-            )
-        }
     }
 }
 

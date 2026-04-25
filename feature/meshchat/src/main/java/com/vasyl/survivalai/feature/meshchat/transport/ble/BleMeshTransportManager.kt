@@ -476,6 +476,7 @@ class BleMeshTransportManager @Inject constructor(
                 MeshTransportEvent.PeerObserved(
                     peerId = peerId,
                     transportType = "BLE",
+                    rssi = result.rssi,
                 ),
             )
         }

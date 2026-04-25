@@ -75,13 +75,13 @@ class HomeScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Agent setup required").assertIsDisplayed()
+        composeRule.onNodeWithText("Setup required").assertIsDisplayed()
         composeRule.onNodeWithText("0 sources").assertIsDisplayed()
         composeRule.onAllNodesWithText("Open Settings ->").assertCountEquals(0)
     }
 
     @Test
-    fun locationStatusMessageIsVisibleWhenPresent() {
+    fun dashboardStopsAtFieldReadinessAfterRedesign() {
         composeRule.setContent {
             AppTheme {
                 HomeScreenContent(
@@ -96,8 +96,8 @@ class HomeScreenTest {
         composeRule.onRoot().performTouchInput { swipeUp() }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Save Location").assertIsDisplayed()
-        composeRule.onNodeWithText("Camp saved").assertIsDisplayed()
+        composeRule.onNodeWithText("FIELD READINESS").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Save Location").assertCountEquals(0)
     }
 
     private fun populatedState(): HomeUiState = buildHomeUiState(

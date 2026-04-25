@@ -70,6 +70,10 @@ import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.PackUploadType
 import com.vasyl.survivalai.core.common.model.toReadableSize
+import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
+import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
+import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
 import com.vasyl.survivalai.feature.packs.PacksViewModel
 import java.text.DateFormat
 import java.util.Date
@@ -209,7 +213,7 @@ fun PackageStoreScreen(
                     countLabel = "${filteredAgentModels.size + filteredStoreAgentModels.size} available",
                     accent = SettingsAccentBlue,
                     icon = Icons.Outlined.Memory,
-                    iconBg = Color(0xFF1A2340),
+                    iconBg = TerraInfoDim,
                 )
             }
             item {
@@ -242,7 +246,7 @@ fun PackageStoreScreen(
                     StorePackCard(
                         pack = pack,
                         accent = SettingsAccentBlue,
-                        accentBg = Color(0xFF1A2340),
+                        accentBg = TerraInfoDim,
                         installedLabel = "Installed",
                         progress = uiState.downloadProgressByPackId[pack.id],
                         installed = settingsState.allPacks.any { it.id == pack.id },
@@ -253,7 +257,7 @@ fun PackageStoreScreen(
                     RemoteModelCard(
                         model = model,
                         accent = SettingsAccentBlue,
-                        accentBg = Color(0xFF1A2340),
+                        accentBg = TerraInfoDim,
                         progress = uiState.downloadProgressByPackId[model.compatibleFiles.firstOrNull()?.generatedPackId.orEmpty()],
                         installed = settingsState.allPacks.any { pack -> model.compatibleFiles.any { it.generatedPackId == pack.id } },
                         onDownload = {
@@ -271,7 +275,7 @@ fun PackageStoreScreen(
                     countLabel = "${filteredVisionModels.size + filteredStoreVisionModels.size} available",
                     accent = SettingsAccentViolet,
                     icon = Icons.Outlined.Visibility,
-                    iconBg = Color(0xFF1E1A40),
+                    iconBg = TerraSurface2,
                     indent = true,
                 )
             }
@@ -293,7 +297,7 @@ fun PackageStoreScreen(
                     StorePackCard(
                         pack = pack,
                         accent = SettingsAccentViolet,
-                        accentBg = Color(0xFF1E1A40),
+                        accentBg = TerraSurface2,
                         installedLabel = "Installed",
                         progress = uiState.downloadProgressByPackId[pack.id],
                         installed = settingsState.allPacks.any { it.id == pack.id },
@@ -304,7 +308,7 @@ fun PackageStoreScreen(
                     RemoteModelCard(
                         model = model,
                         accent = SettingsAccentViolet,
-                        accentBg = Color(0xFF1E1A40),
+                        accentBg = TerraSurface2,
                         progress = uiState.downloadProgressByPackId[model.compatibleFiles.firstOrNull()?.generatedPackId.orEmpty()],
                         installed = settingsState.allPacks.any { pack -> model.compatibleFiles.any { it.generatedPackId == pack.id } },
                         onDownload = {
@@ -321,7 +325,7 @@ fun PackageStoreScreen(
                     countLabel = "${filteredMapPacks.size} available",
                     accent = SettingsAccentEmerald,
                     icon = Icons.Outlined.Map,
-                    iconBg = Color(0xFF0D2318),
+                    iconBg = TerraAccentDim,
                 )
             }
             if (settingsState.allPacks.any { it.category == PackCategory.Maps }) {
@@ -342,7 +346,7 @@ fun PackageStoreScreen(
                     StorePackCard(
                         pack = pack,
                         accent = SettingsAccentEmerald,
-                        accentBg = Color(0xFF0D2318),
+                        accentBg = TerraAccentDim,
                         installedLabel = if (settingsState.mapCatalog.activePackId == pack.id) "Active" else "Installed",
                         progress = uiState.downloadProgressByPackId[pack.id],
                         installed = settingsState.allPacks.any { it.id == pack.id },
@@ -357,7 +361,7 @@ fun PackageStoreScreen(
                     countLabel = "${filteredKnowledgePacks.size} available",
                     accent = SettingsAccentAmber,
                     icon = Icons.Outlined.Public,
-                    iconBg = Color(0xFF2A1E08),
+                    iconBg = TerraWarnDim,
                 )
             }
             if (settingsState.allPacks.any { it.category == PackCategory.KnowledgeVault } || settingsState.vaultDocuments.isNotEmpty()) {
@@ -386,7 +390,7 @@ fun PackageStoreScreen(
                     StorePackCard(
                         pack = pack,
                         accent = SettingsAccentAmber,
-                        accentBg = Color(0xFF2A1E08),
+                        accentBg = TerraWarnDim,
                         installedLabel = "Installed",
                         progress = uiState.downloadProgressByPackId[pack.id],
                         installed = settingsState.allPacks.any { it.id == pack.id },
@@ -437,7 +441,7 @@ private fun SettingsUploadTargetRow(
         ) {
             AccentIconCircle(
                 accent = SettingsAccentTeal,
-                background = Color(0xFF0A2018),
+                background = TerraAccentDim,
                 icon = uploadIconFor(action.type),
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -510,9 +514,9 @@ private fun PackageStoreOverviewCard(
             fontWeight = FontWeight.Medium,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetaChip(label = "$modelCount models", background = Color(0xFF1A2340), content = SettingsAccentBlue)
-            MetaChip(label = "$mapCount maps", background = Color(0xFF0D2318), content = SettingsAccentEmerald)
-            MetaChip(label = "$knowledgeCount knowledge", background = Color(0xFF2A1E08), content = SettingsAccentAmber)
+            MetaChip(label = "$modelCount models", background = TerraInfoDim, content = SettingsAccentBlue)
+            MetaChip(label = "$mapCount maps", background = TerraAccentDim, content = SettingsAccentEmerald)
+            MetaChip(label = "$knowledgeCount knowledge", background = TerraWarnDim, content = SettingsAccentAmber)
         }
     }
 }
@@ -589,7 +593,7 @@ private fun AgentMemoryCard(
                 .fillMaxWidth()
                 .padding(top = 8.dp)
                 .height(4.dp)
-                .background(Color(0x0FFFFFFF), RoundedCornerShape(2.dp)),
+                .background(SettingsElevated, RoundedCornerShape(2.dp)),
         ) {
             Box(
                 modifier = Modifier
@@ -744,7 +748,7 @@ private fun RemoteModelCard(
                     tags.drop(2).forEachIndexed { index, label ->
                         MetaChip(
                             label = label,
-                            background = if (index == 0) Color(0xFF1E2A1A) else Color(0xFF1E1A40),
+                            background = if (index == 0) TerraAccentDim else TerraSurface2,
                             content = if (index == 0) SettingsAccentEmerald else SettingsAccentViolet,
                         )
                     }
@@ -790,7 +794,7 @@ private fun StorePackCard(
                     Text(pack.sizeBytes.toReadableSize(), color = SettingsTextSecondary, fontSize = 11.sp)
                 }
                 if (pack.category == PackCategory.Maps) {
-                    MetaChip("Base map", Color(0xFF0A2018), SettingsAccentEmerald)
+                    MetaChip("Base map", TerraAccentDim, SettingsAccentEmerald)
                 }
             }
             if (installed) {

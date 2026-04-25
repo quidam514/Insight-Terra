@@ -40,22 +40,35 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
+import com.vasyl.survivalai.core.ui.theme.TerraAccent
+import com.vasyl.survivalai.core.ui.theme.TerraBase
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
+import com.vasyl.survivalai.core.ui.theme.TerraBorderSubtle
+import com.vasyl.survivalai.core.ui.theme.TerraDanger
+import com.vasyl.survivalai.core.ui.theme.TerraInfo
+import com.vasyl.survivalai.core.ui.theme.TerraOnAccent
+import com.vasyl.survivalai.core.ui.theme.TerraSurface
+import com.vasyl.survivalai.core.ui.theme.TerraSurface2
+import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
+import com.vasyl.survivalai.core.ui.theme.TerraWarn
 
-internal val SettingsBg = Color(0xFF080D14)
-internal val SettingsSurface = Color(0xFF0F1923)
-internal val SettingsElevated = Color(0xFF162030)
-internal val SettingsDivider = Color(0x0AFFFFFF)
-internal val SettingsBorder = Color(0x12FFFFFF)
-internal val SettingsTextPrimary = Color(0xFFE8EDF2)
-internal val SettingsTextSecondary = Color(0xFF6B7C93)
-internal val SettingsTextMuted = Color(0xFF3A4D62)
-internal val SettingsTextDisabled = Color(0xFF2D3D50)
-internal val SettingsAccentTeal = Color(0xFF00D4AA)
-internal val SettingsAccentBlue = Color(0xFF3D7FFF)
-internal val SettingsAccentViolet = Color(0xFFA78BFA)
-internal val SettingsAccentEmerald = Color(0xFF34D399)
-internal val SettingsAccentAmber = Color(0xFFF59E0B)
-internal val SettingsAccentCoral = Color(0xFFF87171)
+internal val SettingsBg = TerraBase
+internal val SettingsSurface = TerraSurface
+internal val SettingsElevated = TerraSurface2
+internal val SettingsDivider = TerraBorderSubtle
+internal val SettingsBorder = TerraBorder
+internal val SettingsTextPrimary = TerraTextPrimary
+internal val SettingsTextSecondary = TerraTextSecondary
+internal val SettingsTextMuted = TerraTextMuted
+internal val SettingsTextDisabled = TerraTextMuted
+internal val SettingsAccentTeal = TerraAccent
+internal val SettingsAccentBlue = TerraInfo
+internal val SettingsAccentViolet = TerraInfo
+internal val SettingsAccentEmerald = TerraAccent
+internal val SettingsAccentAmber = TerraWarn
+internal val SettingsAccentCoral = TerraDanger
 
 @Composable
 internal fun SettingsScreenScaffold(
@@ -66,7 +79,7 @@ internal fun SettingsScreenScaffold(
             .fillMaxWidth()
             .background(SettingsBg)
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
 }
@@ -175,24 +188,18 @@ internal fun SettingsCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = SettingsSurface,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(0.5.dp, SettingsBorder),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, SettingsBorder),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier.padding(padding),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(SettingsAccentTeal.copy(alpha = 0.72f)),
-            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
+                    .padding(top = 0.dp),
                 content = content,
             )
         }
@@ -244,10 +251,10 @@ internal fun SettingsToggleRow(
             checked = checked,
             onCheckedChange = { onToggle() },
             colors = SwitchDefaults.colors(
-                checkedThumbColor = SettingsAccentTeal,
-                checkedTrackColor = SettingsAccentTeal.copy(alpha = 0.18f),
+                checkedThumbColor = TerraOnAccent,
+                checkedTrackColor = SettingsAccentTeal,
                 uncheckedThumbColor = SettingsTextMuted,
-                uncheckedTrackColor = Color(0x0FFFFFFF),
+                uncheckedTrackColor = SettingsElevated,
                 uncheckedBorderColor = Color.Transparent,
                 checkedBorderColor = Color.Transparent,
             ),
@@ -340,7 +347,7 @@ internal fun PressablePrimaryButton(
     val pressed by interaction.collectIsPressedAsState()
     val background = when {
         !enabled -> SettingsElevated
-        pressed -> Color(0xFF00A884)
+        pressed -> SettingsAccentTeal
         else -> SettingsAccentTeal
     }
     val contentColor = if (enabled) SettingsBg else SettingsTextDisabled

@@ -179,11 +179,11 @@ class HomeDashboardLogicTest {
         assertEquals("INSIGHT TERRA Companion", uiState.agentName)
         assertNotNull(uiState.recentSession)
         assertEquals(3, uiState.knowledgeSourceCount)
-        assertTrue(uiState.quickActions.any { it.action == HomeAction.ResumeChat })
+        assertEquals(listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenLibrary), uiState.quickActions.map { it.action })
     }
 
     @Test
-    fun `quick actions include field session only when recent session exists`() {
+    fun `quick actions exclude field session even when recent session exists`() {
         val withoutSession = buildQuickActions(
             HomeSnapshot(
                 nowMillis = NOW,
@@ -210,7 +210,25 @@ class HomeDashboardLogicTest {
             ),
         )
 
-        assertTrue(withSession.any { it.action == HomeAction.ResumeChat })
+        assertFalse(withSession.any { it.action == HomeAction.ResumeChat })
+    }
+
+    @Test
+    fun `quick actions match redesigned three tab set`() {
+        val actions = buildQuickActions(
+            HomeSnapshot(
+                nowMillis = NOW,
+                elapsedRealtimeMillis = 60_000L,
+                mapCatalog = OfflineMapCatalogState(
+                    activePackId = "toronto",
+                    packs = listOf(activeMapPack().copy(pack = activeMapPack().pack.copy(title = "Toronto Street Detail"))),
+                ),
+            ),
+        )
+
+        assertEquals(listOf("New Chat", "Toronto St.", "My Library"), actions.map { it.label })
+        assertEquals(listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenLibrary), actions.map { it.action })
+        assertTrue(actions.single { it.action == HomeAction.OpenMaps }.active)
     }
 
     @Test

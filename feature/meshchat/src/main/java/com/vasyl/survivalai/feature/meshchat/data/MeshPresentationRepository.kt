@@ -2,16 +2,20 @@ package com.vasyl.survivalai.feature.meshchat.data
 
 import com.vasyl.survivalai.core.data.db.dao.MeshConversationDao
 import com.vasyl.survivalai.core.data.db.dao.MeshMessageDao
+import com.vasyl.survivalai.core.data.db.dao.MeshPathPointDao
 import com.vasyl.survivalai.core.data.db.dao.MeshPeerDao
 import com.vasyl.survivalai.core.data.db.entity.MeshConversationEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
+import com.vasyl.survivalai.core.data.preferences.normalizeMeshUsername
+import com.vasyl.survivalai.core.data.repository.meshContactColor
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 data class MeshConversationSummary(
@@ -33,6 +37,25 @@ data class MeshPeerSummary(
     val lastSeenAtMs: Long,
     val transportType: String,
     val isNearby: Boolean,
+    val signalQuality: String = "Unknown",
+    val signalRssi: Int? = null,
+    val contactState: String = "DISCOVERED",
+)
+
+data class MeshContactSummary(
+    val peerId: String,
+    val username: String,
+    val displayLabel: String,
+    val color: String,
+    val lastSeenAtMs: Long,
+    val isNearby: Boolean,
+    val signalQuality: String,
+    val signalRssi: Int?,
+    val locationSharingEnabled: Boolean,
+    val pathTrackingEnabled: Boolean,
+    val hasLastKnownLocation: Boolean,
+    val isPending: Boolean,
+    val addedVia: String?,
 )
 
 data class MeshMessageSummary(
@@ -49,12 +72,15 @@ data class MeshSettingsSummary(
     val displayName: String,
     val scanningEnabled: Boolean,
     val discoverableEnabled: Boolean,
+    val locationSharingEnabled: Boolean,
+    val pathTrackingEnabled: Boolean,
     val retentionDays: Int,
 )
 
 @Singleton
 class MeshPresentationRepository @Inject constructor(
     private val peerDao: MeshPeerDao,
+    private val pathPointDao: MeshPathPointDao,
     private val conversationDao: MeshConversationDao,
     private val messageDao: MeshMessageDao,
     private val preferencesRepository: AppPreferencesRepository,
@@ -92,6 +118,36 @@ class MeshPresentationRepository @Inject constructor(
                     lastSeenAtMs = peer.lastSeenAtMs,
                     transportType = peer.transportType,
                     isNearby = peer.isNearby,
+                    signalQuality = peer.signalQuality,
+                    signalRssi = peer.signalRssi,
+                    contactState = peer.contactState,
+                )
+            }
+        }
+
+    fun observeContacts(): Flow<List<MeshContactSummary>> =
+        peerDao.observeContacts().map { peers ->
+            val duplicateNames = peers.groupingBy { it.displayName.lowercase() }.eachCount()
+            peers.map { peer ->
+                val username = peer.alias ?: peer.displayName
+                MeshContactSummary(
+                    peerId = peer.peerId,
+                    username = username,
+                    displayLabel = if ((duplicateNames[peer.displayName.lowercase()] ?: 0) > 1 && !peer.peerId.startsWith("pending-")) {
+                        "$username (${peer.peerId.takeLast(4)})"
+                    } else {
+                        username
+                    },
+                    color = peer.contactColor ?: meshContactColor(peer.peerId),
+                    lastSeenAtMs = peer.lastSeenAtMs,
+                    isNearby = peer.isNearby,
+                    signalQuality = peer.signalQuality,
+                    signalRssi = peer.signalRssi,
+                    locationSharingEnabled = peer.locationSharingEnabled,
+                    pathTrackingEnabled = peer.pathTrackingEnabled,
+                    hasLastKnownLocation = peer.lastLatitude != null && peer.lastLongitude != null,
+                    isPending = peer.contactState == "PENDING",
+                    addedVia = peer.addedVia,
                 )
             }
         }
@@ -105,6 +161,8 @@ class MeshPresentationRepository @Inject constructor(
                 displayName = prefs.meshDisplayName,
                 scanningEnabled = prefs.meshScanningEnabled,
                 discoverableEnabled = prefs.meshDiscoverableEnabled,
+                locationSharingEnabled = prefs.meshLocationSharingEnabled,
+                pathTrackingEnabled = prefs.meshPathTrackingEnabled,
                 retentionDays = prefs.meshRetentionDays,
             )
         }
@@ -132,6 +190,21 @@ class MeshPresentationRepository @Inject constructor(
         preferencesRepository.setMeshProfile(displayName = value)
     }
 
+    suspend fun updateLocationSharingEnabled(enabled: Boolean) {
+        preferencesRepository.setMeshProfile(locationSharingEnabled = enabled)
+    }
+
+    suspend fun updatePathTrackingEnabled(enabled: Boolean) {
+        preferencesRepository.setMeshProfile(pathTrackingEnabled = enabled)
+    }
+
+    suspend fun resetCurrentPath() {
+        val peerId = preferencesRepository.observePreferences().map { it.meshLocalPeerId }.first()
+        if (peerId.isNotBlank()) {
+            pathPointDao.clearPeer(peerId)
+        }
+    }
+
     suspend fun updateScanningEnabled(enabled: Boolean) {
         preferencesRepository.setMeshProfile(scanningEnabled = enabled)
         if (enabled) transportManager.resumeScanning() else transportManager.pauseScanning()
@@ -146,6 +219,92 @@ class MeshPresentationRepository @Inject constructor(
         conversationDao.clearAll()
         peerDao.clearAll()
         actions.resetRuntimeState()
+    }
+
+    suspend fun addContactFromPeer(peerId: String): Result<Unit> = runCatching {
+        val now = System.currentTimeMillis()
+        val peer = peerDao.getPeerById(peerId) ?: error("Peer is not currently known.")
+        peerDao.upsertPeer(
+            peer.copy(
+                contactState = "CONTACT",
+                contactColor = peer.contactColor ?: meshContactColor(peer.peerId),
+                addedVia = peer.addedVia ?: "NEARBY",
+                lastSeenAtMs = now.coerceAtLeast(peer.lastSeenAtMs),
+            ),
+        )
+    }
+
+    suspend fun addContactByUsername(username: String): Result<Unit> = runCatching {
+        val normalized = normalizeMeshUsername(username).getOrThrow()
+        val matches = peerDao.getPeersByDisplayName(normalized)
+        if (matches.any { it.contactState in setOf("CONTACT", "PENDING") }) {
+            error("A contact named $normalized already exists on this device.")
+        }
+        val nearbyMatch = matches.firstOrNull { it.isNearby }
+        if (nearbyMatch != null) {
+            peerDao.upsertPeer(
+                nearbyMatch.copy(
+                    contactState = "CONTACT",
+                    contactColor = nearbyMatch.contactColor ?: meshContactColor(nearbyMatch.peerId),
+                    addedVia = nearbyMatch.addedVia ?: "USERNAME",
+                ),
+            )
+        } else {
+            val now = System.currentTimeMillis()
+            val peerId = "pending-${normalized.lowercase().filter(Char::isLetterOrDigit).ifBlank { "contact" }}"
+            peerDao.upsertPeer(
+                MeshPeerEntity(
+                    peerId = peerId,
+                    displayName = normalized,
+                    alias = null,
+                    transportType = "PENDING",
+                    publicKeyBytes = null,
+                    firstSeenAtMs = now,
+                    lastSeenAtMs = now,
+                    trustState = "PENDING",
+                    isNearby = false,
+                    capabilities = null,
+                    contactState = "PENDING",
+                    contactColor = meshContactColor(peerId),
+                    addedVia = "USERNAME",
+                ),
+            )
+        }
+    }
+
+    suspend fun addContactFromQr(payload: String): Result<Unit> = runCatching {
+        val qr = parseMeshContactQrPayload(payload).getOrThrow()
+        val now = System.currentTimeMillis()
+        val peerId = qr.peerId ?: "pending-${qr.username.lowercase().filter(Char::isLetterOrDigit).ifBlank { "qr" }}"
+        val existing = peerDao.getPeerById(peerId)
+        peerDao.upsertPeer(
+            existing?.copy(
+                displayName = qr.username,
+                contactState = "CONTACT",
+                contactColor = existing.contactColor ?: meshContactColor(peerId),
+                addedVia = existing.addedVia ?: "QR",
+                lastSeenAtMs = now.coerceAtLeast(existing.lastSeenAtMs),
+            ) ?: MeshPeerEntity(
+                peerId = peerId,
+                displayName = qr.username,
+                alias = null,
+                transportType = if (qr.peerId == null) "PENDING" else "QR",
+                publicKeyBytes = null,
+                firstSeenAtMs = now,
+                lastSeenAtMs = now,
+                trustState = if (qr.peerId == null) "PENDING" else "UNKNOWN",
+                isNearby = false,
+                capabilities = null,
+                contactState = if (qr.peerId == null) "PENDING" else "CONTACT",
+                contactColor = meshContactColor(peerId),
+                addedVia = "QR",
+            ),
+        )
+    }
+
+    suspend fun buildLocalQrPayload(): String {
+        val prefs = preferencesRepository.observePreferences().first()
+        return buildMeshContactQrPayload(username = prefs.meshDisplayName, peerId = prefs.meshLocalPeerId)
     }
 }
 
