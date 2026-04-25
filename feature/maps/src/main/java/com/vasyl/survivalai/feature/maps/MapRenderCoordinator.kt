@@ -862,17 +862,18 @@ class MapRenderCoordinator(
     private fun updateLocationComponent(context: MapsRuntimeContext) {
         val map = mapLibreMap ?: return
         val locationComponent = map.locationComponent
-        val hasPermission = hasLocationPermission(mapView?.context ?: return)
-        val enabledState = resolveLocationComponentEnabledState(
-            hasLocationPermission = hasPermission,
+        val action = resolveLocationComponentAction(
+            hasLocationPermission = hasLocationPermission(mapView?.context ?: return),
             isLocationComponentActivated = locationComponent.isLocationComponentActivated,
         )
-        if (enabledState == null) {
-            return
-        }
-        if (!enabledState) {
-            locationComponent.setLocationComponentEnabled(false)
-            return
+        when (action) {
+            LocationComponentAction.Noop -> return
+            LocationComponentAction.Disable -> {
+                locationComponent.setLocationComponentEnabled(false)
+                return
+            }
+            LocationComponentAction.ActivateAndEnable -> activateLocationComponent(currentStyle ?: return)
+            LocationComponentAction.Enable -> Unit
         }
         if (!locationComponent.isLocationComponentActivated) return
         val routeAwareTelemetry = activeRouteSnapshot.snappedLocation?.let { snappedPoint ->
@@ -1380,10 +1381,24 @@ internal fun preferredSupportingOverlayPack(
 internal fun resolveLocationComponentEnabledState(
     hasLocationPermission: Boolean,
     isLocationComponentActivated: Boolean,
-): Boolean? = when {
-    !hasLocationPermission && !isLocationComponentActivated -> null
-    !hasLocationPermission -> false
-    else -> true
+): Boolean? = when (resolveLocationComponentAction(hasLocationPermission, isLocationComponentActivated)) {
+    LocationComponentAction.Noop -> null
+    LocationComponentAction.Disable -> false
+    LocationComponentAction.ActivateAndEnable,
+    LocationComponentAction.Enable,
+    -> true
+}
+
+internal enum class LocationComponentAction { Noop, Disable, ActivateAndEnable, Enable }
+
+internal fun resolveLocationComponentAction(
+    hasLocationPermission: Boolean,
+    isLocationComponentActivated: Boolean,
+): LocationComponentAction = when {
+    !hasLocationPermission && !isLocationComponentActivated -> LocationComponentAction.Noop
+    !hasLocationPermission -> LocationComponentAction.Disable
+    !isLocationComponentActivated -> LocationComponentAction.ActivateAndEnable
+    else -> LocationComponentAction.Enable
 }
 
 internal fun recoverRenderStateAfterSuccessfulIdle(
