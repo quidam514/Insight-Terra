@@ -1,6 +1,9 @@
 package com.vasyl.survivalai.feature.maps
 
 import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
+import com.vasyl.survivalai.core.common.model.PackCategory
+import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
+import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,6 +32,31 @@ class MapsRegionalDownloaderLogicTest {
         )
 
         assertEquals("can-full", options.firstOptionIdForGroup("Canada"))
+    }
+
+    @Test
+    fun `direct style bundle map pack is exposed as a basemap option`() {
+        val pack = PackStoreSummary(
+            id = "maps-style-bundle-ontario",
+            title = "Ontario Offline Basemap",
+            fileName = "ontario-style-bundle.zip",
+            category = PackCategory.Maps,
+            sizeBytes = 42L,
+            description = "Local MapLibre style bundle.",
+            formatSpec = "MapLibre style bundle",
+            hardwareFit = "Storage bound",
+            tags = listOf("Maps", "Basemap", "Style Bundle"),
+            deliveryMode = PackStoreDeliveryMode.DirectDownload,
+            providerLabel = "Insight Terra",
+            sourceUrl = "https://example.test/ontario-style-bundle.zip",
+        )
+
+        val option = pack.toDirectBasemapOption()
+
+        assertEquals(pack.id, option.id)
+        assertEquals(pack.id, option.generatedPackId)
+        assertEquals("Offline Basemaps", option.groupLabel)
+        assertTrue(option.tags.contains("Basemap"))
     }
 
     private fun option(
