@@ -71,6 +71,9 @@ class MapRenderCoordinator(
     private var currentStyle: Style? = null
     private var currentStyleLoadId: Long = 0L
     private var activePack: MapPackRuntime? = null
+    private var requestedPack: MapPackRuntime? = null
+    private var requestedSupportingOverlays: List<MapPackRuntime> = emptyList()
+    private var hasRequestedPackLoad = false
     private var supportingOverlays: List<MapPackRuntime> = emptyList()
     private var lastTileError: String = ""
     private var latestContext: MapsRuntimeContext? = null
@@ -182,6 +185,12 @@ class MapRenderCoordinator(
             updateViewportPadding()
         refreshMarkerCallout()
         publishDiagnostics()
+        if (hasRequestedPackLoad) {
+            loadPack(
+                pack = requestedPack,
+                supportingOverlays = requestedSupportingOverlays,
+            )
+        }
     }
 
     override fun onStart() {
@@ -221,6 +230,9 @@ class MapRenderCoordinator(
         pack: MapPackRuntime?,
         supportingOverlays: List<MapPackRuntime>,
     ) {
+        hasRequestedPackLoad = true
+        requestedPack = pack
+        requestedSupportingOverlays = supportingOverlays
         activePack = pack
         activeStreetLabelAnchors = extractStreetLabelAnchors(pack)
         streetLabelsFlow.value = emptyList()
@@ -598,7 +610,8 @@ class MapRenderCoordinator(
         lastAppliedOverlaySignature = null
         lastOverlayAnnotationSignature = null
         streetLabelsFlow.value = emptyList()
-        renderStateFlow.value = MapRenderState.Uninitialized
+        // A disposed map host can detach after the replacement host has already mounted.
+        // Keep the last meaningful render state so navigation transitions do not surface as Idle.
         publishDiagnostics()
     }
 

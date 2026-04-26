@@ -105,6 +105,7 @@ import java.net.URLEncoder
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.floor
@@ -3526,6 +3527,7 @@ internal fun OfflineMapPanel(
     val mapView = remember(coordinator, context) {
         coordinator.createView(context)
     }
+    val renderStateUpdateGate = remember(mapView) { AtomicBoolean(true) }
     val streetLabels by coordinator.streetLabels.collectAsState()
     val supportingOverlayKey = remember(supportingOverlayPacks) {
         supportingOverlayPacks.supportingOverlayReloadKey()
@@ -3577,6 +3579,7 @@ internal fun OfflineMapPanel(
         context.applicationContext.registerComponentCallbacks(memoryCallbacks)
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            renderStateUpdateGate.set(false)
             context.applicationContext.unregisterComponentCallbacks(memoryCallbacks)
             lifecycleOwner.lifecycle.removeObserver(observer)
             coordinator.onDestroy()
@@ -3610,6 +3613,7 @@ internal fun OfflineMapPanel(
     }
 
     LaunchedEffect(
+        coordinator,
         activeMapPack?.packId,
         activeMapPack?.resolvedStyleJson,
         activeMapPack?.stylePath,
@@ -3624,10 +3628,12 @@ internal fun OfflineMapPanel(
         onDiagnosticsChanged(coordinator.diagnostics())
     }
 
-    LaunchedEffect(coordinator) {
+    LaunchedEffect(coordinator, mapView) {
         coordinator.renderState.collect { state ->
-            onRenderStateChanged(state)
-            onDiagnosticsChanged(coordinator.diagnostics())
+            if (renderStateUpdateGate.get()) {
+                onRenderStateChanged(state)
+                onDiagnosticsChanged(coordinator.diagnostics())
+            }
         }
     }
 
