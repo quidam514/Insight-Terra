@@ -75,6 +75,30 @@ class SettingsSubscreenLogicTest {
     }
 
     @Test
+    fun `package store map catalogs open source selector instead of direct download`() {
+        val mapCatalog = storePack(
+            id = "maps-geofabrik-regional-extracts",
+            title = "Country / Province / State Boundary Overlays",
+            category = PackCategory.Maps,
+            deliveryMode = PackStoreDeliveryMode.ExternalCatalog,
+        )
+
+        assertEquals(SettingsStorePackAction.OpenMapSourceSelector, settingsStorePackActionFor(mapCatalog))
+    }
+
+    @Test
+    fun `package store map catalogs are labeled as overlay catalogs`() {
+        val mapCatalog = storePack(
+            id = "maps-geofabrik-regional-extracts",
+            title = "Country / Province / State Boundary Overlays",
+            category = PackCategory.Maps,
+            deliveryMode = PackStoreDeliveryMode.ExternalCatalog,
+        )
+
+        assertEquals("Overlay catalog", settingsMapStorePackTypeLabel(mapCatalog))
+    }
+
+    @Test
     fun `plant id action model exposes install and remove states`() {
         assertEquals(
             PlantIdActionModel(
@@ -181,5 +205,25 @@ class SettingsSubscreenLogicTest {
         deliveryMode = PackStoreDeliveryMode.DirectDownload,
         providerLabel = "Package Store",
         sourceUrl = "https://example.test/$fileName",
+    )
+
+    private fun storePack(
+        id: String,
+        title: String,
+        category: PackCategory,
+        deliveryMode: PackStoreDeliveryMode,
+    ): PackStoreSummary = PackStoreSummary(
+        id = id,
+        title = title,
+        fileName = "$id.package",
+        category = category,
+        sizeBytes = 0L,
+        description = title,
+        formatSpec = "Catalog",
+        hardwareFit = "Storage bound",
+        tags = emptyList(),
+        deliveryMode = deliveryMode,
+        providerLabel = "Package Store",
+        sourceUrl = "https://example.test/$id",
     )
 }

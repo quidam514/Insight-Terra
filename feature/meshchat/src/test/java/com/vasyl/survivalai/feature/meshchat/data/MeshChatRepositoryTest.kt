@@ -1,8 +1,17 @@
 package com.vasyl.survivalai.feature.meshchat.data
 
+import com.vasyl.survivalai.core.common.model.DraftChatAttachment
+import com.vasyl.survivalai.core.common.model.LlmRuntimeSettings
+import com.vasyl.survivalai.core.common.model.PlantAssetInstallState
+import com.vasyl.survivalai.core.common.model.SavedMapViewport
+import com.vasyl.survivalai.core.data.db.dao.MeshPathPointDao
 import com.vasyl.survivalai.core.data.db.entity.MeshConversationEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshMessageEntity
+import com.vasyl.survivalai.core.data.db.entity.MeshPathPointEntity
 import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
+import com.vasyl.survivalai.core.data.preferences.AppPreferences
+import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
+import com.vasyl.survivalai.core.data.preferences.LegacyAgentConfiguration
 import com.vasyl.survivalai.feature.meshchat.identity.MeshIdentityManager
 import com.vasyl.survivalai.feature.meshchat.protocol.MeshDuplicateFilter
 import com.vasyl.survivalai.feature.meshchat.protocol.MeshEnvelope
@@ -14,6 +23,7 @@ import com.vasyl.survivalai.feature.meshchat.transport.MeshMessageNotifier
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -253,6 +263,40 @@ class MeshChatRepositoryTest {
         )
 
         assertEquals(listOf("conv-bravo|Bravo|after reset"), notifier.notifications)
+    }
+
+    @Test
+    fun `incoming contact location does not store remote path while local path tracking is disabled`() = runBlocking {
+        val environment = repositoryEnvironment(
+            peerNearby = true,
+            preferences = AppPreferences(
+                meshLocationSharingEnabled = true,
+                meshPathTrackingEnabled = false,
+            ),
+        )
+        environment.peers["peer-bravo"] = environment.peers.getValue("peer-bravo").copy(contactState = "CONTACT")
+
+        environment.transport.events.emit(incomingLocationShare(pathTrackingEnabled = true))
+
+        assertEquals(43.71, environment.peers.getValue("peer-bravo").lastLatitude ?: 0.0, 0.0001)
+        assertTrue(environment.pathPoints.isEmpty())
+    }
+
+    @Test
+    fun `incoming contact location stores remote path only when local path tracking is enabled`() = runBlocking {
+        val environment = repositoryEnvironment(
+            peerNearby = true,
+            preferences = AppPreferences(
+                meshLocationSharingEnabled = true,
+                meshPathTrackingEnabled = true,
+            ),
+        )
+        environment.peers["peer-bravo"] = environment.peers.getValue("peer-bravo").copy(contactState = "CONTACT")
+
+        environment.transport.events.emit(incomingLocationShare(pathTrackingEnabled = true))
+
+        assertEquals(1, environment.pathPoints.size)
+        assertEquals("peer-bravo", environment.pathPoints.single().peerId)
     }
 
     @Test
@@ -711,6 +755,7 @@ private data class RepositoryEnvironment(
     val peers: MutableMap<String, MeshPeerEntity>,
     val conversations: MutableMap<String, MeshConversationEntity>,
     val messageStore: MutableList<MeshMessageEntity>,
+    val pathPoints: MutableList<MeshPathPointEntity>,
     val conversationId: String,
 ) {
     val messages: List<MeshMessageEntity>
@@ -725,6 +770,7 @@ private fun repositoryEnvironment(
     extraConversations: List<MeshConversationEntity> = emptyList(),
     notifier: MeshMessageNotifier? = null,
     enforceConversationBeforeMessageInsert: Boolean = false,
+    preferences: AppPreferences? = null,
 ): RepositoryEnvironment {
     val peers = mutableMapOf(
         "peer-bravo" to MeshPeerEntity(
@@ -819,6 +865,7 @@ private fun repositoryEnvironment(
     } else {
         InMemoryMeshMessageStore(messages)
     }
+    val pathPoints = mutableListOf<MeshPathPointEntity>()
     val repository = DefaultMeshChatRepository(
         peerStore = InMemoryMeshPeerStore(peers),
         conversationStore = conversationStore,
@@ -840,6 +887,8 @@ private fun repositoryEnvironment(
         duplicateFilter = MeshDuplicateFilter(windowSize = 32),
         scope = CoroutineScope(Dispatchers.Unconfined),
         sendTimeoutMs = sendTimeoutMs,
+        preferencesRepository = preferences?.let(::FakeAppPreferencesRepository),
+        pathPointDao = preferences?.let { InMemoryMeshPathPointDao(pathPoints) },
         meshMessageNotifier = notifier,
     )
     return RepositoryEnvironment(
@@ -848,9 +897,39 @@ private fun repositoryEnvironment(
         peers = peers,
         conversations = conversations,
         messageStore = messages,
+        pathPoints = pathPoints,
         conversationId = "conv-bravo",
     )
 }
+
+private fun incomingLocationShare(pathTrackingEnabled: Boolean) = MeshTransportEvent.EnvelopeReceived(
+    peerId = "peer-bravo",
+    transportType = "BLE",
+    envelope = MeshEnvelope(
+        messageId = UUID.randomUUID().toString(),
+        senderId = "peer-bravo",
+        recipientId = "local-alpha",
+        conversationId = "mesh-location-peer-bravo",
+        timestampMs = 1_000L,
+        ttl = 3,
+        type = MeshMessageType.LocationShare,
+        threadType = "SYSTEM",
+        threadKey = "location",
+        payloadBytes = buildMeshLocationPayload(
+            MeshLocationPayload(
+                username = "Bravo",
+                locationSharingEnabled = true,
+                pathTrackingEnabled = pathTrackingEnabled,
+                latitude = 43.71,
+                longitude = -79.39,
+                accuracyMeters = 8f,
+                altitudeMeters = null,
+                capturedAtMs = 1_000L,
+            ),
+        ),
+        signature = null,
+    ),
+)
 
 private class RecordingMeshMessageNotifier : MeshMessageNotifier {
     val notifications = mutableListOf<String>()
@@ -910,4 +989,81 @@ private class FakeMeshTransportManager(
         clearedRegisteredThreads = true
         registeredThreads.clear()
     }
+}
+
+private class InMemoryMeshPathPointDao(
+    private val points: MutableList<MeshPathPointEntity>,
+) : MeshPathPointDao {
+    override fun observeAll(): Flow<List<MeshPathPointEntity>> = MutableStateFlow(points.toList())
+
+    override fun observeForPeer(peerId: String): Flow<List<MeshPathPointEntity>> =
+        MutableStateFlow(points.filter { it.peerId == peerId })
+
+    override suspend fun getForPeer(peerId: String): List<MeshPathPointEntity> =
+        points.filter { it.peerId == peerId }.sortedBy(MeshPathPointEntity::capturedAtMs)
+
+    override suspend fun insert(point: MeshPathPointEntity): Long {
+        if (points.any { it.peerId == point.peerId && it.capturedAtMs == point.capturedAtMs }) return -1L
+        val id = (points.maxOfOrNull(MeshPathPointEntity::id) ?: 0L) + 1L
+        points += point.copy(id = id)
+        return id
+    }
+
+    override suspend fun clearPeer(peerId: String) {
+        points.removeAll { it.peerId == peerId }
+    }
+
+    override suspend fun clearAll() {
+        points.clear()
+    }
+
+    override suspend fun trimPeer(peerId: String, maxPoints: Int) {
+        val retained = points
+            .filter { it.peerId == peerId }
+            .sortedByDescending(MeshPathPointEntity::capturedAtMs)
+            .take(maxPoints)
+            .map(MeshPathPointEntity::id)
+            .toSet()
+        points.removeAll { it.peerId == peerId && it.id !in retained }
+    }
+}
+
+private class FakeAppPreferencesRepository(
+    preferences: AppPreferences,
+) : AppPreferencesRepository {
+    private val preferencesFlow = MutableStateFlow(preferences)
+
+    override fun observePreferences(): Flow<AppPreferences> = preferencesFlow
+    override suspend fun setOnboardingComplete(complete: Boolean) = Unit
+    override suspend fun setLastChatMode(mode: String) = Unit
+    override suspend fun setLocationContextEnabled(enabled: Boolean) = Unit
+    override suspend fun setRetrievalContextEnabled(enabled: Boolean) = Unit
+    override suspend fun consumeLegacyAgentConfiguration(): LegacyAgentConfiguration? = null
+    override suspend fun setSelectedVisionSupportPackId(packId: String) = Unit
+    override suspend fun setSelectedMapPackId(packId: String) = Unit
+    override suspend fun setPlantIdEnabled(enabled: Boolean) = Unit
+    override suspend fun setPlantIdToolEnabled(enabled: Boolean) = Unit
+    override suspend fun setPlantIdAssetState(
+        installState: PlantAssetInstallState,
+        assetVersion: String,
+        checksum: String,
+        sourceChannel: String,
+        installedAt: Long?,
+        lastVerifiedAt: Long?,
+    ) = Unit
+
+    override suspend fun clearPlantIdAssetState() = Unit
+    override suspend fun setActiveNavigationTargetId(locationId: Long?) = Unit
+    override suspend fun setBacktrackEnabled(enabled: Boolean) = Unit
+    override suspend fun setSavedMapViewport(viewport: SavedMapViewport?) = Unit
+    override suspend fun setFollowGpsOnMaps(enabled: Boolean) = Unit
+    override suspend fun setHeadingUpOnMaps(enabled: Boolean) = Unit
+    override suspend fun setShowGridOnMaps(enabled: Boolean) = Unit
+    override suspend fun setMapLabelLocaleCode(code: String) = Unit
+    override suspend fun setLlmRuntimeSettings(settings: LlmRuntimeSettings) = Unit
+    override suspend fun setChatDraftState(
+        activeSessionId: Long?,
+        draftInput: String,
+        draftAttachments: List<DraftChatAttachment>,
+    ) = Unit
 }

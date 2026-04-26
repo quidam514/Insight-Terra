@@ -60,27 +60,31 @@ class MeshMapRepository @Inject constructor(
             emptyList()
         }
         val contactById = visibleContacts.associateBy { it.peerId }
-        val contactPaths = points
-            .filter { point -> point.peerId in contactById && contactById.getValue(point.peerId).pathTrackingEnabled }
-            .groupBy { it.peerId }
-            .mapNotNull { (peerId, peerPoints) ->
-                val peer = contactById[peerId] ?: return@mapNotNull null
-                MeshMapPath(
-                    peerId = peer.peerId,
-                    username = peer.alias ?: peer.displayName,
-                    color = peer.contactColor ?: meshContactColor(peer.peerId),
-                    points = peerPoints.map { point ->
-                        LocationSnapshot(
-                            latitude = point.latitude,
-                            longitude = point.longitude,
-                            accuracyMeters = point.accuracyMeters,
-                            capturedAtEpochMillis = point.capturedAtMs,
-                            altitudeMeters = point.altitudeMeters,
-                        )
-                    },
-                    isLocalUser = false,
-                )
-            }
+        val contactPaths = if (ownPathEnabled) {
+            points
+                .filter { point -> point.peerId in contactById && contactById.getValue(point.peerId).pathTrackingEnabled }
+                .groupBy { it.peerId }
+                .mapNotNull { (peerId, peerPoints) ->
+                    val peer = contactById[peerId] ?: return@mapNotNull null
+                    MeshMapPath(
+                        peerId = peer.peerId,
+                        username = peer.alias ?: peer.displayName,
+                        color = peer.contactColor ?: meshContactColor(peer.peerId),
+                        points = peerPoints.map { point ->
+                            LocationSnapshot(
+                                latitude = point.latitude,
+                                longitude = point.longitude,
+                                accuracyMeters = point.accuracyMeters,
+                                capturedAtEpochMillis = point.capturedAtMs,
+                                altitudeMeters = point.altitudeMeters,
+                            )
+                        },
+                        isLocalUser = false,
+                    )
+                }
+        } else {
+            emptyList()
+        }
         val localPath = if (ownPathEnabled && localPeerId.isNotBlank()) {
             points.filter { it.peerId == localPeerId && it.isLocalUser }
                 .takeIf { it.isNotEmpty() }

@@ -1,6 +1,9 @@
 package com.vasyl.survivalai.core.data.repository
 
 import android.util.Log
+import com.google.gson.Strictness
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import com.vasyl.survivalai.core.common.model.GeoBounds
 import com.vasyl.survivalai.core.common.model.MapRuntimeCenter
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
@@ -9,6 +12,7 @@ import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.isValidLatitude
 import com.vasyl.survivalai.core.common.model.isValidLongitude
 import java.io.File
+import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
 import org.json.JSONArray
@@ -413,16 +417,193 @@ private fun isMapStyleJsonObject(json: JSONObject): Boolean =
         json.optJSONArray("layers") != null
 
 private fun isValidGeoJsonPayload(file: File): Boolean = runCatching {
-    val json = JSONObject(file.readText())
-    isGeoJsonObject(json) && hasValidGeoJsonCoordinates(json)
+    file.inputStream().buffered().reader(StandardCharsets.UTF_8).use { input ->
+        JsonReader(input).use { reader ->
+            reader.setStrictness(Strictness.LENIENT)
+            readGeoJsonObject(reader)
+        }
+    }
 }.getOrDefault(false)
 
-private fun isGeoJsonObject(json: JSONObject): Boolean = when (json.optString("type")) {
-    "FeatureCollection" -> json.optJSONArray("features") != null
-    "Feature" -> json.has("geometry")
-    "Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon", "GeometryCollection" ->
-        json.has("coordinates") || json.has("geometries")
-    else -> json.has("features") || json.has("geometry")
+private fun readGeoJsonObject(reader: JsonReader): Boolean {
+    if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+        reader.skipValue()
+        return false
+    }
+    reader.beginObject()
+    var geoJsonType: String? = null
+    var featuresValid: Boolean? = null
+    var geometrySeen = false
+    var geometryValid: Boolean? = null
+    var coordinatesValid: Boolean? = null
+    var geometriesValid: Boolean? = null
+    while (reader.hasNext()) {
+        when (reader.nextName()) {
+            "type" -> geoJsonType = reader.nextStringOrNull()
+            "features" -> featuresValid = reader.readFeatureArray()
+            "geometry" -> {
+                geometrySeen = true
+                geometryValid = reader.readNullableGeometryObject()
+            }
+            "coordinates" -> coordinatesValid = reader.readCoordinates(geoJsonType)
+            "geometries" -> geometriesValid = reader.readGeometryArray()
+            else -> reader.skipValue()
+        }
+    }
+    reader.endObject()
+    return when (geoJsonType) {
+        "FeatureCollection" -> featuresValid == true
+        "Feature" -> geometrySeen && geometryValid == true
+        "Point" -> coordinatesValid == true
+        "MultiPoint", "LineString" -> coordinatesValid == true
+        "MultiLineString", "Polygon" -> coordinatesValid == true
+        "MultiPolygon" -> coordinatesValid == true
+        "GeometryCollection" -> geometriesValid == true
+        else -> featuresValid == true || geometryValid == true
+    }
+}
+
+private fun JsonReader.readFeatureArray(): Boolean {
+    if (peek() != JsonToken.BEGIN_ARRAY) {
+        skipValue()
+        return false
+    }
+    beginArray()
+    while (hasNext()) {
+        if (!readGeoJsonObject(this)) {
+            endArray()
+            return false
+        }
+    }
+    endArray()
+    return true
+}
+
+private fun JsonReader.readNullableGeometryObject(): Boolean = when (peek()) {
+    JsonToken.NULL -> {
+        nextNull()
+        true
+    }
+    JsonToken.BEGIN_OBJECT -> readGeoJsonObject(this)
+    else -> {
+        skipValue()
+        false
+    }
+}
+
+private fun JsonReader.readGeometryArray(): Boolean {
+    if (peek() != JsonToken.BEGIN_ARRAY) {
+        skipValue()
+        return false
+    }
+    beginArray()
+    while (hasNext()) {
+        if (!readGeoJsonObject(this)) {
+            endArray()
+            return false
+        }
+    }
+    endArray()
+    return true
+}
+
+private fun JsonReader.readCoordinates(geoJsonType: String?): Boolean = when (geoJsonType) {
+    "Point" -> readPosition()
+    "MultiPoint", "LineString" -> readPositionArray()
+    "MultiLineString", "Polygon" -> readNestedPositionArray(depth = 1)
+    "MultiPolygon" -> readNestedPositionArray(depth = 2)
+    else -> {
+        skipValue()
+        false
+    }
+}
+
+private fun JsonReader.readNestedPositionArray(depth: Int): Boolean {
+    if (depth == 0) return readPositionArray()
+    if (peek() != JsonToken.BEGIN_ARRAY) {
+        skipValue()
+        return false
+    }
+    var nestedCount = 0
+    beginArray()
+    while (hasNext()) {
+        if (!readNestedPositionArray(depth - 1)) {
+            endArray()
+            return false
+        }
+        nestedCount += 1
+    }
+    endArray()
+    return nestedCount > 0
+}
+
+private fun JsonReader.readPositionArray(): Boolean {
+    if (peek() != JsonToken.BEGIN_ARRAY) {
+        skipValue()
+        return false
+    }
+    var positionCount = 0
+    beginArray()
+    while (hasNext()) {
+        if (!readPosition()) {
+            endArray()
+            return false
+        }
+        positionCount += 1
+    }
+    endArray()
+    return positionCount > 0
+}
+
+private fun JsonReader.readPosition(): Boolean {
+    if (peek() != JsonToken.BEGIN_ARRAY) {
+        skipValue()
+        return false
+    }
+    var longitude: Double? = null
+    var latitude: Double? = null
+    var altitude: Double? = null
+    var coordinateIndex = 0
+    beginArray()
+    while (hasNext()) {
+        val coordinate = nextFiniteDoubleOrNull()
+        when (coordinateIndex) {
+            0 -> longitude = coordinate
+            1 -> latitude = coordinate
+            2 -> altitude = coordinate
+        }
+        coordinateIndex += 1
+    }
+    endArray()
+    return longitude?.let(::isValidLongitude) == true &&
+        latitude?.let(::isValidLatitude) == true &&
+        (coordinateIndex < 3 || altitude != null)
+}
+
+private fun JsonReader.nextFiniteDoubleOrNull(): Double? = when (peek()) {
+    JsonToken.NUMBER,
+    JsonToken.STRING,
+    -> runCatching { nextDouble() }.getOrNull()?.takeIf(Double::isFinite)
+    JsonToken.NULL -> {
+        nextNull()
+        null
+    }
+    else -> {
+        skipValue()
+        null
+    }
+}
+
+private fun JsonReader.nextStringOrNull(): String? = when (peek()) {
+    JsonToken.STRING -> nextString()
+    JsonToken.NULL -> {
+        nextNull()
+        null
+    }
+    else -> {
+        skipValue()
+        null
+    }
 }
 
 private fun parseJsonObject(content: String): JSONObject? = runCatching { JSONObject(content) }.getOrNull()

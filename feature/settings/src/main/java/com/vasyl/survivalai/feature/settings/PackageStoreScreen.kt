@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,9 +64,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vasyl.survivalai.core.common.model.CompatibleModelSummary
+import com.vasyl.survivalai.core.common.model.GeneratedMapDownloadJob
+import com.vasyl.survivalai.core.common.model.KnowledgeVaultSourceOptionSummary
+import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
 import com.vasyl.survivalai.core.common.model.ModelFitTier
 import com.vasyl.survivalai.core.common.model.ModelModality
 import com.vasyl.survivalai.core.common.model.PackCategory
+import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.PackUploadType
@@ -74,6 +79,8 @@ import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
 import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
 import com.vasyl.survivalai.core.ui.theme.TerraSurface2
 import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
+import com.vasyl.survivalai.feature.packs.KnowledgeVaultSourceSelectorState
+import com.vasyl.survivalai.feature.packs.MapSourceSelectorState
 import com.vasyl.survivalai.feature.packs.PacksViewModel
 import java.text.DateFormat
 import java.util.Date
@@ -95,6 +102,36 @@ internal fun settingsPackageUploadActions(): List<SettingsPackageUploadAction> =
     SettingsPackageUploadAction(PackUploadType.KnowledgeVault, SettingsPackageUploadTarget.KnowledgeAsset),
     SettingsPackageUploadAction(PackUploadType.Maps, SettingsPackageUploadTarget.MapPack),
 )
+
+internal enum class SettingsStorePackAction {
+    DownloadDirect,
+    OpenMapSourceSelector,
+    OpenKnowledgeVaultSourceSelector,
+    Disabled,
+}
+
+internal fun settingsStorePackActionFor(pack: PackStoreSummary): SettingsStorePackAction = when (pack.deliveryMode) {
+    PackStoreDeliveryMode.DirectDownload -> SettingsStorePackAction.DownloadDirect
+    PackStoreDeliveryMode.ExternalCatalog -> when (pack.category) {
+        PackCategory.Maps -> SettingsStorePackAction.OpenMapSourceSelector
+        PackCategory.KnowledgeVault -> SettingsStorePackAction.OpenKnowledgeVaultSourceSelector
+        PackCategory.Llm -> SettingsStorePackAction.Disabled
+    }
+    PackStoreDeliveryMode.Placeholder -> SettingsStorePackAction.Disabled
+}
+
+private fun settingsStorePackActionLabel(action: SettingsStorePackAction): String = when (action) {
+    SettingsStorePackAction.DownloadDirect -> "Download"
+    SettingsStorePackAction.OpenMapSourceSelector -> "Build Job"
+    SettingsStorePackAction.OpenKnowledgeVaultSourceSelector -> "Browse"
+    SettingsStorePackAction.Disabled -> "Coming Soon"
+}
+
+internal fun settingsMapStorePackTypeLabel(pack: PackStoreSummary): String = when (pack.deliveryMode) {
+    PackStoreDeliveryMode.ExternalCatalog -> "Overlay catalog"
+    PackStoreDeliveryMode.DirectDownload -> "Base map"
+    PackStoreDeliveryMode.Placeholder -> "Coming soon"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,6 +185,28 @@ fun PackageStoreScreen(
                 }
             }
         }
+    }
+
+    uiState.mapSourceSelector?.let { selector ->
+        SettingsMapSourceSelectorSheet(
+            selector = selector,
+            onDismiss = packsViewModel::dismissMapSourceSelector,
+            onCreateJob = { optionId ->
+                packsViewModel.selectMapSourceOption(optionId)
+                packsViewModel.createMapDownloadJob()
+            },
+        )
+    }
+
+    uiState.knowledgeVaultSourceSelector?.let { selector ->
+        SettingsKnowledgeVaultSourceSelectorSheet(
+            selector = selector,
+            onDismiss = packsViewModel::dismissKnowledgeVaultSourceSelector,
+            onDownload = { optionId ->
+                packsViewModel.selectKnowledgeVaultSourceOption(optionId)
+                packsViewModel.downloadSelectedKnowledgeVaultSource()
+            },
+        )
     }
 
     val filteredAgentModels = remember(uiState.compatibleModels, query) {
@@ -343,14 +402,46 @@ fun PackageStoreScreen(
                 item { SectionEmptyState() }
             } else {
                 items(filteredMapPacks, key = { storePackListKey(it.id) }) { pack ->
+                    val action = settingsStorePackActionFor(pack)
                     StorePackCard(
                         pack = pack,
                         accent = SettingsAccentEmerald,
                         accentBg = TerraAccentDim,
                         installedLabel = if (settingsState.mapCatalog.activePackId == pack.id) "Active" else "Installed",
+                        actionText = settingsStorePackActionLabel(action),
                         progress = uiState.downloadProgressByPackId[pack.id],
-                        installed = settingsState.allPacks.any { it.id == pack.id },
-                        onDownload = { packsViewModel.downloadStorePack(pack.id) },
+                        installed = action == SettingsStorePackAction.DownloadDirect &&
+                            settingsState.allPacks.any { it.id == pack.id },
+                        onDownload = {
+                            when (action) {
+                                SettingsStorePackAction.DownloadDirect -> packsViewModel.downloadStorePack(pack.id)
+                                SettingsStorePackAction.OpenMapSourceSelector -> packsViewModel.openMapSourceSelector(pack.id)
+                                SettingsStorePackAction.OpenKnowledgeVaultSourceSelector,
+                                SettingsStorePackAction.Disabled,
+                                -> Unit
+                            }
+                        },
+                    )
+                }
+            }
+            if (uiState.generatedMapJobs.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Generated Map Jobs",
+                        color = SettingsTextPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                items(uiState.generatedMapJobs, key = { generatedMapJobListKey(it.packId) }) { job ->
+                    SettingsGeneratedMapJobCard(
+                        job = job,
+                        installed = settingsState.allPacks.any { it.id == job.packId },
+                        downloading = job.packId in uiState.downloadingPackIds,
+                        progress = uiState.downloadProgressByPackId[job.packId],
+                        onDownload = { packsViewModel.downloadGeneratedMapJob(job.packId) },
+                        onDismiss = { packsViewModel.dismissGeneratedMapJob(job.packId) },
                     )
                 }
             }
@@ -387,14 +478,26 @@ fun PackageStoreScreen(
                 item { SectionEmptyState() }
             } else {
                 items(filteredKnowledgePacks, key = { storePackListKey(it.id) }) { pack ->
+                    val action = settingsStorePackActionFor(pack)
                     StorePackCard(
                         pack = pack,
                         accent = SettingsAccentAmber,
                         accentBg = TerraWarnDim,
                         installedLabel = "Installed",
+                        actionText = settingsStorePackActionLabel(action),
                         progress = uiState.downloadProgressByPackId[pack.id],
-                        installed = settingsState.allPacks.any { it.id == pack.id },
-                        onDownload = { packsViewModel.downloadStorePack(pack.id) },
+                        installed = action == SettingsStorePackAction.DownloadDirect &&
+                            settingsState.allPacks.any { it.id == pack.id },
+                        onDownload = {
+                            when (action) {
+                                SettingsStorePackAction.DownloadDirect -> packsViewModel.downloadStorePack(pack.id)
+                                SettingsStorePackAction.OpenKnowledgeVaultSourceSelector ->
+                                    packsViewModel.openKnowledgeVaultSourceSelector(pack.id)
+                                SettingsStorePackAction.OpenMapSourceSelector,
+                                SettingsStorePackAction.Disabled,
+                                -> Unit
+                            }
+                        },
                     )
                 }
             }
@@ -418,6 +521,156 @@ fun PackageStoreScreen(
                     tint = SettingsBg,
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsMapSourceSelectorSheet(
+    selector: MapSourceSelectorState,
+    onDismiss: () -> Unit,
+    onCreateJob: (String) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Map Source Selector", color = SettingsTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            Text(
+                text = "Choose a country, province, or state boundary overlay. The job appears under Generated Map Jobs for download.",
+                color = SettingsTextSecondary,
+                fontSize = 12.sp,
+            )
+            when {
+                selector.loading -> {
+                    SettingsCard(padding = PaddingValues(16.dp)) {
+                        Text("Loading source regions", color = SettingsTextPrimary, fontSize = 14.sp)
+                        Text("Fetching published map scopes...", color = SettingsTextSecondary, fontSize = 12.sp)
+                    }
+                }
+
+                selector.options.isEmpty() -> SectionEmptyState()
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 560.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(selector.options, key = { it.id }) { option ->
+                            SettingsMapSourceOptionRow(
+                                option = option,
+                                onClick = { onCreateJob(option.id) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsKnowledgeVaultSourceSelectorSheet(
+    selector: KnowledgeVaultSourceSelectorState,
+    onDismiss: () -> Unit,
+    onDownload: (String) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Knowledge Source Selector", color = SettingsTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            when {
+                selector.loading -> {
+                    SettingsCard(padding = PaddingValues(16.dp)) {
+                        Text("Loading knowledge sources", color = SettingsTextPrimary, fontSize = 14.sp)
+                    }
+                }
+
+                selector.options.isEmpty() -> SectionEmptyState()
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 560.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(selector.options, key = { it.id }) { option ->
+                            SettingsKnowledgeSourceOptionRow(
+                                option = option,
+                                onClick = { onDownload(option.id) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsMapSourceOptionRow(
+    option: MapSourceOptionSummary,
+    onClick: () -> Unit,
+) {
+    SettingsCard(padding = PaddingValues(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(72.dp)
+                    .background(SettingsAccentEmerald, RoundedCornerShape(2.dp)),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(option.title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("${option.groupLabel} | ${option.regionLabel}", color = SettingsTextSecondary, fontSize = 11.sp)
+                Text(option.formatSpec, color = SettingsTextMuted, fontSize = 11.sp)
+            }
+            DownloadButton(
+                accent = SettingsAccentEmerald,
+                textColor = SettingsBg,
+                text = "Build Job",
+                onClick = onClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsKnowledgeSourceOptionRow(
+    option: KnowledgeVaultSourceOptionSummary,
+    onClick: () -> Unit,
+) {
+    SettingsCard(padding = PaddingValues(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(72.dp)
+                    .background(SettingsAccentAmber, RoundedCornerShape(2.dp)),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(option.title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("${option.groupLabel} | ${option.fileName}", color = SettingsTextSecondary, fontSize = 11.sp)
+                Text(option.sizeBytes.toReadableSize(), color = SettingsTextMuted, fontSize = 11.sp)
+            }
+            DownloadButton(
+                accent = SettingsAccentAmber,
+                textColor = SettingsBg,
+                text = "Download",
+                onClick = onClick,
+            )
         }
     }
 }
@@ -774,6 +1027,7 @@ private fun StorePackCard(
     accent: Color,
     accentBg: Color,
     installedLabel: String,
+    actionText: String = "Download",
     progress: Float?,
     installed: Boolean,
     onDownload: () -> Unit,
@@ -794,7 +1048,7 @@ private fun StorePackCard(
                     Text(pack.sizeBytes.toReadableSize(), color = SettingsTextSecondary, fontSize = 11.sp)
                 }
                 if (pack.category == PackCategory.Maps) {
-                    MetaChip("Base map", TerraAccentDim, SettingsAccentEmerald)
+                    MetaChip(settingsMapStorePackTypeLabel(pack), TerraAccentDim, SettingsAccentEmerald)
                 }
             }
             if (installed) {
@@ -805,7 +1059,61 @@ private fun StorePackCard(
                     Text("${(progress * 100).toInt()}%", color = accent, fontSize = 11.sp)
                 }
             } else {
-                DownloadButton(accent = accent, textColor = SettingsBg, onClick = onDownload)
+                DownloadButton(accent = accent, textColor = SettingsBg, text = actionText, onClick = onDownload)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsGeneratedMapJobCard(
+    job: GeneratedMapDownloadJob,
+    installed: Boolean,
+    downloading: Boolean,
+    progress: Float?,
+    onDownload: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    SettingsCard(padding = PaddingValues(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(88.dp)
+                    .background(SettingsAccentEmerald, RoundedCornerShape(2.dp)),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(job.title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(job.providerLabel, color = SettingsTextSecondary, fontSize = 11.sp)
+                Text(job.formatSpec, color = SettingsTextMuted, fontSize = 11.sp)
+                if (!installed && !downloading) {
+                    Text(
+                        text = "Dismiss Job",
+                        color = SettingsTextSecondary,
+                        fontSize = 11.sp,
+                        modifier = Modifier.clickable(onClick = onDismiss),
+                    )
+                }
+            }
+            if (installed) {
+                InstalledChip(label = "Installed", accent = SettingsAccentEmerald)
+            } else if (downloading || progress != null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(
+                        progress = { progress ?: 0f },
+                        color = SettingsAccentEmerald,
+                        modifier = Modifier.size(28.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Text("${((progress ?: 0f) * 100).toInt()}%", color = SettingsAccentEmerald, fontSize = 11.sp)
+                }
+            } else {
+                DownloadButton(
+                    accent = SettingsAccentEmerald,
+                    textColor = SettingsBg,
+                    text = "Download",
+                    onClick = onDownload,
+                )
             }
         }
     }
@@ -815,6 +1123,7 @@ private fun StorePackCard(
 private fun DownloadButton(
     accent: Color,
     textColor: Color,
+    text: String = "Download",
     onClick: () -> Unit,
 ) {
     Surface(
@@ -828,7 +1137,7 @@ private fun DownloadButton(
             modifier = Modifier.padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Download", color = textColor, fontSize = 12.sp)
+            Text(text, color = textColor, fontSize = 12.sp)
         }
     }
 }
@@ -901,6 +1210,8 @@ internal fun packageStoreVisionModelPacks(packs: List<PackStoreSummary>): List<P
 internal fun localPackListKey(id: String): String = "local:$id"
 
 internal fun storePackListKey(id: String): String = "store:$id"
+
+internal fun generatedMapJobListKey(id: String): String = "generated-map-job:$id"
 
 private fun isVisionPack(pack: PackSummary): Boolean =
     pack.modality == ModelModality.Vision || visionSupportText(pack.title, pack.fileName, pack.tags)

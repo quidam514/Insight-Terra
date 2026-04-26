@@ -55,6 +55,30 @@ class OfflineMapPackInspectorTest {
     }
 
     @Test
+    fun `inspect streams large geojson overlays without invalidating them`() {
+        val overlayFile = File.createTempFile("offline-map-large-overlay", ".geojson").apply {
+            writeText(
+                buildString {
+                    append("{\"type\":\"FeatureCollection\",\"features\":[")
+                    append(
+                        "{\"type\":\"Feature\",\"properties\":{\"name\":\"Canada\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-141.0,41.7],[-52.6,41.7],[-52.6,83.1],[-141.0,83.1],[-141.0,41.7]]]}}",
+                    )
+                    append("],\"metadata\":\"")
+                    append("x".repeat(2_000_000))
+                    append("\"}")
+                },
+            )
+        }
+
+        val descriptor = inspectOfflineMapTarget(overlayFile)
+
+        assertTrue(descriptor.isRenderable)
+        assertEquals(overlayFile.absolutePath, descriptor.overlayPath)
+        assertTrue(descriptor.validationErrors.isEmpty())
+        overlayFile.delete()
+    }
+
+    @Test
     fun `inspect accepts local style bundle as primary renderable basemap`() {
         val bundle = tempStyleBundle("style-primary")
 

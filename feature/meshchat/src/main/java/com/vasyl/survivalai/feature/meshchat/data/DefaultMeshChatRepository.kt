@@ -564,7 +564,7 @@ class DefaultMeshChatRepository internal constructor(
             lastLocationAtMs = if (canStoreLocation) location.capturedAtMs else peer.lastLocationAtMs,
         )
         peerStore.upsert(updatedPeer)
-        if (canStoreLocation && location.pathTrackingEnabled) {
+        if (canStoreLocation && prefs?.meshPathTrackingEnabled == true && location.pathTrackingEnabled) {
             recordPathPoint(
                 peerId = event.peerId,
                 location = location,
