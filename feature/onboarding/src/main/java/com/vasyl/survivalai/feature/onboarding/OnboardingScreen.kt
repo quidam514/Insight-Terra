@@ -2,6 +2,8 @@
 
 package com.vasyl.survivalai.feature.onboarding
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -72,7 +75,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import com.vasyl.survivalai.core.ui.R as UiR
 import kotlinx.coroutines.delay
 
@@ -102,6 +108,10 @@ private val ReadyChipBg = Color(0xFF0D2020)
 private val NeutralTierBadgeBg = Color(0xFF1A2A1A)
 private val LaunchDisabledBg = OnboardingSurfaceElevated
 private val LaunchDisabledText = TextMuted
+private val RequiredOnboardingPermissions = arrayOf(
+    Manifest.permission.ACCESS_FINE_LOCATION,
+    Manifest.permission.ACCESS_COARSE_LOCATION,
+)
 private val LogoRevealEasing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
 internal val OnboardingLogoTopPadding = 16.dp
 internal val ProgressDividerVerticalPadding = 8.dp
@@ -116,6 +126,22 @@ internal fun tierValueTextColor(): Color = TextPrimary
 fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        viewModel.beginAll(force = true)
+    }
+
+    LaunchedEffect(Unit) {
+        val permissionsGranted = RequiredOnboardingPermissions.all { permission ->
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        }
+        if (!permissionsGranted) {
+            permissionLauncher.launch(RequiredOnboardingPermissions)
+        }
+    }
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->

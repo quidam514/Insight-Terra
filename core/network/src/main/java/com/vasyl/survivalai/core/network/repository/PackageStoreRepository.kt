@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import com.google.gson.stream.JsonReader
+import java.net.URI
 
 enum class PackageStoreSourceMode(val label: String) {
     LiveRemote("Live Remote"),
@@ -613,8 +614,46 @@ internal fun PackManifestDto.toPackStoreSummaryOrNull(): PackStoreSummary? {
         sourceUrl = sourceUrl,
         sha256 = sha256.orEmpty(),
         downloadParts = downloadParts.toPackDownloadParts(),
-        downloadUrl = sourceUrl,
+        downloadUrl = resolveManifestDownloadUrl(sourceUrl),
     )
+}
+
+private fun resolveManifestDownloadUrl(sourceUrl: String): String {
+    if (sourceUrl.isBlank()) return ""
+    val normalizedSourceUrl = sourceUrl.trim()
+    val lowerSourceUrl = normalizedSourceUrl.lowercase()
+
+    if (lowerSourceUrl.contains("download=true") || lowerSourceUrl.contains("raw=true")) {
+        return normalizedSourceUrl
+    }
+
+    if (lowerSourceUrl.contains("huggingface.co") && lowerSourceUrl.contains("/resolve/")) {
+        return normalizedSourceUrl
+    }
+
+    val normalizedPath = runCatching { URI(normalizedSourceUrl).path.orEmpty() }
+        .getOrElse { normalizedSourceUrl }
+        .lowercase()
+
+    val hasDirectFileExtension = listOf(
+        ".gguf",
+        ".safetensors",
+        ".ggml",
+        ".onnx",
+        ".bin",
+        ".pt",
+        ".json",
+        ".geojson",
+        ".zip",
+        ".zim",
+        ".tar",
+        ".gz",
+        ".tgz",
+        ".tar.gz",
+        ".xz",
+    ).any { extension -> normalizedPath.endsWith(extension) }
+
+    return if (hasDirectFileExtension) normalizedSourceUrl else ""
 }
 
 internal fun MapSourceOptionDto.toMapSourceOptionSummary(): MapSourceOptionSummary = MapSourceOptionSummary(

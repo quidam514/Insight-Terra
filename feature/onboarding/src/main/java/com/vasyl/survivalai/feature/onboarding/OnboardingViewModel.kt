@@ -311,25 +311,20 @@ class OnboardingViewModel @Inject constructor(
             return
         }
 
-        if (!hasLocationPermission(appContext)) {
-            setMapSkipped(message = "Skipped (no GPS)")
-            return
-        }
-
-        val locationFix = acquireLocationFixWithRetry()
-        if (locationFix == null) {
-            setMapSkipped(message = "Skipped (no GPS)")
-            return
+        val locationFix = if (hasLocationPermission(appContext)) {
+            acquireLocationFixWithRetry()
+        } else {
+            null
         }
 
         val selectedMap = resolveMapPackRecommendations(
             options = mapSourceOptions,
             fix = locationFix,
-            fallbackRegion = null,
+            fallbackRegion = resolveDefaultMapFallbackRegion(),
         ).firstOrNull()
 
         if (selectedMap == null) {
-            setMapSkipped(message = "Skipped (no GPS)")
+            setMapSkipped(message = "Skipped (no map match)")
             return
         }
 
@@ -475,8 +470,8 @@ class OnboardingViewModel @Inject constructor(
             assignedPack = itemAssignments[ProvisioningItemId.VisionPack],
             completeCheck = { pack -> isPackInstalledLocally(pack.id) },
             completeMessage = "✓ Done",
+            isRequired = false,
         )
-
         val mapItem = buildDownloadItem(
             id = ProvisioningItemId.MapBoundaryOverlay,
             defaultTitle = resolvedMapLabel,
@@ -506,6 +501,7 @@ class OnboardingViewModel @Inject constructor(
         assignedPack: PackStoreSummary?,
         completeCheck: (PackStoreSummary) -> Boolean,
         completeMessage: String,
+        isRequired: Boolean = true,
     ): ProvisioningItemUiModel {
         if (override != null) {
             return ProvisioningItemUiModel(
@@ -526,7 +522,7 @@ class OnboardingViewModel @Inject constructor(
                 status = ProvisioningItemStatus.Pending,
                 progress = 0f,
                 detailMessage = "Queued",
-                isRequired = true,
+                isRequired = isRequired,
                 retryAvailable = false,
             )
         }
@@ -540,7 +536,7 @@ class OnboardingViewModel @Inject constructor(
                 downloadedBytes = assignedPack.sizeBytes.takeIf { it > 0L },
                 totalBytes = assignedPack.sizeBytes.takeIf { it > 0L },
                 detailMessage = completeMessage,
-                isRequired = true,
+                isRequired = isRequired,
                 retryAvailable = false,
             )
         }
@@ -555,7 +551,7 @@ class OnboardingViewModel @Inject constructor(
             downloadedBytes = snapshot.downloadedBytes,
             totalBytes = snapshot.totalBytes ?: assignedPack.sizeBytes.takeIf { it > 0L },
             detailMessage = snapshot.message,
-            isRequired = true,
+            isRequired = isRequired,
             retryAvailable = status == ProvisioningItemStatus.Failed,
         )
     }
@@ -573,6 +569,30 @@ class OnboardingViewModel @Inject constructor(
 
     private fun isMapPackRenderable(packId: String): Boolean = mapCatalogState.packs.any { packState ->
         packState.pack.id == packId && packState.descriptor.isPrimaryMapRenderable
+    }
+
+    private fun resolveDefaultMapFallbackRegion(): String? {
+        val groupLabels = mapSourceOptions
+            .map { it.groupLabel.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+        if (groupLabels.isEmpty()) return null
+
+        val preferredGroups = listOf(
+            "Canada",
+            "United States",
+            "Germany",
+            "France",
+            "Ukraine",
+            "Japan",
+        )
+        preferredGroups.firstOrNull { preferred ->
+            groupLabels.any { label -> label.equals(preferred, ignoreCase = true) }
+        }?.let { return it }
+
+        return groupLabels.firstOrNull { label ->
+            label.contains("Canada", ignoreCase = true) || label.contains("United States", ignoreCase = true)
+        } ?: groupLabels.firstOrNull()
     }
 
     private suspend fun acquireLocationFixWithRetry(): LocationFix? {
@@ -715,3 +735,4 @@ private fun HardwareProfile.toDeviceInfo(): DeviceInfo {
 }
 
 private fun Long.toGigabytes(): Double = this / 1024.0 / 1024.0 / 1024.0
+
