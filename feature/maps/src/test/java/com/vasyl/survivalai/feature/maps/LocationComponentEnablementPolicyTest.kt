@@ -44,4 +44,14 @@ class LocationComponentEnablementPolicyTest {
 
         assertEquals(true, enabledState)
     }
+
+    @Test
+    fun `permission granted after style load requests activation before enabling`() {
+        val action = resolveLocationComponentAction(
+            hasLocationPermission = true,
+            isLocationComponentActivated = false,
+        )
+
+        assertEquals(LocationComponentAction.ActivateAndEnable, action)
+    }
 }

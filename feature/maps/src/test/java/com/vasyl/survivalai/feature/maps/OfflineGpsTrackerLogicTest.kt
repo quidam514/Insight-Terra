@@ -87,4 +87,38 @@ class OfflineGpsTrackerLogicTest {
 
         assertEquals("Enable GPS to acquire an offline fix", label)
     }
+
+    @Test
+    fun `unavailable precise location state clears stale live fix`() {
+        val staleTelemetry = GpsTelemetry(
+            permissionGranted = true,
+            precisePermissionGranted = true,
+            providerEnabled = true,
+            latitude = 49.2827,
+            longitude = -123.1207,
+            lastFixEpochMillis = 1_000L,
+        )
+
+        assertTrue(
+            shouldClearUnavailableLocationFix(
+                telemetry = staleTelemetry,
+                permissionMode = LocationPermissionMode.None,
+                providerEnabled = true,
+            ),
+        )
+        assertTrue(
+            shouldClearUnavailableLocationFix(
+                telemetry = staleTelemetry,
+                permissionMode = LocationPermissionMode.Precise,
+                providerEnabled = false,
+            ),
+        )
+        assertTrue(
+            shouldClearUnavailableLocationFix(
+                telemetry = staleTelemetry,
+                permissionMode = LocationPermissionMode.Approximate,
+                providerEnabled = true,
+            ),
+        )
+    }
 }

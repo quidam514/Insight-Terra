@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationListenerCompat
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
+import com.vasyl.survivalai.core.common.model.isValidLocationSnapshot
 import com.vasyl.survivalai.core.common.model.toLocationSnapshotOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -38,15 +39,17 @@ class OfflineGpsTracker @Inject constructor(
     private var trackingMode = GpsTrackingMode.Passive
 
     private val locationListener = LocationListenerCompat { location ->
+        val snapshot = location.toSnapshot().takeIf(LocationSnapshot::isValidLocationSnapshot)
+            ?: return@LocationListenerCompat
         _telemetry.update { current ->
             current.copy(
-                latitude = location.latitude,
-                longitude = location.longitude,
+                latitude = snapshot.latitude,
+                longitude = snapshot.longitude,
                 accuracyMeters = location.accuracy.takeIf { location.hasAccuracy() },
                 speedMetersPerSecond = location.speed.takeIf { location.hasSpeed() },
                 bearingDegrees = location.bearing.takeIf { location.hasBearing() },
-                altitudeMeters = location.altitude.takeIf { location.hasAltitude() },
-                lastFixEpochMillis = System.currentTimeMillis(),
+                altitudeMeters = snapshot.altitudeMeters,
+                lastFixEpochMillis = snapshot.capturedAtEpochMillis,
                 statusLabel = when {
                     current.satellitesUsed > 0 -> "GNSS lock acquired"
                     current.providerEnabled -> "GPS fix acquired"
@@ -100,13 +103,28 @@ class OfflineGpsTracker @Inject constructor(
 
     fun refreshState() {
         val permissionMode = locationPermissionMode()
+        val providerEnabled = isGpsProviderEnabled()
+        if (callbacksRegistered && (permissionMode != LocationPermissionMode.Precise || !providerEnabled)) {
+            unregisterCallbacks()
+        }
         _telemetry.update { current ->
-            val refreshed = current.copy(
+            val availabilityRefreshed = current.copy(
                 permissionGranted = permissionMode != LocationPermissionMode.None,
                 precisePermissionGranted = permissionMode == LocationPermissionMode.Precise,
-                providerEnabled = isGpsProviderEnabled(),
+                providerEnabled = providerEnabled,
                 trackingActive = callbacksRegistered,
             )
+            val refreshed = if (
+                shouldClearUnavailableLocationFix(
+                    telemetry = availabilityRefreshed,
+                    permissionMode = permissionMode,
+                    providerEnabled = providerEnabled,
+                )
+            ) {
+                availabilityRefreshed.clearLocationFix()
+            } else {
+                availabilityRefreshed
+            }
             refreshed.copy(statusLabel = resolveGpsStatusLabel(refreshed, permissionMode))
         }
     }
@@ -159,22 +177,16 @@ class OfflineGpsTracker @Inject constructor(
         }
 
         trackingRequested = false
-        if (callbacksRegistered) {
-            runCatching {
-                locationManager.removeUpdates(locationListener)
-            }
-            runCatching {
-                locationManager.unregisterGnssStatusCallback(gnssCallback)
-            }
-        }
-        callbacksRegistered = false
+        unregisterCallbacks()
         refreshState()
     }
 
     fun currentSnapshotOrLastKnown(): LocationSnapshot? {
         refreshState()
         telemetry.value.toLocationSnapshotOrNull()?.let { return it }
+        if (locationPermissionMode() != LocationPermissionMode.Precise || !isGpsProviderEnabled()) return null
         return latestKnownLocation()?.toSnapshot()
+            ?.takeIf(LocationSnapshot::isValidLocationSnapshot)
     }
 
     @SuppressLint("MissingPermission")
@@ -252,6 +264,12 @@ class OfflineGpsTracker @Inject constructor(
     }
 
     private fun restartTrackingWithCurrentPolicy() {
+        unregisterCallbacks()
+        startTracking()
+    }
+
+    private fun unregisterCallbacks() {
+        if (!callbacksRegistered) return
         runCatching {
             locationManager.removeUpdates(locationListener)
         }
@@ -259,7 +277,6 @@ class OfflineGpsTracker @Inject constructor(
             locationManager.unregisterGnssStatusCallback(gnssCallback)
         }
         callbacksRegistered = false
-        startTracking()
     }
 }
 
@@ -343,3 +360,21 @@ internal fun resolveGpsStatusLabel(
     telemetry.trackingActive -> "Searching for satellites"
     else -> "GPS standby"
 }
+
+internal fun shouldClearUnavailableLocationFix(
+    telemetry: GpsTelemetry,
+    permissionMode: LocationPermissionMode,
+    providerEnabled: Boolean,
+): Boolean = telemetry.lastFixEpochMillis != null && (permissionMode != LocationPermissionMode.Precise || !providerEnabled)
+
+private fun GpsTelemetry.clearLocationFix(): GpsTelemetry = copy(
+    latitude = null,
+    longitude = null,
+    accuracyMeters = null,
+    speedMetersPerSecond = null,
+    bearingDegrees = null,
+    altitudeMeters = null,
+    lastFixEpochMillis = null,
+    satellitesInView = 0,
+    satellitesUsed = 0,
+)

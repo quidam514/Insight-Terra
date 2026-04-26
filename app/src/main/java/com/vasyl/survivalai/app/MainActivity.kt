@@ -327,6 +327,7 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
                 composable(mapsRoute) {
                     MapsScreen(
                         onEnterFullscreen = { navController.navigateToDestination(mapsFullscreenRoute) },
+                        onOpenChat = { navController.navigateToDestination(chatRoute) },
                         onOpenPacks = { navController.navigateToDestination(packsRoute) },
                         onOpenInsightStore = { navController.navigateToDestination(insightStoreRoute) },
                     )
@@ -335,6 +336,7 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
                     MapsScreen(
                         fullscreen = true,
                         onExitFullscreen = { navController.navigateUp() },
+                        onOpenChat = { navController.navigateToDestination(chatRoute) },
                         onOpenPacks = { navController.navigateToDestination(packsRoute) },
                         onOpenInsightStore = { navController.navigateToDestination(insightStoreRoute) },
                     )

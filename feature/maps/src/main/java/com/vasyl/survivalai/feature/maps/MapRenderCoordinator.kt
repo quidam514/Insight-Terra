@@ -618,7 +618,7 @@ class MapRenderCoordinator(
     ) {
         map.uiSettings.isCompassEnabled = false
         map.uiSettings.isLogoEnabled = false
-        map.uiSettings.isAttributionEnabled = false
+        map.uiSettings.isAttributionEnabled = true
         map.uiSettings.isTiltGesturesEnabled = true
         map.uiSettings.isRotateGesturesEnabled = true
         map.uiSettings.isDoubleTapGesturesEnabled = true
@@ -626,6 +626,12 @@ class MapRenderCoordinator(
         map.uiSettings.setCompassFadeFacingNorth(true)
         map.uiSettings.setCompassGravity(Gravity.TOP or Gravity.END)
         val density = host.resources.displayMetrics.density
+        map.uiSettings.setAttributionMargins(
+            (16 * density).toInt(),
+            (16 * density).toInt(),
+            (16 * density).toInt(),
+            (96 * density).toInt(),
+        )
         val compassMargin = (18 * density).toInt()
         map.uiSettings.setCompassMargins(0, compassMargin, compassMargin, 0)
         map.addOnCameraMoveStartedListener { reason ->
@@ -827,35 +833,39 @@ class MapRenderCoordinator(
         val context = mapView?.context ?: return
         val locationComponent = map.locationComponent
         val hasPermission = hasLocationPermission(context)
-        val enabledState = resolveLocationComponentEnabledState(
+        when (resolveLocationComponentAction(
             hasLocationPermission = hasPermission,
             isLocationComponentActivated = locationComponent.isLocationComponentActivated,
-        )
-        if (enabledState == null) {
-            return
+        )) {
+            LocationComponentAction.Noop -> return
+            LocationComponentAction.Disable -> {
+                locationComponent.setLocationComponentEnabled(false)
+                return
+            }
+            LocationComponentAction.ActivateAndEnable -> {
+                val density = context.resources.displayMetrics.density
+                val options = LocationComponentOptions.builder(context)
+                    .accuracyAlpha(0.18f)
+                    .accuracyColor(Color.parseColor("#3FCB93"))
+                    .foregroundTintColor(Color.parseColor("#7EE0BE"))
+                    .backgroundTintColor(Color.parseColor("#0A1720"))
+                    .bearingTintColor(Color.parseColor("#EAF8F2"))
+                    .pulseEnabled(true)
+                    .pulseColor(Color.parseColor("#61C79C"))
+                    .trackingGesturesManagement(true)
+                    .trackingInitialMoveThreshold(18f * density)
+                    .trackingMultiFingerMoveThreshold(72f * density)
+                    .build()
+                locationComponent.activateLocationComponent(
+                    LocationComponentActivationOptions.builder(context, style)
+                        .useDefaultLocationEngine(false)
+                        .locationComponentOptions(options)
+                        .build(),
+                )
+            }
+            LocationComponentAction.Enable -> Unit
         }
-        if (enabledState && !locationComponent.isLocationComponentActivated) {
-            val density = context.resources.displayMetrics.density
-            val options = LocationComponentOptions.builder(context)
-                .accuracyAlpha(0.18f)
-                .accuracyColor(Color.parseColor("#3FCB93"))
-                .foregroundTintColor(Color.parseColor("#7EE0BE"))
-                .backgroundTintColor(Color.parseColor("#0A1720"))
-                .bearingTintColor(Color.parseColor("#EAF8F2"))
-                .pulseEnabled(true)
-                .pulseColor(Color.parseColor("#61C79C"))
-                .trackingGesturesManagement(true)
-                .trackingInitialMoveThreshold(18f * density)
-                .trackingMultiFingerMoveThreshold(72f * density)
-                .build()
-            locationComponent.activateLocationComponent(
-                LocationComponentActivationOptions.builder(context, style)
-                    .useDefaultLocationEngine(false)
-                    .locationComponentOptions(options)
-                    .build(),
-            )
-        }
-        locationComponent.setLocationComponentEnabled(enabledState)
+        locationComponent.setLocationComponentEnabled(true)
     }
 
     @SuppressLint("MissingPermission")
@@ -863,16 +873,17 @@ class MapRenderCoordinator(
         val map = mapLibreMap ?: return
         val locationComponent = map.locationComponent
         val hasPermission = hasLocationPermission(mapView?.context ?: return)
-        val enabledState = resolveLocationComponentEnabledState(
+        when (resolveLocationComponentAction(
             hasLocationPermission = hasPermission,
             isLocationComponentActivated = locationComponent.isLocationComponentActivated,
-        )
-        if (enabledState == null) {
-            return
-        }
-        if (!enabledState) {
-            locationComponent.setLocationComponentEnabled(false)
-            return
+        )) {
+            LocationComponentAction.Noop -> return
+            LocationComponentAction.Disable -> {
+                locationComponent.setLocationComponentEnabled(false)
+                return
+            }
+            LocationComponentAction.ActivateAndEnable -> activateLocationComponent(currentStyle ?: return)
+            LocationComponentAction.Enable -> Unit
         }
         if (!locationComponent.isLocationComponentActivated) return
         val routeAwareTelemetry = activeRouteSnapshot.snappedLocation?.let { snappedPoint ->
@@ -1047,6 +1058,7 @@ class MapRenderCoordinator(
             runtime.overlayPath.orEmpty(),
             runtime.overlayGeoJson?.length?.toString().orEmpty(),
             runtime.overlayFeatures?.features()?.size?.toString().orEmpty(),
+            runtime.overlayContentFingerprint(),
         ).joinToString(":")
     }
 
@@ -1303,11 +1315,14 @@ private fun overlayAnnotationSignature(
                 runtime.bounds?.west?.toString().orEmpty(),
                 runtime.center?.lat?.toString().orEmpty(),
                 runtime.center?.lon?.toString().orEmpty(),
+                runtime.overlayContentFingerprint(),
             ).joinToString(":")
         },
     )
     append("#")
     append(overlayFeatures?.features()?.size ?: 0)
+    append("#")
+    append(overlayFeatures?.toJson()?.hashCode() ?: 0)
 }
 
 private fun buildOverlayAnnotationPolylines(
@@ -1380,10 +1395,28 @@ internal fun preferredSupportingOverlayPack(
 internal fun resolveLocationComponentEnabledState(
     hasLocationPermission: Boolean,
     isLocationComponentActivated: Boolean,
-): Boolean? = when {
-    !hasLocationPermission && !isLocationComponentActivated -> null
-    !hasLocationPermission -> false
-    else -> true
+): Boolean? = when (resolveLocationComponentAction(hasLocationPermission, isLocationComponentActivated)) {
+    LocationComponentAction.Noop -> null
+    LocationComponentAction.Disable -> false
+    LocationComponentAction.ActivateAndEnable,
+    LocationComponentAction.Enable -> true
+}
+
+internal enum class LocationComponentAction {
+    Noop,
+    Disable,
+    ActivateAndEnable,
+    Enable,
+}
+
+internal fun resolveLocationComponentAction(
+    hasLocationPermission: Boolean,
+    isLocationComponentActivated: Boolean,
+): LocationComponentAction = when {
+    !hasLocationPermission && !isLocationComponentActivated -> LocationComponentAction.Noop
+    !hasLocationPermission -> LocationComponentAction.Disable
+    !isLocationComponentActivated -> LocationComponentAction.ActivateAndEnable
+    else -> LocationComponentAction.Enable
 }
 
 internal fun recoverRenderStateAfterSuccessfulIdle(

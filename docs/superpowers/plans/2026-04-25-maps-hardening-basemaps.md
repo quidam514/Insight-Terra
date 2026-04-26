@@ -10,6 +10,15 @@
 
 ---
 
+## Current Dirty-Tree Status
+
+- the current worktree already includes the planned basemap-hardening code changes in `OfflineMapPackInspector`, `MapsRegionalCatalogRepository`, `MapRuntimeModels`, `MapsScreen`, `MapRenderCoordinator`, and the matching test files
+- the live continuation slice also adds saved-location integrity fixes, stale GPS fix cleanup, Home quick-action labeling, and explicit map-to-Chat handoff wiring
+- this audit pass added PMTiles archive coverage, saved-location integrity coverage, and aligned the stale internal `MapsScreenContent` snapshot handoff with the active navigation content path
+- review follow-up fixes prevent hidden corrupted saved-location rows from reserving visible titles, invalid `.geojson` sidecars from being exposed as overlays, and stale follow-mode context in the map coordinator
+- fresh verification now passes for `:core:data:testDebugUnitTest`, `:feature:maps:testDebugUnitTest`, and `:app:assembleDebug`
+- commit steps are intentionally recorded as deferred because no commit was requested in this pass
+
 ## File Structure
 
 - Modify `core/data/src/main/java/com/vasyl/survivalai/core/data/repository/OfflineMapPackInspector.kt` for stricter style-bundle and archive validation.
@@ -28,7 +37,7 @@
 - Modify: `core/data/src/test/java/com/vasyl/survivalai/core/data/repository/OfflineMapPackInspectorTest.kt`
 - Modify: `core/data/src/main/java/com/vasyl/survivalai/core/data/repository/OfflineMapPackInspector.kt`
 
-- [ ] **Step 1: Add failing tests for valid style bundles and unsupported archives**
+- [x] **Step 1: Add failing tests for valid style bundles and unsupported archives**
 
 Add tests shaped like:
 
@@ -61,13 +70,13 @@ fun `inspect rejects mbtiles archive directory until renderer support exists`() 
 
 Include `tempStyleBundle()` in this test file using the existing helper shape from `MapPackLifecycleManagerTest`.
 
-- [ ] **Step 2: Run tests and verify failure**
+- [x] **Step 2: Run tests and verify failure**
 
 Run: `./gradlew :core:data:testDebugUnitTest --tests com.vasyl.survivalai.core.data.repository.OfflineMapPackInspectorTest`
 
 Expected: the new MBTiles rejection test fails because the current inspector can still classify an otherwise valid style directory with `.mbtiles` as renderable.
 
-- [ ] **Step 3: Implement strict archive rejection**
+- [x] **Step 3: Implement strict archive rejection**
 
 In `inspectStyleFile`, before returning a renderable descriptor, reject unsupported archive-backed source types:
 
@@ -80,15 +89,15 @@ if (tileSourceType == MapTileSourceType.MBTILES || tileSourceType == MapTileSour
 }
 ```
 
-- [ ] **Step 4: Run tests and verify pass**
+- [x] **Step 4: Run tests and verify pass**
 
 Run: `./gradlew :core:data:testDebugUnitTest --tests com.vasyl.survivalai.core.data.repository.OfflineMapPackInspectorTest`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit deferred until explicitly requested**
 
-Run: `git add core/data/src/main/java/com/vasyl/survivalai/core/data/repository/OfflineMapPackInspector.kt core/data/src/test/java/com/vasyl/survivalai/core/data/repository/OfflineMapPackInspectorTest.kt && git commit -m "harden offline map pack validation"`
+No commit was created in this pass because the user did not request one.
 
 ### Task 2: Direct Basemap Options In Maps Downloader
 
@@ -96,7 +105,7 @@ Run: `git add core/data/src/main/java/com/vasyl/survivalai/core/data/repository/
 - Modify: `feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsRegionalCatalogRepository.kt`
 - Modify: `feature/maps/src/test/java/com/vasyl/survivalai/feature/maps/MapsRegionalDownloaderLogicTest.kt`
 
-- [ ] **Step 1: Add failing tests for direct-download map packs**
+- [x] **Step 1: Add failing tests for direct-download map packs**
 
 Add pure tests for helpers in `MapsRegionalDownloaderLogicTest.kt`:
 
@@ -127,13 +136,13 @@ fun `direct style bundle map pack is exposed as a basemap option`() {
 }
 ```
 
-- [ ] **Step 2: Run tests and verify failure**
+- [x] **Step 2: Run tests and verify failure**
 
 Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.feature.maps.MapsRegionalDownloaderLogicTest`
 
 Expected: FAIL because `toDirectBasemapOption()` does not exist.
 
-- [ ] **Step 3: Add helper functions and repository branching**
+- [x] **Step 3: Add helper functions and repository branching**
 
 Add internal helpers:
 
@@ -166,15 +175,15 @@ internal fun PackStoreSummary.toDirectBasemapOption(): MapSourceOptionSummary = 
 
 Update `fetchCatalog()` to include external catalogs and direct basemap packs. Update `fetchOptions(sourcePackId)` to return `listOf(pack.toDirectBasemapOption())` when `sourcePackId` is a direct basemap pack; otherwise call `packageStoreRepository.fetchMapSourceOptions(sourcePackId)`.
 
-- [ ] **Step 4: Run tests and verify pass**
+- [x] **Step 4: Run tests and verify pass**
 
 Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.feature.maps.MapsRegionalDownloaderLogicTest`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit deferred until explicitly requested**
 
-Run: `git add feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsRegionalCatalogRepository.kt feature/maps/src/test/java/com/vasyl/survivalai/feature/maps/MapsRegionalDownloaderLogicTest.kt && git commit -m "surface direct basemap downloads in maps"`
+No commit was created in this pass because the user did not request one.
 
 ### Task 3: Overlay Reload Fingerprints
 
@@ -182,7 +191,7 @@ Run: `git add feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsR
 - Modify: `feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsScreen.kt`
 - Modify: `feature/maps/src/test/java/com/vasyl/survivalai/feature/maps/MapsOverlayLogicTest.kt`
 
-- [ ] **Step 1: Add failing pure test for overlay key changes**
+- [x] **Step 1: Add failing pure test for overlay key changes**
 
 Add a pure helper test:
 
@@ -198,13 +207,13 @@ fun `supporting overlay key changes when geometry changes with same feature coun
 
 Use an existing `MapPackRuntime` constructor shape from maps tests and create `featureCollectionWithPoint()` locally.
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.feature.maps.MapsOverlayLogicTest`
 
 Expected: FAIL because no fingerprint helper exists.
 
-- [ ] **Step 3: Implement fingerprint helper**
+- [x] **Step 3: Implement fingerprint helper**
 
 Move the inline `supportingOverlayKey` construction to a pure helper:
 
@@ -221,15 +230,15 @@ internal fun List<MapPackRuntime>.supportingOverlayReloadKey(): String = joinToS
 
 Use `remember(supportingOverlayPacks) { supportingOverlayPacks.supportingOverlayReloadKey() }` in `OfflineMapPanel`.
 
-- [ ] **Step 4: Run test and verify pass**
+- [x] **Step 4: Run test and verify pass**
 
 Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.feature.maps.MapsOverlayLogicTest`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit deferred until explicitly requested**
 
-Run: `git add feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsScreen.kt feature/maps/src/test/java/com/vasyl/survivalai/feature/maps/MapsOverlayLogicTest.kt && git commit -m "refresh map overlays on content changes"`
+No commit was created in this pass because the user did not request one.
 
 ### Task 4: Late Location Permission Activation
 
@@ -237,7 +246,7 @@ Run: `git add feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsS
 - Modify: `feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapRenderCoordinator.kt`
 - Modify: `feature/maps/src/test/java/com/vasyl/survivalai/feature/maps/LocationComponentEnablementPolicyTest.kt`
 
-- [ ] **Step 1: Add failing test for activation action**
+- [x] **Step 1: Add failing test for activation action**
 
 Add a policy enum and test target:
 
@@ -253,13 +262,13 @@ fun `permission granted after style load requests activation before enabling`() 
 }
 ```
 
-- [ ] **Step 2: Run test and verify failure**
+- [x] **Step 2: Run test and verify failure**
 
 Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.feature.maps.LocationComponentEnablementPolicyTest`
 
 Expected: FAIL because `resolveLocationComponentAction` does not exist.
 
-- [ ] **Step 3: Implement action and reuse from coordinator**
+- [x] **Step 3: Implement action and reuse from coordinator**
 
 Add:
 
@@ -279,22 +288,22 @@ internal fun resolveLocationComponentAction(
 
 Keep `resolveLocationComponentEnabledState()` as a compatibility wrapper for existing tests. In `updateLocationComponent`, if action is `ActivateAndEnable`, call `activateLocationComponent(map.style ?: return)` before forcing the location update.
 
-- [ ] **Step 4: Run test and verify pass**
+- [x] **Step 4: Run test and verify pass**
 
 Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.feature.maps.LocationComponentEnablementPolicyTest`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit deferred until explicitly requested**
 
-Run: `git add feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapRenderCoordinator.kt feature/maps/src/test/java/com/vasyl/survivalai/feature/maps/LocationComponentEnablementPolicyTest.kt && git commit -m "activate map location after permission grant"`
+No commit was created in this pass because the user did not request one.
 
 ### Task 5: Attribution Visibility
 
 **Files:**
 - Modify: `feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapRenderCoordinator.kt`
 
-- [ ] **Step 1: Implement minimal attribution-safe UI setting**
+- [x] **Step 1: Implement minimal attribution-safe UI setting**
 
 In MapLibre UI setup, stop disabling attribution. Keep logo compact if needed, but leave attribution enabled:
 
@@ -303,33 +312,33 @@ uiSettings.isAttributionEnabled = true
 uiSettings.setAttributionMargins(16, 16, 16, 96)
 ```
 
-- [ ] **Step 2: Run maps unit tests**
+- [x] **Step 2: Run maps unit tests**
 
 Run: `./gradlew :feature:maps:testDebugUnitTest`
 
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit deferred until explicitly requested**
 
-Run: `git add feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapRenderCoordinator.kt && git commit -m "keep map attribution visible"`
+No commit was created in this pass because the user did not request one.
 
 ### Task 6: Final Verification
 
 **Files:**
 - No expected source edits unless verification exposes a bug.
 
-- [ ] **Step 1: Run targeted suites**
+- [x] **Step 1: Run targeted suites**
 
 Run: `./gradlew :core:data:testDebugUnitTest :feature:maps:testDebugUnitTest`
 
 Expected: PASS.
 
-- [ ] **Step 2: Run app assembly**
+- [x] **Step 2: Run app assembly**
 
 Run: `./gradlew :app:assembleDebug`
 
 Expected: PASS.
 
-- [ ] **Step 3: Record final status**
+- [x] **Step 3: Record final status**
 
 Summarize commits, tests, and any remaining limitation. If a full production road/topographic dataset URL is not present in the package-store catalog, state that the implementation supports installable style-bundle basemaps and the bundled Toronto style bundle, while actual region-scale basemap payload publication remains a catalog/data-publishing task.

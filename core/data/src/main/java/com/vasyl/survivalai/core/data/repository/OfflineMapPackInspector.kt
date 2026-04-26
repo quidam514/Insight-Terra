@@ -1,13 +1,13 @@
 package com.vasyl.survivalai.core.data.repository
 
 import android.util.Log
-import com.google.gson.stream.JsonReader
-import com.google.gson.stream.JsonToken
 import com.vasyl.survivalai.core.common.model.GeoBounds
 import com.vasyl.survivalai.core.common.model.MapRuntimeCenter
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
 import com.vasyl.survivalai.core.common.model.OfflineMapValidationDescriptor
 import com.vasyl.survivalai.core.common.model.PackSummary
+import com.vasyl.survivalai.core.common.model.isValidLatitude
+import com.vasyl.survivalai.core.common.model.isValidLongitude
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -150,6 +150,12 @@ private fun inspectStyleFile(
     if (!isMapStyleJsonObject(styleJson)) {
         return invalidDescriptor(
             "Map JSON must be a valid GeoJSON overlay or a MapLibre style pack.",
+            warnings = warnings,
+        )
+    }
+    if (tileSourceType == MapTileSourceType.MBTILES || tileSourceType == MapTileSourceType.PMTILES) {
+        return invalidDescriptor(
+            error = "${tileSourceType.archiveLabel()} archives are not renderable until a MapLibre archive resource pipeline is available.",
             warnings = warnings,
         )
     }
@@ -373,7 +379,7 @@ private fun resolveStyleFile(
 
 private fun resolveGeoJsonFile(directory: File): File? = directory.walkTopDown().firstOrNull { file ->
     file.isFile && when {
-        file.extension.equals("geojson", ignoreCase = true) -> true
+        file.extension.equals("geojson", ignoreCase = true) -> isValidGeoJsonPayload(file)
         file.extension.equals("json", ignoreCase = true) &&
             !file.name.equals("manifest.json", ignoreCase = true) &&
             !file.name.equals("style.json", ignoreCase = true) ->
@@ -407,9 +413,8 @@ private fun isMapStyleJsonObject(json: JSONObject): Boolean =
         json.optJSONArray("layers") != null
 
 private fun isValidGeoJsonPayload(file: File): Boolean = runCatching {
-    file.reader().use { reader ->
-        isGeoJsonObject(JsonReader(reader))
-    }
+    val json = JSONObject(file.readText())
+    isGeoJsonObject(json) && hasValidGeoJsonCoordinates(json)
 }.getOrDefault(false)
 
 private fun isGeoJsonObject(json: JSONObject): Boolean = when (json.optString("type")) {
@@ -420,66 +425,19 @@ private fun isGeoJsonObject(json: JSONObject): Boolean = when (json.optString("t
     else -> json.has("features") || json.has("geometry")
 }
 
-private fun isGeoJsonObject(reader: JsonReader): Boolean {
-    var type: String? = null
-    var hasFeatures = false
-    var hasGeometry = false
-    var hasCoordinates = false
-    var hasGeometries = false
-
-    if (reader.peek() != JsonToken.BEGIN_OBJECT) return false
-    reader.beginObject()
-    while (reader.hasNext()) {
-        when (reader.nextName()) {
-            "type" -> type = if (reader.peek() == JsonToken.STRING) reader.nextString() else {
-                reader.skipValue()
-                null
-            }
-
-            "features" -> {
-                hasFeatures = reader.peek() == JsonToken.BEGIN_ARRAY
-                reader.skipValue()
-            }
-
-            "geometry" -> {
-                hasGeometry = reader.peek() == JsonToken.BEGIN_OBJECT || reader.peek() == JsonToken.NULL
-                reader.skipValue()
-            }
-
-            "coordinates" -> {
-                hasCoordinates = reader.peek() == JsonToken.BEGIN_ARRAY
-                reader.skipValue()
-            }
-
-            "geometries" -> {
-                hasGeometries = reader.peek() == JsonToken.BEGIN_ARRAY
-                reader.skipValue()
-            }
-
-            else -> reader.skipValue()
-        }
-    }
-    reader.endObject()
-
-    return when (type) {
-        "FeatureCollection" -> hasFeatures
-        "Feature" -> hasGeometry
-        "Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon" -> hasCoordinates
-        "GeometryCollection" -> hasGeometries
-        else -> hasFeatures || hasGeometry
-    }
-}
-
 private fun parseJsonObject(content: String): JSONObject? = runCatching { JSONObject(content) }.getOrNull()
 
 private fun JSONObject.optDoubleOrNull(name: String): Double? =
-    if (has(name) && !isNull(name)) optDouble(name) else null
+    if (has(name) && !isNull(name)) optDouble(name).takeIf(Double::isFinite) else null
 
 private fun JSONObject.toGeoBounds(): GeoBounds? {
     val north = optDoubleOrNull("north") ?: return null
     val south = optDoubleOrNull("south") ?: return null
     val east = optDoubleOrNull("east") ?: return null
     val west = optDoubleOrNull("west") ?: return null
+    if (!isValidLatitude(north) || !isValidLatitude(south)) return null
+    if (!isValidLongitude(east) || !isValidLongitude(west)) return null
+    if (north < south) return null
     return GeoBounds(
         north = north,
         south = south,
@@ -491,12 +449,63 @@ private fun JSONObject.toGeoBounds(): GeoBounds? {
 private fun JSONObject.toRuntimeCenter(): MapRuntimeCenter? {
     val lat = optDoubleOrNull("lat") ?: return null
     val lon = optDoubleOrNull("lon") ?: return null
+    if (!isValidLatitude(lat) || !isValidLongitude(lon)) return null
+    val zoom = optDoubleOrNull("zoom")?.takeIf { it >= 0.0 }
     return MapRuntimeCenter(
         lat = lat,
         lon = lon,
-        zoom = optDoubleOrNull("zoom"),
+        zoom = zoom,
     )
 }
+
+private fun hasValidGeoJsonCoordinates(json: JSONObject): Boolean = when (json.optString("type")) {
+    "FeatureCollection" -> json.optJSONArray("features")?.allObjects(::hasValidGeoJsonCoordinates) == true
+    "Feature" -> json.optJSONObject("geometry")?.let(::hasValidGeoJsonCoordinates) ?: json.isNull("geometry")
+    "Point" -> json.optJSONArray("coordinates")?.isPosition() == true
+    "MultiPoint", "LineString" -> json.optJSONArray("coordinates")?.allPositions() == true
+    "MultiLineString", "Polygon" -> json.optJSONArray("coordinates")?.allNestedPositionArrays(depth = 1) == true
+    "MultiPolygon" -> json.optJSONArray("coordinates")?.allNestedPositionArrays(depth = 2) == true
+    "GeometryCollection" -> json.optJSONArray("geometries")?.allObjects(::hasValidGeoJsonCoordinates) == true
+    else -> false
+}
+
+private fun JSONArray.allObjects(predicate: (JSONObject) -> Boolean): Boolean {
+    if (length() == 0) return true
+    for (index in 0 until length()) {
+        val item = optJSONObject(index) ?: return false
+        if (!predicate(item)) return false
+    }
+    return true
+}
+
+private fun JSONArray.allPositions(): Boolean {
+    if (length() == 0) return false
+    for (index in 0 until length()) {
+        val position = optJSONArray(index) ?: return false
+        if (!position.isPosition()) return false
+    }
+    return true
+}
+
+private fun JSONArray.allNestedPositionArrays(depth: Int): Boolean {
+    if (depth == 0) return allPositions()
+    if (length() == 0) return false
+    for (index in 0 until length()) {
+        val nested = optJSONArray(index) ?: return false
+        if (!nested.allNestedPositionArrays(depth - 1)) return false
+    }
+    return true
+}
+
+private fun JSONArray.isPosition(): Boolean {
+    if (length() < 2) return false
+    val longitude = opt(0).asFiniteDoubleOrNull() ?: return false
+    val latitude = opt(1).asFiniteDoubleOrNull() ?: return false
+    val altitude = opt(2)?.asFiniteDoubleOrNull()
+    return isValidLongitude(longitude) && isValidLatitude(latitude) && (length() < 3 || altitude != null)
+}
+
+private fun Any?.asFiniteDoubleOrNull(): Double? = (this as? Number)?.toDouble()?.takeIf(Double::isFinite)
 
 private fun invalidDescriptor(
     error: String,
@@ -513,5 +522,11 @@ private fun isRemoteReference(value: String): Boolean =
 
 private fun hasUnsupportedScheme(value: String): Boolean =
     value.contains("://") && !value.startsWith("asset://") && !value.startsWith("file://") && !isRemoteReference(value)
+
+private fun MapTileSourceType.archiveLabel(): String = when (this) {
+    MapTileSourceType.MBTILES -> "MBTiles"
+    MapTileSourceType.PMTILES -> "PMTiles"
+    else -> name
+}
 
 private const val TAG = "OfflineMapInspector"

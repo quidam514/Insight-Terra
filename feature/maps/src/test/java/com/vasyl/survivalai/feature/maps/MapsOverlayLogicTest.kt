@@ -7,9 +7,13 @@ import com.vasyl.survivalai.core.common.model.LocationSnapshot
 import com.vasyl.survivalai.core.common.model.SavedMapViewport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.Point
 
 class MapsOverlayLogicTest {
     @Test
@@ -56,6 +60,31 @@ class MapsOverlayLogicTest {
                 hasSupportingOverlays = true,
             ),
         )
+    }
+
+    @Test
+    fun `supporting overlay key changes when geometry changes with same feature count`() {
+        val first = MapPackRuntime(
+            packId = "overlay",
+            displayName = "Overlay",
+            version = "2026.04",
+            storagePath = "/tmp/overlay.geojson",
+            overlayPath = "/tmp/overlay.geojson",
+            stylePath = null,
+            tileSourceType = MapTileSourceType.GEOJSON_OVERLAY,
+            bounds = null,
+            center = null,
+            minZoom = null,
+            maxZoom = null,
+            isInstalled = true,
+            isActive = false,
+            isRenderable = true,
+            validationErrors = emptyList(),
+            overlayFeatures = featureCollectionWithPoint(-79.0, 43.0),
+        )
+        val second = first.copy(overlayFeatures = featureCollectionWithPoint(-80.0, 44.0))
+
+        assertNotEquals(listOf(first).supportingOverlayReloadKey(), listOf(second).supportingOverlayReloadKey())
     }
 
     @Test
@@ -850,6 +879,7 @@ class MapsOverlayLogicTest {
         assertTrue(sheet.hasNavigationTarget)
         assertEquals("Navigating | 12.5 km | 14 min", sheet.statusLabel)
         assertTrue(sheet.navigation?.routeModes?.any { it.mode == MapRouteMode.Drive && it.selected } == true)
+        assertEquals("Attach route", sheet.attachmentLabel)
     }
 
     @Test
@@ -890,6 +920,22 @@ class MapsOverlayLogicTest {
         assertTrue(sheet.navigation?.canAddStop == true)
         assertEquals("Clear place", sheet.navigation?.clearLabel)
         assertTrue(sheet.navigation?.routeModes?.any { it.mode == MapRouteMode.Walk && it.selected } == true)
+        assertEquals("Attach place", sheet.attachmentLabel)
+    }
+
+    @Test
+    fun `bottom sheet ui exposes current fix attachment action by default`() {
+        val sheet = buildMapsBottomSheetUi(
+            state = MapsUiState(),
+            pipelineStatus = MapPipelineStatusUi(
+                installLabel = "No pack",
+                validationLabel = "Waiting",
+                activationLabel = "Inactive",
+                renderLabel = "Grid",
+            ),
+        )
+
+        assertEquals("Attach fix", sheet.attachmentLabel)
     }
 
     @Test
@@ -942,4 +988,7 @@ class MapsOverlayLogicTest {
         isRenderable = true,
         validationErrors = emptyList(),
     )
+
+    private fun featureCollectionWithPoint(longitude: Double, latitude: Double): FeatureCollection =
+        FeatureCollection.fromFeatures(listOf(Feature.fromGeometry(Point.fromLngLat(longitude, latitude))))
 }

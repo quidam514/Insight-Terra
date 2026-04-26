@@ -73,6 +73,7 @@ internal fun MapsNavigationScreenContent(
     fullscreen: Boolean,
     onEnterFullscreen: () -> Unit,
     onExitFullscreen: () -> Unit,
+    onOpenChat: () -> Unit,
     onOpenPacks: () -> Unit,
     onOpenInsightStore: () -> Unit,
 ) {
@@ -253,6 +254,7 @@ internal fun MapsNavigationScreenContent(
                         bitmap = bitmap,
                         caption = buildMapSnapshotContextSummary(uiState),
                     )
+                    onOpenChat()
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -496,6 +498,13 @@ internal fun MapsNavigationScreenContent(
                 }
             },
             onOpenOfflineMaps = onOpenPacks,
+            onAttachToChat = {
+                when {
+                    uiState.activeNavigationPlace != null -> viewModel.queueActiveNavigationBriefForChat(onOpenChat)
+                    uiState.selectedPlace != null -> viewModel.queueSelectedPlaceForChat(onOpenChat)
+                    else -> viewModel.queueCurrentLocationForChat(onOpenChat)
+                }
+            },
             onToggleGrid = viewModel::toggleGrid,
             onOpenPackages = onOpenInsightStore,
             onSetRouteMode = {

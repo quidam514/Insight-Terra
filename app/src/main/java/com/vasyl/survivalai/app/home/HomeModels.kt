@@ -293,10 +293,9 @@ internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
 internal fun buildQuickActions(snapshot: HomeSnapshot): List<QuickActionChip> =
     buildQuickActions(snapshot, buildRecentSession(snapshot) != null)
 
-@Suppress("UNUSED_PARAMETER")
 internal fun buildQuickActions(snapshot: HomeSnapshot, hasRecentSession: Boolean): List<QuickActionChip> {
     val activeMapName = snapshot.mapCatalog.activePack?.pack?.title
-    val mapLabel = if (activeMapName != null) "Toronto St." else "Toronto St."
+    val mapLabel = activeMapName?.takeIf(String::isNotBlank) ?: "Maps"
     return buildList {
         add(
             QuickActionChip(

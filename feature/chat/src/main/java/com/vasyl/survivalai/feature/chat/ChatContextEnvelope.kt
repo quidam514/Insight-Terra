@@ -187,11 +187,23 @@ private fun StringBuilder.appendAttachmentDetails(attachment: ChatAttachmentUi) 
             appendLine(extractedText.replace(Regex("\\s+"), " ").take(220))
         }
     }
-    val compactContext = compactContextSummary(attachment.contextSummary)
-        .takeIf { it.isNotBlank() && it != attachment.promptSummary }
-    compactContext?.let { context ->
-        append("  Context: ")
-        appendLine(context)
+    if (shouldPreserveStructuredAttachmentContext(attachment.typeLabel)) {
+        structuredContextSummary(attachment.contextSummary)
+            .takeIf { it.isNotBlank() && it != attachment.promptSummary }
+            ?.let { context ->
+                appendLine("  Context:")
+                context.lineSequence().forEach { line ->
+                    append("  ")
+                    appendLine(line)
+                }
+            }
+    } else {
+        val compactContext = compactContextSummary(attachment.contextSummary)
+            .takeIf { it.isNotBlank() && it != attachment.promptSummary }
+        compactContext?.let { context ->
+            append("  Context: ")
+            appendLine(context)
+        }
     }
 }
 
@@ -373,6 +385,17 @@ private fun compactContextSummary(summary: String): String = summary
     .replace(Regex("\\s+"), " ")
     .trim()
     .take(220)
+
+private fun structuredContextSummary(summary: String): String = summary
+    .trim()
+    .lineSequence()
+    .map(String::trim)
+    .filter(String::isNotBlank)
+    .joinToString("\n")
+    .take(2_000)
+
+private fun shouldPreserveStructuredAttachmentContext(typeLabel: String): Boolean =
+    typeLabel in setOf("Location", "Navigation Brief", "Map Snapshot")
 
 private fun String.wordCount(): Int = split(Regex("\\s+"))
     .count { it.isNotBlank() }

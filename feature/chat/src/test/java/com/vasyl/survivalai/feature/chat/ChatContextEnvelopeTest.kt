@@ -220,6 +220,45 @@ class ChatContextEnvelopeTest {
     }
 
     @Test
+    fun `map navigation attachment preserves structured details for the main model`() {
+        val longPrefix = "Telemetry: " + "x".repeat(240)
+        val envelope = buildChatContextEnvelope(
+            moduleLabel = "Maps",
+            mode = ChatMode.Location,
+            prompt = "brief me",
+            conversationContext = "",
+            activeArtifact = null,
+            attachments = listOf(
+                ChatAttachmentUi(
+                    id = "nav-1",
+                    name = "Navigation brief Ridge Camp",
+                    typeLabel = "Navigation Brief",
+                    contextSummary = """
+                        Navigation brief from Maps
+                        $longPrefix
+                        Target: Ridge Camp @ 49.2827, -123.1207
+                        STRUCTURED_ROUTE_MARKER: bearing=312 distanceMeters=1400 stale=false
+                    """.trimIndent(),
+                    localPath = "",
+                    promptSummary = "Ridge Camp route",
+                ),
+            ),
+            plantContext = "",
+            locationContext = "",
+            vaultContext = "",
+        )
+
+        val sections = buildChatSystemSections(
+            envelope = envelope,
+            activeAgentPromptBlock = "",
+        )
+
+        val attachmentSection = sections.first { it.contains("## Active Attachments") }
+        assertTrue(attachmentSection.contains("Target: Ridge Camp @ 49.2827, -123.1207"))
+        assertTrue(attachmentSection.contains("STRUCTURED_ROUTE_MARKER: bearing=312 distanceMeters=1400 stale=false"))
+    }
+
+    @Test
     fun `prior attachment follow up resolves from stored attachment metadata`() {
         val artifact = resolveChatActiveArtifact(
             prompt = "tell me more about it",

@@ -1918,6 +1918,7 @@ fun MapsScreen(
     fullscreen: Boolean = false,
     onEnterFullscreen: () -> Unit = {},
     onExitFullscreen: () -> Unit = {},
+    onOpenChat: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
     onOpenInsightStore: () -> Unit = {},
 ) {
@@ -1926,6 +1927,7 @@ fun MapsScreen(
         fullscreen = fullscreen,
         onEnterFullscreen = onEnterFullscreen,
         onExitFullscreen = onExitFullscreen,
+        onOpenChat = onOpenChat,
         onOpenPacks = onOpenPacks,
         onOpenInsightStore = onOpenInsightStore,
     )
@@ -2115,6 +2117,7 @@ private fun MapsScreenContent(
                         bitmap = bitmap,
                         caption = buildMapSnapshotContextSummary(uiState),
                     )
+                    onOpenChat()
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -3525,14 +3528,10 @@ internal fun OfflineMapPanel(
     }
     val streetLabels by coordinator.streetLabels.collectAsState()
     val supportingOverlayKey = remember(supportingOverlayPacks) {
-        supportingOverlayPacks.joinToString(separator = "|") { overlayPack ->
-            listOf(
-                overlayPack.packId,
-                overlayPack.storagePath,
-                overlayPack.overlayPath.orEmpty(),
-                overlayPack.overlayFeatures?.features()?.size?.toString().orEmpty(),
-            ).joinToString(":")
-        }
+        supportingOverlayPacks.supportingOverlayReloadKey()
+    }
+    val activeOverlayKey = remember(activeMapPack) {
+        activeMapPack?.overlayContentFingerprint().orEmpty()
     }
     var manualMapCenter by remember { mutableStateOf<LatLng?>(null) }
     var lastFollowSnapshot by remember { mutableStateOf<LocationSnapshot?>(null) }
@@ -3614,6 +3613,7 @@ internal fun OfflineMapPanel(
         activeMapPack?.packId,
         activeMapPack?.resolvedStyleJson,
         activeMapPack?.stylePath,
+        activeOverlayKey,
         supportingOverlayKey,
     ) {
         coordinator.loadPack(
@@ -3650,7 +3650,10 @@ internal fun OfflineMapPanel(
         manualMapCenter?.latitude,
         manualMapCenter?.longitude,
         activeMapPack?.packId,
+        activeOverlayKey,
+        supportingOverlayKey,
         showGrid,
+        followUser,
         searchQuery,
         routeMode,
         mapLabelLocale,

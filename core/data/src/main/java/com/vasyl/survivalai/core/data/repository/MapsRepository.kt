@@ -6,6 +6,9 @@ import com.vasyl.survivalai.core.common.model.SavedMapTrack
 import com.vasyl.survivalai.core.common.model.SavedMapTrackSummary
 import com.vasyl.survivalai.core.common.model.SavedLocationSummary
 import com.vasyl.survivalai.core.common.model.haversineDistanceMeters
+import com.vasyl.survivalai.core.common.model.isValidLatitude
+import com.vasyl.survivalai.core.common.model.isValidLocationSnapshot
+import com.vasyl.survivalai.core.common.model.isValidLongitude
 import com.vasyl.survivalai.core.common.model.totalTrailDistanceMeters
 import com.vasyl.survivalai.core.data.db.dao.MapsDao
 import com.vasyl.survivalai.core.data.db.entity.SavedLocationEntity
@@ -18,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -72,7 +76,7 @@ class MapsRepository @Inject constructor(
     private val savedTracks = MutableStateFlow(loadSavedTracks())
 
     fun observeSavedLocations(): Flow<List<SavedLocationSummary>> = mapsDao.observeAll().map { locations ->
-        locations.map {
+        locations.filter(::isValidSavedLocationEntity).map {
             SavedLocationSummary(
                 id = it.id,
                 title = it.title,
@@ -120,13 +124,17 @@ class MapsRepository @Inject constructor(
         longitude: Double,
         capturedAtEpochMillis: Long = System.currentTimeMillis(),
     ) {
-        require(latitude in -90.0..90.0) { "Latitude must be between -90 and 90 degrees." }
-        require(longitude in -180.0..180.0) { "Longitude must be between -180 and 180 degrees." }
+        require(isValidLatitude(latitude)) { "Latitude must be between -90 and 90 degrees." }
+        require(isValidLongitude(longitude)) { "Longitude must be between -180 and 180 degrees." }
+        require(capturedAtEpochMillis > 0L) { "Location capture time must be valid." }
+        val existingTitles = mapsDao.observeAll().first()
+            .filter(::isValidSavedLocationEntity)
+            .map(SavedLocationEntity::title)
         mapsDao.insert(
             SavedLocationEntity(
-                title = title,
-                note = note,
-                category = category,
+                title = uniqueSavedLocationTitle(title, existingTitles),
+                note = note.trim(),
+                category = category.trim(),
                 latitude = latitude,
                 longitude = longitude,
                 capturedAt = capturedAtEpochMillis,
@@ -144,11 +152,15 @@ class MapsRepository @Inject constructor(
         note: String,
         category: String,
     ) {
+        val existingTitles = mapsDao.observeAll().first()
+            .filterNot { it.id == locationId }
+            .filter(::isValidSavedLocationEntity)
+            .map(SavedLocationEntity::title)
         mapsDao.updateLocation(
             locationId = locationId,
-            title = title,
-            note = note,
-            category = category,
+            title = uniqueSavedLocationTitle(title, existingTitles),
+            note = note.trim(),
+            category = category.trim(),
         )
     }
 
@@ -535,4 +547,30 @@ private fun parseRecentMapPlace(item: JSONObject): RecentMapPlaceSummary? {
             System.currentTimeMillis(),
         ),
     )
+}
+
+private const val DEFAULT_SAVED_LOCATION_TITLE = "Untitled waypoint"
+
+private fun isValidSavedLocationEntity(location: SavedLocationEntity): Boolean =
+    LocationSnapshot(
+        latitude = location.latitude,
+        longitude = location.longitude,
+        accuracyMeters = null,
+        capturedAtEpochMillis = location.capturedAt,
+    ).isValidLocationSnapshot()
+
+private fun uniqueSavedLocationTitle(
+    requestedTitle: String,
+    existingTitles: List<String>,
+): String {
+    val baseTitle = requestedTitle.trim().ifBlank { DEFAULT_SAVED_LOCATION_TITLE }
+    val existing = existingTitles.map { it.trim().lowercase() }.toSet()
+    if (baseTitle.lowercase() !in existing) return baseTitle
+
+    var index = 2
+    while (true) {
+        val candidate = "$baseTitle ($index)"
+        if (candidate.lowercase() !in existing) return candidate
+        index += 1
+    }
 }

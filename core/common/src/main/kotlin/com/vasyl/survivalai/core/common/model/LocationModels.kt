@@ -73,6 +73,10 @@ fun GpsTelemetry.toLocationSnapshotOrNull(): LocationSnapshot? {
     val latitudeValue = latitude ?: return null
     val longitudeValue = longitude ?: return null
     val capturedAt = lastFixEpochMillis ?: return null
+    if (!isValidLatitude(latitudeValue) || !isValidLongitude(longitudeValue)) return null
+    if (capturedAt <= 0L) return null
+    if (accuracyMeters != null && (!accuracyMeters.isFinite() || accuracyMeters < 0f)) return null
+    if (altitudeMeters != null && !altitudeMeters.isFinite()) return null
     return LocationSnapshot(
         latitude = latitudeValue,
         longitude = longitudeValue,
@@ -81,3 +85,14 @@ fun GpsTelemetry.toLocationSnapshotOrNull(): LocationSnapshot? {
         altitudeMeters = altitudeMeters,
     )
 }
+
+fun isValidLatitude(latitude: Double): Boolean = latitude.isFinite() && latitude in -90.0..90.0
+
+fun isValidLongitude(longitude: Double): Boolean = longitude.isFinite() && longitude in -180.0..180.0
+
+fun LocationSnapshot.isValidLocationSnapshot(): Boolean =
+    isValidLatitude(latitude) &&
+        isValidLongitude(longitude) &&
+        capturedAtEpochMillis > 0L &&
+        accuracyMeters?.let { it.isFinite() && it >= 0f } != false &&
+        altitudeMeters?.isFinite() != false

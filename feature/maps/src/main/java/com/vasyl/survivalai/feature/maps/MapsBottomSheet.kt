@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Assistant
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.GridOn
@@ -57,6 +58,7 @@ internal data class MapsBottomSheetUi(
     val pendingOfflineCount: Int,
     val hasSelectedPlace: Boolean,
     val hasNavigationTarget: Boolean,
+    val attachmentLabel: String,
     val navigation: MapsBottomSheetNavigationUi? = null,
 )
 
@@ -241,6 +243,11 @@ internal fun buildMapsBottomSheetUi(
         pendingOfflineCount = pendingOfflineCount,
         hasSelectedPlace = state.selectedPlace != null,
         hasNavigationTarget = state.activeNavigationPlace != null,
+        attachmentLabel = when {
+            state.activeNavigationPlace != null -> "Attach route"
+            state.selectedPlace != null -> "Attach place"
+            else -> "Attach fix"
+        },
         navigation = navigationUi,
     )
 }
@@ -284,6 +291,7 @@ internal fun MapsBottomSheet(
     onNavigate: () -> Unit,
     onSaveLocation: () -> Unit,
     onOpenOfflineMaps: () -> Unit,
+    onAttachToChat: () -> Unit,
     onToggleGrid: () -> Unit,
     onOpenPackages: () -> Unit,
     onSetRouteMode: (MapRouteMode) -> Unit,
@@ -373,6 +381,18 @@ internal fun MapsBottomSheet(
                             )
                         },
                         onClick = onSaveLocation,
+                    )
+                    BottomSheetIconAction(
+                        label = ui.attachmentLabel,
+                        highlighted = ui.hasNavigationTarget || ui.hasSelectedPlace,
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Assistant,
+                                contentDescription = "Attach map context to Agent",
+                                tint = if (ui.hasNavigationTarget || ui.hasSelectedPlace) AccentColor else SheetTextPrimary,
+                            )
+                        },
+                        onClick = onAttachToChat,
                     )
                     BottomSheetIconAction(
                         label = "Offline",

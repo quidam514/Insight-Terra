@@ -27,6 +27,28 @@ data class MapPackRuntime(
     val overlayFeatures: FeatureCollection? = null,
 )
 
+internal fun List<MapPackRuntime>.supportingOverlayReloadKey(): String = joinToString(separator = "|") { overlayPack ->
+    listOf(
+        overlayPack.packId,
+        overlayPack.storagePath,
+        overlayPack.overlayPath.orEmpty(),
+        overlayPack.overlayGeoJson.contentFingerprint(),
+        overlayPack.overlayFeatures.contentFingerprint(),
+    ).joinToString(":")
+}
+
+internal fun MapPackRuntime.overlayContentFingerprint(): String = listOf(
+    overlayPath.orEmpty(),
+    overlayGeoJson.contentFingerprint(),
+    overlayFeatures.contentFingerprint(),
+).joinToString(":")
+
+private fun String?.contentFingerprint(): String = orEmpty().let { value ->
+    listOf(value.length.toString(), value.hashCode().toString()).joinToString("/")
+}
+
+private fun FeatureCollection?.contentFingerprint(): String = this?.toJson().contentFingerprint()
+
 sealed interface MapRenderState {
     data object Uninitialized : MapRenderState
     data object ValidatingPack : MapRenderState

@@ -226,9 +226,25 @@ class HomeDashboardLogicTest {
             ),
         )
 
-        assertEquals(listOf("New Chat", "Toronto St.", "My Library"), actions.map { it.label })
+        assertEquals(listOf("New Chat", "Toronto Street Detail", "My Library"), actions.map { it.label })
         assertEquals(listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenLibrary), actions.map { it.action })
         assertTrue(actions.single { it.action == HomeAction.OpenMaps }.active)
+    }
+
+    @Test
+    fun `map quick action uses active map title when available`() {
+        val actions = buildQuickActions(
+            HomeSnapshot(
+                nowMillis = NOW,
+                elapsedRealtimeMillis = 60_000L,
+                mapCatalog = OfflineMapCatalogState(
+                    activePackId = "bc-terrain",
+                    packs = listOf(activeMapPack().copy(pack = activeMapPack().pack.copy(title = "BC Terrain"))),
+                ),
+            ),
+        )
+
+        assertEquals("BC Terrain", actions.single { it.action == HomeAction.OpenMaps }.label)
     }
 
     @Test
