@@ -130,7 +130,11 @@ class PackageStoreRepository @Inject constructor(
             "Package staging directory could not be prepared."
         }
 
-        if (pack.category == PackCategory.Maps && pack.sourceUrl.contains("geoboundaries.org/api/current/")) {
+        if (
+            pack.category == PackCategory.Maps &&
+            pack.sourceUrl.contains("geoboundaries.org/api/current/") &&
+            (pack.downloadUrl.isBlank() || pack.downloadUrl == pack.sourceUrl)
+        ) {
             return@withContext downloadGeoBoundariesOverlay(
                 pack = pack,
                 stagingDirectory = stagingDirectory,
@@ -431,15 +435,15 @@ class PackageStoreRepository @Inject constructor(
             add("geometry", JsonObject().apply {
                 addProperty("type", "Point")
                 add("coordinates", JsonArray().apply {
-                    add((bounds.first + bounds.second) / 2.0)
-                    add((bounds.third + bounds.fourth) / 2.0)
+                    add(bounds.centerLongitude())
+                    add(bounds.centerLatitude())
                 })
             })
         }
         features.add(marker)
     }
 
-    private fun calculateFeatureBounds(features: JsonArray): Quadruple<Double, Double, Double, Double>? {
+    private fun calculateFeatureBounds(features: JsonArray): BoundaryBounds? {
         var minLongitude = Double.POSITIVE_INFINITY
         var maxLongitude = Double.NEGATIVE_INFINITY
         var minLatitude = Double.POSITIVE_INFINITY
@@ -460,7 +464,12 @@ class PackageStoreRepository @Inject constructor(
             minLatitude.isFinite() &&
             maxLatitude.isFinite()
         ) {
-            Quadruple(minLongitude, maxLongitude, minLatitude, maxLatitude)
+            BoundaryBounds(
+                minLongitude = minLongitude,
+                maxLongitude = maxLongitude,
+                minLatitude = minLatitude,
+                maxLatitude = maxLatitude,
+            )
         } else {
             null
         }
@@ -735,15 +744,15 @@ private fun pushBoundaryCenterMarker(features: JsonArray, title: String) {
         add("geometry", JsonObject().apply {
             addProperty("type", "Point")
             add("coordinates", JsonArray().apply {
-                add((bounds.first + bounds.second) / 2.0)
-                add((bounds.third + bounds.fourth) / 2.0)
+                add(bounds.centerLongitude())
+                add(bounds.centerLatitude())
             })
         })
     }
     features.add(marker)
 }
 
-private fun calculateBoundaryBounds(features: JsonArray): Quadruple<Double, Double, Double, Double>? {
+private fun calculateBoundaryBounds(features: JsonArray): BoundaryBounds? {
     var minLongitude = Double.POSITIVE_INFINITY
     var maxLongitude = Double.NEGATIVE_INFINITY
     var minLatitude = Double.POSITIVE_INFINITY
@@ -764,7 +773,12 @@ private fun calculateBoundaryBounds(features: JsonArray): Quadruple<Double, Doub
         minLatitude.isFinite() &&
         maxLatitude.isFinite()
     ) {
-        Quadruple(minLongitude, maxLongitude, minLatitude, maxLatitude)
+        BoundaryBounds(
+            minLongitude = minLongitude,
+            maxLongitude = maxLongitude,
+            minLatitude = minLatitude,
+            maxLatitude = maxLatitude,
+        )
     } else {
         null
     }
@@ -808,9 +822,33 @@ private fun JsonObject.getJsonObjectOrNull(name: String): JsonObject? = get(name
     ?.takeIf(JsonElement::isJsonObject)
     ?.asJsonObject
 
-private data class Quadruple<A, B, C, D>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D,
-)
+private data class BoundaryBounds(
+    val minLongitude: Double,
+    val maxLongitude: Double,
+    val minLatitude: Double,
+    val maxLatitude: Double,
+) {
+    fun centerLatitude(): Double = (minLatitude + maxLatitude) / 2.0
+
+    fun centerLongitude(): Double {
+        val west = normalizeBoundaryLongitude(minLongitude)
+        val east = normalizeBoundaryLongitude(maxLongitude)
+        val span = east - west
+        return if (span <= 180.0) {
+            (west + east) / 2.0
+        } else {
+            normalizeBoundaryLongitude(((west + 360.0) + east) / 2.0)
+        }
+    }
+}
+
+private fun normalizeBoundaryLongitude(longitude: Double): Double {
+    var normalized = longitude % 360.0
+    if (normalized <= -180.0) {
+        normalized += 360.0
+    }
+    if (normalized > 180.0) {
+        normalized -= 360.0
+    }
+    return normalized
+}

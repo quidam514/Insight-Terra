@@ -163,8 +163,8 @@ function maybePushCenterMarker(features: GeoJsonFeature[], title: string) {
         geometry: {
             type: "Point",
             coordinates: [
-                (bounds.minLongitude + bounds.maxLongitude) / 2,
-                (bounds.minLatitude + bounds.maxLatitude) / 2,
+                centerLongitude(bounds),
+                centerLatitude(bounds),
             ],
         },
     });
@@ -200,6 +200,37 @@ function calculateFeatureBounds(features: readonly GeoJsonFeature[]) {
         minLatitude,
         maxLatitude,
     };
+}
+
+function centerLatitude(bounds: {
+    minLatitude: number;
+    maxLatitude: number;
+}): number {
+    return (bounds.minLatitude + bounds.maxLatitude) / 2;
+}
+
+function centerLongitude(bounds: {
+    minLongitude: number;
+    maxLongitude: number;
+}): number {
+    const west = normalizeLongitude(bounds.minLongitude);
+    const east = normalizeLongitude(bounds.maxLongitude);
+    const span = east - west;
+    if (span <= 180) {
+        return (west + east) / 2;
+    }
+    return normalizeLongitude(((west + 360) + east) / 2);
+}
+
+function normalizeLongitude(longitude: number): number {
+    let normalized = longitude % 360;
+    if (normalized <= -180) {
+        normalized += 360;
+    }
+    if (normalized > 180) {
+        normalized -= 360;
+    }
+    return normalized;
 }
 
 function extendBounds(

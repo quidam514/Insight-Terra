@@ -23,9 +23,9 @@ import com.vasyl.survivalai.feature.meshchat.transport.MeshMessageNotifier
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -839,11 +839,11 @@ private fun repositoryEnvironment(
         object : MeshMessageStore {
             private val delegate = InMemoryMeshMessageStore(messages)
 
-            override suspend fun insert(message: MeshMessageEntity) {
+            override suspend fun insert(message: MeshMessageEntity): Boolean {
                 check(conversations.containsKey(message.conversationId)) {
                     "Conversation must exist before inserting a message."
                 }
-                delegate.insert(message)
+                return delegate.insert(message)
             }
 
             override suspend fun getByMessageId(messageId: String): MeshMessageEntity? =
@@ -851,6 +851,9 @@ private fun repositoryEnvironment(
 
             override suspend fun getQueuedMessagesForPeer(peerId: String): List<MeshMessageEntity> =
                 delegate.getQueuedMessagesForPeer(peerId)
+
+            override suspend fun getQueuedBroadcastMessages(): List<MeshMessageEntity> =
+                delegate.getQueuedBroadcastMessages()
 
             override suspend fun updateStatus(messageId: String, status: String, errorMessage: String?) =
                 delegate.updateStatus(messageId, status, errorMessage)

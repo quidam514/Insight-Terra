@@ -34,6 +34,9 @@ interface MeshMessageDao {
     @Query("SELECT * FROM mesh_messages WHERE status = 'QUEUED' AND recipientId = :peerId")
     suspend fun getQueuedMessagesForPeer(peerId: String): List<MeshMessageEntity>
 
+    @Query("SELECT * FROM mesh_messages WHERE status = 'QUEUED' AND recipientId IS NULL")
+    suspend fun getQueuedBroadcastMessages(): List<MeshMessageEntity>
+
     @Query("DELETE FROM mesh_messages")
     suspend fun clearAll()
 }

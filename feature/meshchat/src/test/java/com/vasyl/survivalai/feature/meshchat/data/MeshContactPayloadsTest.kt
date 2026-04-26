@@ -7,12 +7,14 @@ import org.junit.Test
 class MeshContactPayloadsTest {
     @Test
     fun `qr payload round trips contact identity`() {
-        val payload = buildMeshContactQrPayload(username = "Field Lead", peerId = "mesh-abc123")
+        val publicKey = byteArrayOf(1, 2, 3)
+        val payload = buildMeshContactQrPayload(username = "Field Lead", peerId = "mesh-abc123", publicKeyBytes = publicKey)
 
         val contact = parseMeshContactQrPayload(payload).getOrThrow()
 
         assertEquals("Field Lead", contact.username)
         assertEquals("mesh-abc123", contact.peerId)
+        assertTrue(publicKey.contentEquals(contact.publicKeyBytes))
     }
 
     @Test

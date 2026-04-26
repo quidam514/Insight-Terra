@@ -24,9 +24,10 @@ interface MeshConversationStore {
 }
 
 interface MeshMessageStore {
-    suspend fun insert(message: MeshMessageEntity)
+    suspend fun insert(message: MeshMessageEntity): Boolean
     suspend fun getByMessageId(messageId: String): MeshMessageEntity?
     suspend fun getQueuedMessagesForPeer(peerId: String): List<MeshMessageEntity>
+    suspend fun getQueuedBroadcastMessages(): List<MeshMessageEntity>
     suspend fun updateStatus(messageId: String, status: String, errorMessage: String? = null)
     suspend fun updateDeliveryAttempt(
         messageId: String,
@@ -96,8 +97,10 @@ class InMemoryMeshConversationStore(
 class InMemoryMeshMessageStore(
     private val messages: MutableList<MeshMessageEntity>,
 ) : MeshMessageStore {
-    override suspend fun insert(message: MeshMessageEntity) {
+    override suspend fun insert(message: MeshMessageEntity): Boolean {
+        if (messages.any { it.messageId == message.messageId }) return false
         messages += message.copy(id = (messages.maxOfOrNull(MeshMessageEntity::id) ?: 0L) + 1L)
+        return true
     }
 
     override suspend fun getByMessageId(messageId: String): MeshMessageEntity? =
@@ -105,6 +108,9 @@ class InMemoryMeshMessageStore(
 
     override suspend fun getQueuedMessagesForPeer(peerId: String): List<MeshMessageEntity> =
         messages.filter { it.status == "QUEUED" && it.recipientId == peerId }
+
+    override suspend fun getQueuedBroadcastMessages(): List<MeshMessageEntity> =
+        messages.filter { it.status == "QUEUED" && it.recipientId == null }
 
     override suspend fun updateStatus(messageId: String, status: String, errorMessage: String?) {
         val index = messages.indexOfFirst { it.messageId == messageId }

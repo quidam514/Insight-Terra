@@ -4843,32 +4843,35 @@ private fun buildGridFeatures(
         zoom < 14.0 -> 0.16
         else -> 0.08
     }
-    val minLatitude = centerLatitude - halfSpan
-    val maxLatitude = centerLatitude + halfSpan
+    val minLatitude = (centerLatitude - halfSpan).coerceIn(-85.0, 85.0)
+    val maxLatitude = (centerLatitude + halfSpan).coerceIn(-85.0, 85.0)
     val minLongitude = centerLongitude - halfSpan
     val maxLongitude = centerLongitude + halfSpan
     val features = mutableListOf<Feature>()
 
     var latitude = floor(minLatitude / step) * step
     while (latitude <= maxLatitude + 0.0001) {
-        features += Feature.fromGeometry(
-            LineString.fromLngLats(
-                listOf(
-                    Point.fromLngLat(minLongitude, latitude),
-                    Point.fromLngLat(maxLongitude, latitude),
+        gridLongitudeSegments(minLongitude, maxLongitude).forEach { segment ->
+            features += Feature.fromGeometry(
+                LineString.fromLngLats(
+                    listOf(
+                        Point.fromLngLat(segment.first, latitude),
+                        Point.fromLngLat(segment.second, latitude),
+                    ),
                 ),
-            ),
-        )
+            )
+        }
         latitude += step
     }
 
     var longitude = floor(minLongitude / step) * step
     while (longitude <= maxLongitude + 0.0001) {
+        val normalizedLongitude = normalizeMapLongitude(longitude)
         features += Feature.fromGeometry(
             LineString.fromLngLats(
                 listOf(
-                    Point.fromLngLat(longitude, minLatitude),
-                    Point.fromLngLat(longitude, maxLatitude),
+                    Point.fromLngLat(normalizedLongitude, minLatitude),
+                    Point.fromLngLat(normalizedLongitude, maxLatitude),
                 ),
             ),
         )
@@ -5382,7 +5385,7 @@ private fun buildTrackViewport(
     val minLongitude = points.minOf(LocationSnapshot::longitude)
     val maxLongitude = points.maxOf(LocationSnapshot::longitude)
     val centerLat = (minLatitude + maxLatitude) / 2.0
-    val centerLon = (minLongitude + maxLongitude) / 2.0
+    val centerLon = centerLongitudeAcrossDateline(minLongitude, maxLongitude)
     val northSouthSpanMeters = calculateNavigationVector(
         latitudeA = minLatitude,
         longitudeA = centerLon,
@@ -5404,6 +5407,41 @@ private fun buildTrackViewport(
         pitch = 0.0,
         packId = packId,
     )
+}
+
+private fun gridLongitudeSegments(minLongitude: Double, maxLongitude: Double): List<Pair<Double, Double>> {
+    val normalizedMin = normalizeMapLongitude(minLongitude)
+    val normalizedMax = normalizeMapLongitude(maxLongitude)
+    return if (normalizedMin <= normalizedMax && maxLongitude - minLongitude <= 360.0) {
+        listOf(normalizedMin to normalizedMax)
+    } else {
+        listOf(
+            normalizedMin to 180.0,
+            -180.0 to normalizedMax,
+        )
+    }
+}
+
+private fun centerLongitudeAcrossDateline(minLongitude: Double, maxLongitude: Double): Double {
+    val west = normalizeMapLongitude(minLongitude)
+    val east = normalizeMapLongitude(maxLongitude)
+    val span = east - west
+    return if (span <= 180.0) {
+        (west + east) / 2.0
+    } else {
+        normalizeMapLongitude(((west + 360.0) + east) / 2.0)
+    }
+}
+
+private fun normalizeMapLongitude(longitude: Double): Double {
+    var normalized = longitude % 360.0
+    if (normalized <= -180.0) {
+        normalized += 360.0
+    }
+    if (normalized > 180.0) {
+        normalized -= 360.0
+    }
+    return normalized
 }
 
 private fun resolveTrackViewportZoom(spanMeters: Double, fallbackZoom: Double): Double = when {

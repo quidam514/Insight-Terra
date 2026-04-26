@@ -64,15 +64,16 @@ class RoomMeshConversationStore @Inject constructor(
 class RoomMeshMessageStore @Inject constructor(
     private val dao: MeshMessageDao,
 ) : MeshMessageStore {
-    override suspend fun insert(message: MeshMessageEntity) {
-        dao.insertMessage(message)
-    }
+    override suspend fun insert(message: MeshMessageEntity): Boolean = dao.insertMessage(message) != -1L
 
     override suspend fun getByMessageId(messageId: String): MeshMessageEntity? =
         dao.getByMessageId(messageId)
 
     override suspend fun getQueuedMessagesForPeer(peerId: String): List<MeshMessageEntity> =
         dao.getQueuedMessagesForPeer(peerId)
+
+    override suspend fun getQueuedBroadcastMessages(): List<MeshMessageEntity> =
+        dao.getQueuedBroadcastMessages()
 
     override suspend fun updateStatus(messageId: String, status: String, errorMessage: String?) {
         dao.updateStatus(messageId, status, errorMessage)

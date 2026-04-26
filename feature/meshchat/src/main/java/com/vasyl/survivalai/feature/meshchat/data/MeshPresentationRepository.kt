@@ -9,6 +9,7 @@ import com.vasyl.survivalai.core.data.db.entity.MeshPeerEntity
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
 import com.vasyl.survivalai.core.data.preferences.normalizeMeshUsername
 import com.vasyl.survivalai.core.data.repository.meshContactColor
+import com.vasyl.survivalai.feature.meshchat.identity.MeshIdentityManager
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
 import javax.inject.Inject
@@ -65,6 +66,11 @@ data class MeshMessageSummary(
     val createdAtMs: Long,
     val status: String,
     val direction: String,
+    val transportType: String?,
+    val isRelayed: Boolean,
+    val hopCount: Int,
+    val retryCount: Int,
+    val errorMessage: String?,
 )
 
 data class MeshSettingsSummary(
@@ -86,6 +92,7 @@ class MeshPresentationRepository @Inject constructor(
     private val preferencesRepository: AppPreferencesRepository,
     private val transportManager: MeshTransportManager,
     private val actions: DefaultMeshChatRepository,
+    private val identityManager: MeshIdentityManager,
 ) {
     fun observeConversations(): Flow<List<MeshConversationSummary>> = combine(
         conversationDao.observeConversations(),
@@ -105,6 +112,11 @@ class MeshPresentationRepository @Inject constructor(
                     createdAtMs = row.createdAtMs,
                     status = row.status,
                     direction = row.direction,
+                    transportType = row.transportType,
+                    isRelayed = row.isRelayed,
+                    hopCount = row.hopCount,
+                    retryCount = row.retryCount,
+                    errorMessage = row.errorMessage,
                 )
             }
         }
@@ -288,13 +300,14 @@ class MeshPresentationRepository @Inject constructor(
                 contactState = if (qr.peerId == null) "PENDING" else "CONTACT",
                 contactColor = existing.contactColor ?: meshContactColor(peerId),
                 addedVia = existing.addedVia ?: "QR",
+                publicKeyBytes = qr.publicKeyBytes ?: existing.publicKeyBytes,
                 lastSeenAtMs = now.coerceAtLeast(existing.lastSeenAtMs),
             ) ?: MeshPeerEntity(
                 peerId = peerId,
                 displayName = qr.username,
                 alias = null,
                 transportType = if (qr.peerId == null) "PENDING" else "QR",
-                publicKeyBytes = null,
+                publicKeyBytes = qr.publicKeyBytes,
                 firstSeenAtMs = now,
                 lastSeenAtMs = now,
                 trustState = if (qr.peerId == null) "PENDING" else "UNKNOWN",
@@ -309,7 +322,11 @@ class MeshPresentationRepository @Inject constructor(
 
     suspend fun buildLocalQrPayload(): String {
         val prefs = preferencesRepository.observePreferences().first()
-        return buildMeshContactQrPayload(username = prefs.meshDisplayName, peerId = prefs.meshLocalPeerId)
+        return buildMeshContactQrPayload(
+            username = prefs.meshDisplayName,
+            peerId = prefs.meshLocalPeerId,
+            publicKeyBytes = identityManager.publicKey,
+        )
     }
 }
 

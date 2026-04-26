@@ -110,6 +110,7 @@ class NostrRelayManager @Inject constructor() : NostrRelayGateway {
                     is NostrResponse.Event -> {
                         val subscription = activeSubscriptions[responseMessage.subscriptionId] ?: return
                         if (!subscription.filter.matches(responseMessage.event)) return
+                        if (!responseMessage.event.isValid()) return
                         subscription.handler(responseMessage.event)
                     }
 

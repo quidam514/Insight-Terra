@@ -441,6 +441,7 @@ class DefaultMeshChatRepository internal constructor(
                     ),
                 )
                 flushQueuedMessages(peerId = event.peerId)
+                flushQueuedBroadcastMessages()
                 if (event.isNearby) {
                     publishProfile(peerId = event.peerId)
                     publishTopologyAnnouncement(excludingPeerId = event.peerId)
@@ -455,15 +456,21 @@ class DefaultMeshChatRepository internal constructor(
             }
 
             is MeshTransportEvent.AckReceived -> {
-                cancelDeliveryTimeout(event.messageId)
-                messageStore.updateStatus(event.messageId, status = "DELIVERED")
+                val message = messageStore.getByMessageId(event.messageId)
+                val finalRecipientNearby = message?.recipientId?.let { peerStore.get(it)?.isNearby } == true
+                if (message?.recipientId == null) {
+                    cancelDeliveryTimeout(event.messageId)
+                    messageStore.updateStatus(event.messageId, status = "SENT")
+                } else if (finalRecipientNearby) {
+                    cancelDeliveryTimeout(event.messageId)
+                    messageStore.updateStatus(event.messageId, status = "DELIVERED")
+                } else {
+                    messageStore.updateStatus(event.messageId, status = "SENT")
+                }
             }
 
             is MeshTransportEvent.EnvelopeReceived -> {
                 val envelope = event.envelope
-                if (duplicateFilter.isDuplicate(envelope.senderId, envelope.messageId)) {
-                    return
-                }
                 val existingPeer = peerStore.get(event.peerId)
                 val peer = existingPeer ?: MeshPeerEntity(
                     peerId = event.peerId,
@@ -477,11 +484,10 @@ class DefaultMeshChatRepository internal constructor(
                     isNearby = true,
                     capabilities = null,
                 )
-                if (
-                    peer.publicKeyBytes != null &&
-                    envelope.signature != null &&
-                    !identityManager.verify(signaturePayload(envelope), envelope.signature, peer.publicKeyBytes)
-                ) {
+                if (!verifyIncomingEnvelope(envelope = envelope, peer = peer)) {
+                    return
+                }
+                if (duplicateFilter.isDuplicate(envelope.senderId, envelope.messageId)) {
                     return
                 }
                 peerStore.upsert(
@@ -491,8 +497,8 @@ class DefaultMeshChatRepository internal constructor(
                         isNearby = event.transportType == "BLE" && event.peerId in nearbyPeerIds,
                     ),
                 )
-                if (shouldRelayEnvelope(envelope)) {
-                    relayEnvelope(envelope)
+                if (shouldRelayDirectEnvelope(envelope)) {
+                    relayDirectEnvelope(envelope)
                     return
                 }
                 if (envelope.type == MeshMessageType.Announcement) {
@@ -501,6 +507,11 @@ class DefaultMeshChatRepository internal constructor(
                         .map(String::trim)
                         .filter(String::isNotBlank)
                     learnTopology(originPeerId = envelope.senderId, reachablePeers = reachablePeers)
+                    (reachablePeers + envelope.senderId).distinct().forEach { peerId -> flushQueuedMessages(peerId) }
+                    return
+                }
+                if (envelope.type == MeshMessageType.DeliveryReceipt) {
+                    persistDeliveryReceipt(envelope)
                     return
                 }
                 if (envelope.type == MeshMessageType.Profile || envelope.type == MeshMessageType.Handshake) {
@@ -512,8 +523,48 @@ class DefaultMeshChatRepository internal constructor(
                     return
                 }
                 persistIncomingEnvelope(event = event, peer = peer)
+                if (envelope.type == MeshMessageType.Text && envelope.recipientId == identityManager.localPeerId) {
+                    sendDeliveryReceipt(event)
+                }
+                if (shouldRelayBroadcastEnvelope(envelope)) {
+                    relayBroadcastEnvelope(envelope = envelope, inboundPeerId = event.peerId)
+                }
             }
         }
+    }
+
+    private suspend fun persistDeliveryReceipt(envelope: MeshEnvelope) {
+        val deliveredMessageId = envelope.payloadBytes.decodeToString().takeIf(String::isNotBlank) ?: envelope.messageId
+        val message = messageStore.getByMessageId(deliveredMessageId) ?: return
+        if (
+            message.direction != "OUTGOING" ||
+            message.senderId != identityManager.localPeerId ||
+            message.recipientId != envelope.senderId ||
+            message.conversationId != envelope.conversationId
+        ) {
+            return
+        }
+        cancelDeliveryTimeout(deliveredMessageId)
+        messageStore.updateStatus(deliveredMessageId, status = "DELIVERED", errorMessage = null)
+    }
+
+    private suspend fun sendDeliveryReceipt(event: MeshTransportEvent.EnvelopeReceived) {
+        val envelope = event.envelope
+        val receiptRoute = envelope.route.dropLast(1).asReversed() + envelope.senderId
+        val receipt = buildSignedEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            recipientId = envelope.senderId,
+            conversationId = envelope.conversationId,
+            timestampMs = System.currentTimeMillis(),
+            type = MeshMessageType.DeliveryReceipt,
+            threadType = "SYSTEM",
+            threadKey = "delivery",
+            transportScope = "BLE",
+            payload = envelope.messageId.encodeToByteArray(),
+            route = receiptRoute.distinct(),
+        )
+        val nextHop = receipt.route.firstOrNull() ?: envelope.senderId
+        transportManager.send(nextHop, receipt)
     }
 
     private suspend fun persistIncomingProfile(
@@ -522,9 +573,13 @@ class DefaultMeshChatRepository internal constructor(
     ) {
         val profile = parseMeshProfilePayload(event.envelope.payloadBytes).getOrNull() ?: return
         val pending = peerStore.getPendingByDisplayName(profile.username)
+        val profileKey = profile.publicKeyBytes ?: peer.publicKeyBytes
+        val pendingKeyMatches = pending?.publicKeyBytes?.let { pendingKey ->
+            profileKey?.contentEquals(pendingKey) == true
+        } == true
         val contactState = when {
             peer.contactState == "CONTACT" -> "CONTACT"
-            pending != null -> "CONTACT"
+            pending != null && pendingKeyMatches -> "CONTACT"
             else -> peer.contactState
         }
         val color = peer.contactColor ?: pending?.contactColor ?: if (contactState == "CONTACT") meshContactColor(event.peerId) else null
@@ -532,6 +587,7 @@ class DefaultMeshChatRepository internal constructor(
             peer.copy(
                 displayName = profile.username,
                 alias = peer.alias,
+                publicKeyBytes = profileKey,
                 contactState = contactState,
                 contactColor = color,
                 addedVia = peer.addedVia ?: pending?.addedVia,
@@ -641,7 +697,7 @@ class DefaultMeshChatRepository internal constructor(
             return
         }
         conversationStore.upsert(conversation)
-        messageStore.insert(
+        val inserted = messageStore.insert(
             MeshMessageEntity(
                 messageId = envelope.messageId,
                 conversationId = conversation.conversationId,
@@ -658,6 +714,7 @@ class DefaultMeshChatRepository internal constructor(
                 errorMessage = null,
             ),
         )
+        if (!inserted) return
         conversationStore.upsert(
             conversation.copy(
                 updatedAtMs = envelope.timestampMs,
@@ -702,6 +759,42 @@ class DefaultMeshChatRepository internal constructor(
         }
     }
 
+    private suspend fun flushQueuedBroadcastMessages() {
+        messageStore.getQueuedBroadcastMessages().forEach { message ->
+            val conversation = conversationStore.get(message.conversationId) ?: return@forEach
+            val messageType = when (conversation.conversationType) {
+                "CHANNEL" -> MeshMessageType.ChannelText
+                "GEOHASH" -> MeshMessageType.LocationText
+                else -> return@forEach
+            }
+            val transportScope = conversation.transportHint ?: message.transportType ?: "HYBRID"
+            val envelope = buildSignedEnvelope(
+                messageId = message.messageId,
+                recipientId = null,
+                conversationId = message.conversationId,
+                timestampMs = message.createdAtMs,
+                type = messageType,
+                threadType = conversation.conversationType,
+                threadKey = conversation.threadKey,
+                transportScope = transportScope,
+                payload = message.body.encodeToByteArray(),
+            )
+            var accepted = false
+            messageStore.updateStatus(message.messageId, status = "SENDING", errorMessage = null)
+            if (transportScope == "HYBRID" || transportScope == "BLE") {
+                transportManager.broadcast(envelope).onSuccess { accepted = true }
+            }
+            if (transportScope == "HYBRID" || transportScope == "NOSTR") {
+                transportManager.publishToInternet(envelope).onSuccess { accepted = true }
+            }
+            if (accepted) {
+                messageStore.updateStatus(message.messageId, status = "SENT", errorMessage = null)
+            } else {
+                recordSendFailure(messageId = message.messageId, errorMessage = "No transport accepted queued broadcast message.")
+            }
+        }
+    }
+
     private suspend fun persistOutgoingMessage(
         conversation: MeshConversationEntity,
         messageId: String,
@@ -711,7 +804,7 @@ class DefaultMeshChatRepository internal constructor(
         transportType: String,
         status: String,
     ) {
-        messageStore.insert(
+        val inserted = messageStore.insert(
             MeshMessageEntity(
                 messageId = messageId,
                 conversationId = conversation.conversationId,
@@ -726,6 +819,7 @@ class DefaultMeshChatRepository internal constructor(
                 errorMessage = null,
             ),
         )
+        if (!inserted) return
         conversationStore.upsert(
             conversation.copy(
                 updatedAtMs = timestampMs,
@@ -787,7 +881,7 @@ class DefaultMeshChatRepository internal constructor(
             recipientId = recipientId,
             conversationId = conversationId,
             timestampMs = timestampMs,
-            ttl = route.size.coerceAtLeast(1).coerceAtMost(7).toByte(),
+            ttl = if (route.isNotEmpty()) route.size.coerceAtMost(7).toByte() else 3,
             type = type,
             threadType = threadType,
             threadKey = threadKey,
@@ -808,7 +902,6 @@ class DefaultMeshChatRepository internal constructor(
             envelope.recipientId.orEmpty(),
             envelope.conversationId,
             envelope.timestampMs.toString(),
-            envelope.ttl.toString(),
             envelope.type.name,
             envelope.threadType,
             envelope.threadKey.orEmpty(),
@@ -909,6 +1002,7 @@ class DefaultMeshChatRepository internal constructor(
                 username = prefs.meshDisplayName,
                 locationSharingEnabled = prefs.meshLocationSharingEnabled,
                 pathTrackingEnabled = prefs.meshPathTrackingEnabled,
+                publicKeyBytes = identityManager.publicKey,
             ),
         )
         transportManager.send(peerId, envelope)
@@ -943,7 +1037,7 @@ class DefaultMeshChatRepository internal constructor(
         return distance >= minBroadcastDistanceMeters || next.capturedAtMs - last.capturedAtMs >= locationBroadcastIntervalMs
     }
 
-    private fun shouldRelayEnvelope(envelope: MeshEnvelope): Boolean {
+    private fun shouldRelayDirectEnvelope(envelope: MeshEnvelope): Boolean {
         if (envelope.recipientId == null || envelope.recipientId == identityManager.localPeerId) {
             return false
         }
@@ -951,7 +1045,43 @@ class DefaultMeshChatRepository internal constructor(
         return myIndex >= 0 && myIndex < envelope.route.lastIndex
     }
 
-    private suspend fun relayEnvelope(envelope: MeshEnvelope) {
+    private fun shouldRelayBroadcastEnvelope(envelope: MeshEnvelope): Boolean {
+        if (envelope.recipientId != null || envelope.senderId == identityManager.localPeerId || envelope.ttl <= 1) return false
+        return envelope.type == MeshMessageType.ChannelText || envelope.type == MeshMessageType.LocationText
+    }
+
+    private fun verifyIncomingEnvelope(envelope: MeshEnvelope, peer: MeshPeerEntity): Boolean {
+        if (envelope.securityMode != "SIGNED" && envelope.signature == null) return true
+        val publicKey = peer.publicKeyBytes ?: envelopeBootstrapPublicKey(envelope)
+        if (publicKey != null) {
+            return envelope.signature != null && identityManager.verify(signaturePayload(envelope), envelope.signature, publicKey)
+        }
+        return envelope.securityMode != "SIGNED" || !envelope.type.requiresAuthenticatedSender()
+    }
+
+    private fun envelopeBootstrapPublicKey(envelope: MeshEnvelope): ByteArray? = when (envelope.type) {
+        MeshMessageType.Profile,
+        MeshMessageType.Handshake,
+        -> parseMeshProfilePayload(envelope.payloadBytes).getOrNull()?.publicKeyBytes
+        else -> null
+    }
+
+    private fun MeshMessageType.requiresAuthenticatedSender(): Boolean = when (this) {
+        MeshMessageType.Text,
+        MeshMessageType.ChannelText,
+        MeshMessageType.LocationText,
+        MeshMessageType.Profile,
+        MeshMessageType.LocationShare,
+        MeshMessageType.Handshake,
+        MeshMessageType.DeliveryReceipt,
+        -> true
+        MeshMessageType.Announcement,
+        MeshMessageType.Ack,
+        MeshMessageType.Relay,
+        -> false
+    }
+
+    private suspend fun relayDirectEnvelope(envelope: MeshEnvelope) {
         val myIndex = envelope.route.indexOf(identityManager.localPeerId)
         if (myIndex < 0 || myIndex >= envelope.route.lastIndex) return
         if (envelope.ttl <= 1) return
@@ -959,6 +1089,13 @@ class DefaultMeshChatRepository internal constructor(
         transportManager.send(
             nextHop,
             envelope.copy(ttl = (envelope.ttl - 1).toByte()),
+        )
+    }
+
+    private suspend fun relayBroadcastEnvelope(envelope: MeshEnvelope, inboundPeerId: String) {
+        transportManager.broadcast(
+            envelope.copy(ttl = (envelope.ttl - 1).toByte()),
+            excludingPeerIds = setOf(inboundPeerId, envelope.senderId, identityManager.localPeerId),
         )
     }
 

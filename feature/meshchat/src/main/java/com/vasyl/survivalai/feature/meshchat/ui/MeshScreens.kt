@@ -133,7 +133,11 @@ fun MeshChatScreen(
             onOpenNearby = onOpenNearby,
             onOpenSettings = onOpenSettings,
         )
-        MeshConnectionStatusRow(availability = uiState.availability, peerCount = uiState.conversations.count { it.isNearby })
+        MeshConnectionStatusRow(
+            availability = uiState.availability,
+            peerCount = uiState.nearbyPeers.count(MeshPeerSummary::isNearby),
+            contactCount = uiState.contacts.count { !it.isPending },
+        )
         if (!notificationPermissionGranted) {
             Surface(color = TerraWarnDim, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, TerraWarnRing)) {
                 Row(
@@ -261,6 +265,9 @@ fun MeshChatScreen(
                         cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                     }
                 },
+                onOpenContact = { peerId ->
+                    viewModel.ensureConversation(peerId, onOpenConversation)
+                },
             )
         } else if (uiState.conversations.isEmpty()) {
             MeshEmptyState(
@@ -276,7 +283,13 @@ fun MeshChatScreen(
                 items(uiState.conversations, key = { it.conversationId }) { conversation ->
                     MeshThreadCard(conversation = conversation, onClick = { onOpenConversation(conversation.conversationId) })
                 }
-                item { MeshActivityCard(conversationCount = uiState.conversations.size) }
+                item {
+                    MeshActivityCard(
+                        conversationCount = uiState.conversations.size,
+                        contactCount = uiState.contacts.count { !it.isPending },
+                        nearbyPeerCount = uiState.nearbyPeers.count(MeshPeerSummary::isNearby),
+                    )
+                }
             }
         }
     }
@@ -328,6 +341,7 @@ private fun MeshContactsSection(
     onAddPeer: (String) -> Unit,
     onShowQr: () -> Unit,
     onScanQr: () -> Unit,
+    onOpenContact: (String) -> Unit,
 ) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -360,7 +374,12 @@ private fun MeshContactsSection(
                 )
             }
         } else {
-            items(contacts, key = { it.peerId }) { contact -> MeshContactCard(contact) }
+            items(contacts, key = { it.peerId }) { contact ->
+                MeshContactCard(
+                    contact = contact,
+                    onOpenContact = { onOpenContact(contact.peerId) },
+                )
+            }
         }
         item { Text("IN REACH", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 1.2.sp, fontFamily = DmMonoFamily, modifier = Modifier.padding(top = 6.dp)) }
         items(nearbyPeers.filterNot { peer -> contacts.any { it.peerId == peer.peerId } }, key = { it.peerId }) { peer ->
@@ -370,7 +389,7 @@ private fun MeshContactsSection(
 }
 
 @Composable
-private fun MeshContactCard(contact: MeshContactSummary) {
+private fun MeshContactCard(contact: MeshContactSummary, onOpenContact: () -> Unit) {
     val color = remember(contact.color) { runCatching { Color(android.graphics.Color.parseColor(contact.color)) }.getOrDefault(TerraInfo) }
     Surface(color = TerraSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, TerraBorder), modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -391,7 +410,11 @@ private fun MeshContactCard(contact: MeshContactSummary) {
                 )
                 Text("ID ${contact.peerId.takeLast(12)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)
             }
-            MiniSignalBars(bars = when (contact.signalQuality) { "Strong" -> 3; "Medium" -> 2; "Weak" -> 1; else -> 0 })
+            if (contact.isPending) {
+                Text("Pending", color = TerraTextMuted, fontSize = 9.sp, fontFamily = DmMonoFamily)
+            } else {
+                TextButton(onClick = onOpenContact) { Text("Chat") }
+            }
         }
     }
 }
@@ -413,8 +436,9 @@ private fun MeshDiscoveredPeerCard(peer: MeshPeerSummary, onAddPeer: () -> Unit)
 private fun MeshConnectionStatusRow(
     availability: MeshTransportAvailability,
     peerCount: Int,
+    contactCount: Int,
 ) {
-    val relayCount = if (availability is MeshTransportAvailability.Ready) 3 else 0
+    val relayCount = if (availability is MeshTransportAvailability.Ready) peerCount else 0
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -431,13 +455,13 @@ private fun MeshConnectionStatusRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "$relayCount relays · $peerCount peers",
+                text = "$relayCount relay paths · $peerCount nearby · $contactCount contacts",
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 9.sp,
                 fontFamily = DmMonoFamily,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniSignalBars(bars = if (relayCount > 0) 3 else 1)
+                MiniSignalBars(bars = peerCount.coerceIn(0, 3))
                 Text("HYBRID", color = TerraTextMuted, fontSize = 7.sp, fontFamily = DmMonoFamily)
             }
         }
@@ -586,7 +610,11 @@ private fun MeshProtocolPill(text: String) {
 }
 
 @Composable
-private fun MeshActivityCard(conversationCount: Int) {
+private fun MeshActivityCard(
+    conversationCount: Int,
+    contactCount: Int,
+    nearbyPeerCount: Int,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = TerraSurface,
@@ -599,9 +627,9 @@ private fun MeshActivityCard(conversationCount: Int) {
                 Text("● LIVE", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, fontFamily = DmMonoFamily)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                MeshStat("14", "msg/hr")
-                MeshStat(conversationCount.coerceAtLeast(1).toString(), "peers")
-                MeshStat("42ms", "latency", accent = true)
+                MeshStat(conversationCount.toString(), "threads")
+                MeshStat(contactCount.toString(), "contacts")
+                MeshStat(nearbyPeerCount.toString(), "nearby", accent = nearbyPeerCount > 0)
             }
         }
     }
@@ -733,7 +761,11 @@ fun MeshConversationScreen(
                 color = if (uiState.peerNearby || uiState.conversationType != "DIRECT") MaterialTheme.colorScheme.primary else TerraTextMuted,
             )
         }
-        MeshConnectionStatusRow(availability = uiState.availability, peerCount = if (uiState.peerNearby) 1 else 0)
+        MeshConnectionStatusRow(
+            availability = uiState.availability,
+            peerCount = if (uiState.peerNearby) 1 else 0,
+            contactCount = 0,
+        )
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -763,10 +795,23 @@ fun MeshConversationScreen(
                             }
                             Text(text = message.body, color = TerraTextPrimary, fontSize = 11.sp, fontFamily = OutfitFamily)
                             Text(
-                                text = message.status.lowercase(),
+                                text = buildList {
+                                    add(message.status.lowercase())
+                                    message.transportType?.let { add(it.lowercase()) }
+                                    if (message.isRelayed || message.hopCount > 0) add("${message.hopCount} hops")
+                                    if (message.retryCount > 0) add("retry ${message.retryCount}")
+                                    message.errorMessage?.takeIf(String::isNotBlank)?.let { add("error") }
+                                }.joinToString(" · "),
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = DmMonoFamily, fontSize = 7.sp),
                                 color = TerraTextMuted,
                             )
+                            message.errorMessage?.takeIf(String::isNotBlank)?.let { error ->
+                                Text(
+                                    text = error,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = OutfitFamily, fontSize = 8.sp),
+                                    color = TerraWarn,
+                                )
+                            }
                         }
                     }
                 }

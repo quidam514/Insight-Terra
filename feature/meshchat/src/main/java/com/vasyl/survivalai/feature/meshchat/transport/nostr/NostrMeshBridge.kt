@@ -157,10 +157,10 @@ internal class NostrMeshBridge(
                 threadType = threadType,
                 threadKey = threadKey,
                 transportScope = "NOSTR",
-                securityMode = "SIGNED",
+                securityMode = "NOSTR_SIGNED",
                 route = route,
                 payloadBytes = event.content.encodeToByteArray(),
-                signature = event.sig?.hexToByteArray(),
+                signature = null,
             ),
         )
     }

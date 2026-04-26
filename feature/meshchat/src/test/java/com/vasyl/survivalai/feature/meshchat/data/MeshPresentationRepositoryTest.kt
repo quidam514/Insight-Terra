@@ -113,6 +113,8 @@ class MeshPresentationRepositoryTest {
 
                 override suspend fun getQueuedMessagesForPeer(peerId: String): List<MeshMessageEntity> = emptyList()
 
+                override suspend fun getQueuedBroadcastMessages(): List<MeshMessageEntity> = emptyList()
+
                 override suspend fun clearAll() = Unit
             },
             preferencesRepository = object : AppPreferencesRepository {
@@ -201,6 +203,13 @@ class MeshPresentationRepositoryTest {
                 scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
                 sendTimeoutMs = 1_000L,
             ),
+            identityManager = object : com.vasyl.survivalai.feature.meshchat.identity.MeshIdentityManager {
+                override val localPeerId: String = "local-alpha"
+                override val displayName: String = "Alpha"
+                override val publicKey: ByteArray = byteArrayOf(1, 2, 3)
+                override fun sign(payload: ByteArray): ByteArray = byteArrayOf()
+                override fun verify(payload: ByteArray, signature: ByteArray?, publicKey: ByteArray?) = true
+            },
         )
 
         val peers = repository.observeNearbyPeers().first()

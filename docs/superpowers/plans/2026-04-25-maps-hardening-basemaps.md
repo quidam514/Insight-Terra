@@ -10,14 +10,36 @@
 
 ---
 
-## Current Dirty-Tree Status
+## Implementation Review Status
 
-- the current worktree already includes the planned basemap-hardening code changes in `OfflineMapPackInspector`, `MapsRegionalCatalogRepository`, `MapRuntimeModels`, `MapsScreen`, `MapRenderCoordinator`, and the matching test files
-- the live continuation slice also adds saved-location integrity fixes, stale GPS fix cleanup, Home quick-action labeling, and explicit map-to-Chat handoff wiring
-- this audit pass added PMTiles archive coverage, saved-location integrity coverage, and aligned the stale internal `MapsScreenContent` snapshot handoff with the active navigation content path
-- review follow-up fixes prevent hidden corrupted saved-location rows from reserving visible titles, invalid `.geojson` sidecars from being exposed as overlays, and stale follow-mode context in the map coordinator
-- fresh verification now passes for `:core:data:testDebugUnitTest`, `:feature:maps:testDebugUnitTest`, and `:app:assembleDebug`
-- commit steps are intentionally recorded as deferred because no commit was requested in this pass
+### Commit Map
+
+- `61ebf39 document maps hardening design`: recorded the maps hardening design scope, architecture, data flow, test expectations, and out-of-scope items.
+- `14db6ea plan maps hardening implementation`: created this implementation plan for style-bundle basemap support, downloader exposure, overlay reload keys, late location activation, attribution, and final verification.
+- `ad9c49b harden offline maps module`: implemented the plan and follow-up review fixes across maps runtime, offline pack validation, saved-location integrity, map-to-Chat handoff, Home active-map labeling, GPS stale-fix cleanup, and regression tests.
+
+### Completed Scope
+
+- `OfflineMapPackInspector` now validates local style-bundle basemaps, rejects unsupported MBTiles/PMTiles primary archives, rejects malformed GeoJSON sidecars, and preserves actionable validation failures.
+- `MapsRegionalCatalogRepository` now exposes package-store direct-download style-bundle map packs as installable basemap options while keeping generated boundary packages as overlays.
+- `MapRuntimeModels`, `MapsScreen`, and `MapRenderCoordinator` now use content-aware reload/context keys so overlay geometry and follow-mode changes refresh the MapLibre coordinator immediately.
+- `MapRenderCoordinator` now handles late location permission grants by activating and enabling the MapLibre location component without requiring a screen reload.
+- MapLibre attribution remains enabled with mobile-safe margins.
+- Saved-location persistence now trims metadata, normalizes duplicate titles, rejects invalid coordinates/capture times, and prevents corrupted hidden rows from reserving visible waypoint titles.
+- `OfflineGpsTracker` now clears stale precise fixes when permission/provider state changes.
+- Map attachment and Chat handoff now preserve structured map/navigation context from the active maps screen path.
+- Home quick actions now surface the active map pack title when available.
+
+### Verification Baseline
+
+- `./gradlew.bat :core:data:testDebugUnitTest :feature:maps:testDebugUnitTest :app:assembleDebug` passed after the final review fixes recorded in `Temp/Updates/update_maps_validation_report.md`.
+- `git diff --check` produced only existing LF-to-CRLF warnings during the recorded validation pass.
+
+### Remaining Scope
+
+- Publishing production region-scale offline basemap payloads remains a package-store/catalog data task.
+- Native MBTiles/PMTiles rendering remains future work until a MapLibre archive resource pipeline exists.
+- Latest device/emulator smoke evidence remains the prior recorded pass; the final hardening review used local Gradle verification.
 
 ## File Structure
 
@@ -95,9 +117,9 @@ Run: `./gradlew :core:data:testDebugUnitTest --tests com.vasyl.survivalai.core.d
 
 Expected: PASS.
 
-- [x] **Step 5: Commit deferred until explicitly requested**
+- [x] **Step 5: Commit implementation**
 
-No commit was created in this pass because the user did not request one.
+Implemented in `ad9c49b harden offline maps module`.
 
 ### Task 2: Direct Basemap Options In Maps Downloader
 
@@ -181,9 +203,9 @@ Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.fea
 
 Expected: PASS.
 
-- [x] **Step 5: Commit deferred until explicitly requested**
+- [x] **Step 5: Commit implementation**
 
-No commit was created in this pass because the user did not request one.
+Implemented in `ad9c49b harden offline maps module`.
 
 ### Task 3: Overlay Reload Fingerprints
 
@@ -236,9 +258,9 @@ Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.fea
 
 Expected: PASS.
 
-- [x] **Step 5: Commit deferred until explicitly requested**
+- [x] **Step 5: Commit implementation**
 
-No commit was created in this pass because the user did not request one.
+Implemented in `ad9c49b harden offline maps module`.
 
 ### Task 4: Late Location Permission Activation
 
@@ -294,9 +316,9 @@ Run: `./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.fea
 
 Expected: PASS.
 
-- [x] **Step 5: Commit deferred until explicitly requested**
+- [x] **Step 5: Commit implementation**
 
-No commit was created in this pass because the user did not request one.
+Implemented in `ad9c49b harden offline maps module`.
 
 ### Task 5: Attribution Visibility
 
@@ -318,9 +340,9 @@ Run: `./gradlew :feature:maps:testDebugUnitTest`
 
 Expected: PASS.
 
-- [x] **Step 3: Commit deferred until explicitly requested**
+- [x] **Step 3: Commit implementation**
 
-No commit was created in this pass because the user did not request one.
+Implemented in `ad9c49b harden offline maps module`.
 
 ### Task 6: Final Verification
 
@@ -342,3 +364,23 @@ Expected: PASS.
 - [x] **Step 3: Record final status**
 
 Summarize commits, tests, and any remaining limitation. If a full production road/topographic dataset URL is not present in the package-store catalog, state that the implementation supports installable style-bundle basemaps and the bundled Toronto style bundle, while actual region-scale basemap payload publication remains a catalog/data-publishing task.
+
+### Task 7: Post-Commit Documentation Cleanup
+
+**Files:**
+- Modify: `docs/superpowers/plans/2026-04-25-maps-hardening-basemaps.md`
+- Modify: `Temp/Updates/update_maps.md`
+- Modify: `Temp/Updates/update_maps_implementation_report.md`
+- Modify: `Temp/Updates/update_maps_validation_report.md`
+
+- [x] **Step 1: Reconcile plan status with committed history**
+
+Update the plan so its status matches the committed history: `61ebf39`, `14db6ea`, and `ad9c49b`.
+
+- [x] **Step 2: Review implemented task coverage**
+
+Confirm Tasks 1-6 are marked complete and mapped to the latest implementation commit. Record the remaining scope as package/catalog basemap publication and future archive rendering.
+
+- [x] **Step 3: Clean up update docs**
+
+Keep the update brief, implementation report, and validation report aligned with the committed maps hardening state and current verification baseline.

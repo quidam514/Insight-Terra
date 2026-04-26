@@ -33,9 +33,11 @@ import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportEvent
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.nio.ByteBuffer
+import java.security.MessageDigest
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,6 +51,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 @Singleton
 class BleMeshTransportManager @Inject constructor(
@@ -75,7 +78,7 @@ class BleMeshTransportManager @Inject constructor(
     private val scanner get() = adapter?.bluetoothLeScanner
     private val peerAddresses = mutableMapOf<String, String>()
     private val peerLastSeenMs = mutableMapOf<String, Long>()
-    private val chunkBuffers = mutableMapOf<String, MutableMap<Int, ByteArray>>()
+    private val chunkBuffers = mutableMapOf<String, ChunkAssembly>()
 
     private var gattServer: BluetoothGattServer? = null
     private var ackCharacteristic: BluetoothGattCharacteristic? = null
@@ -319,52 +322,114 @@ class BleMeshTransportManager @Inject constructor(
         gattServer?.close()
         gattServer = null
         ackCharacteristic = null
+        chunkBuffers.clear()
     }
 
     @SuppressLint("MissingPermission")
-    private fun writeEnvelopeToPeer(
+    private suspend fun writeEnvelopeToPeer(
         address: String,
         peerId: String,
         envelope: MeshEnvelope,
     ) {
-        val device = adapter?.getRemoteDevice(address) ?: return
+        val device = adapter?.getRemoteDevice(address) ?: error("Peer address is not reachable.")
         val payload = codec.encode(envelope)
         val chunks = payload.asChunkPayloads(messageId = envelope.messageId)
-        device.connectGatt(context, false, object : BluetoothGattCallback() {
+        val completion = CompletableDeferred<Unit>()
+        val gatt = device.connectGatt(context, false, object : BluetoothGattCallback() {
+            private var inbound: BluetoothGattCharacteristic? = null
+            private var nextChunkIndex = 0
+            private var ackAvailable = false
+            private var finished = false
+
+            private fun fail(gatt: BluetoothGatt, message: String) {
+                if (finished) return
+                finished = true
+                completion.completeExceptionally(IllegalStateException(message))
+                runCatching { gatt.disconnect() }
+                runCatching { gatt.close() }
+            }
+
+            private fun complete(gatt: BluetoothGatt) {
+                if (finished) return
+                finished = true
+                completion.complete(Unit)
+                runCatching { gatt.disconnect() }
+                runCatching { gatt.close() }
+            }
+
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    fail(gatt, "GATT connection failed with status $status.")
+                    return
+                }
                 if (newState == BluetoothGatt.STATE_CONNECTED) {
-                    gatt.requestMtu(185)
-                    gatt.discoverServices()
+                    if (!gatt.requestMtu(185)) {
+                        gatt.discoverServices()
+                    }
                 } else if (newState == BluetoothGatt.STATE_DISCONNECTED) {
+                    if (!finished && !completion.isCompleted) {
+                        completion.completeExceptionally(IllegalStateException("GATT disconnected before send completed."))
+                    }
                     gatt.close()
                 }
             }
 
+            override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    fail(gatt, "MTU negotiation failed with status $status.")
+                    return
+                }
+                gatt.discoverServices()
+            }
+
             override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-                val service = gatt.getService(BleMeshConstants.serviceUuid) ?: return
-                val inbound = service.getCharacteristic(BleMeshConstants.inboundCharacteristicUuid) ?: return
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    fail(gatt, "Service discovery failed with status $status.")
+                    return
+                }
+                val service = gatt.getService(BleMeshConstants.serviceUuid)
+                    ?: return fail(gatt, "Mesh service not found.")
+                inbound = service.getCharacteristic(BleMeshConstants.inboundCharacteristicUuid)
+                    ?: return fail(gatt, "Mesh inbound characteristic not found.")
                 val ack = service.getCharacteristic(BleMeshConstants.ackCharacteristicUuid)
                 if (ack != null) {
+                    ackAvailable = true
                     gatt.setCharacteristicNotification(ack, true)
-                    ack.getDescriptor(cccdUuid)?.let { descriptor ->
+                    val descriptor = ack.getDescriptor(cccdUuid)
+                    if (descriptor != null) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            gatt.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+                            val result = gatt.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+                            if (result != bluetoothStatusSuccess) {
+                                fail(gatt, "ACK descriptor write was rejected with status $result.")
+                            }
                         } else {
-                            writeCccDescriptorLegacy(gatt, descriptor)
+                            if (!writeCccDescriptorLegacy(gatt, descriptor)) {
+                                fail(gatt, "ACK descriptor write was rejected.")
+                            }
                         }
-                    }
-                }
-                chunks.forEach { chunk ->
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        gatt.writeCharacteristic(
-                            inbound,
-                            chunk,
-                            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
-                        )
                     } else {
-                        writeCharacteristicLegacy(gatt, inbound, chunk)
+                        writeNextChunk(gatt)
                     }
+                } else {
+                    writeNextChunk(gatt)
                 }
+            }
+
+            override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    fail(gatt, "ACK descriptor write failed with status $status.")
+                    return
+                }
+                writeNextChunk(gatt)
+            }
+
+            override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+                if (characteristic.uuid != BleMeshConstants.inboundCharacteristicUuid) return
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    fail(gatt, "Mesh chunk write failed with status $status.")
+                    return
+                }
+                writeNextChunk(gatt)
             }
 
             override fun onCharacteristicChanged(
@@ -376,6 +441,7 @@ class BleMeshTransportManager @Inject constructor(
                 val ackEnvelope = codec.decode(value).getOrNull() ?: return
                 if (ackEnvelope.type == MeshMessageType.Ack) {
                     _events.tryEmit(MeshTransportEvent.AckReceived(messageId = ackEnvelope.messageId))
+                    complete(gatt)
                 } else {
                     _events.tryEmit(
                         MeshTransportEvent.EnvelopeReceived(
@@ -385,9 +451,48 @@ class BleMeshTransportManager @Inject constructor(
                         ),
                     )
                 }
-                gatt.disconnect()
+            }
+
+            @Suppress("DEPRECATION")
+            override fun onCharacteristicChanged(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+            ) {
+                onCharacteristicChanged(gatt, characteristic, characteristic.value ?: ByteArray(0))
+            }
+
+            private fun writeNextChunk(gatt: BluetoothGatt) {
+                val characteristic = inbound ?: return fail(gatt, "Mesh inbound characteristic missing.")
+                if (nextChunkIndex >= chunks.size) {
+                    if (!ackAvailable) complete(gatt)
+                    return
+                }
+                val chunk = chunks[nextChunkIndex]
+                nextChunkIndex += 1
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val result = gatt.writeCharacteristic(
+                        characteristic,
+                        chunk,
+                        BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
+                    )
+                    if (result != bluetoothStatusSuccess) {
+                        fail(gatt, "Mesh chunk write was rejected with status $result.")
+                    }
+                } else if (!writeCharacteristicLegacy(gatt, characteristic, chunk)) {
+                    fail(gatt, "Mesh chunk write was rejected.")
+                }
             }
         })
+        try {
+            withTimeout(BleMeshConstants.gattOperationTimeoutMs) {
+                completion.await()
+            }
+        } finally {
+            if (!completion.isCompleted) {
+                runCatching { gatt.disconnect() }
+                runCatching { gatt.close() }
+            }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -395,9 +500,9 @@ class BleMeshTransportManager @Inject constructor(
     private fun writeCccDescriptorLegacy(
         gatt: BluetoothGatt,
         descriptor: BluetoothGattDescriptor,
-    ) {
+    ): Boolean {
         descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-        gatt.writeDescriptor(descriptor)
+        return gatt.writeDescriptor(descriptor)
     }
 
     @Suppress("DEPRECATION")
@@ -406,10 +511,10 @@ class BleMeshTransportManager @Inject constructor(
         gatt: BluetoothGatt,
         characteristic: BluetoothGattCharacteristic,
         payload: ByteArray,
-    ) {
+    ): Boolean {
         characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         characteristic.value = payload
-        gatt.writeCharacteristic(characteristic)
+        return gatt.writeCharacteristic(characteristic)
     }
 
     private fun expireAllPeers() {
@@ -435,10 +540,13 @@ class BleMeshTransportManager @Inject constructor(
     }
 
     private fun ByteArray.asChunkPayloads(messageId: String): List<ByteArray> {
-        val messageKey = messageId.replace("-", "").take(16).padEnd(16, '0')
-        val keyBytes = messageKey.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        require(size <= BleMeshConstants.maxEnvelopeBytes) { "Mesh envelope exceeds BLE payload limit." }
+        val keyBytes = MessageDigest.getInstance("SHA-256")
+            .digest(messageId.encodeToByteArray())
+            .copyOf(chunkMessageKeyBytes)
         val payloadCapacity = BleMeshConstants.maxChunkPayloadBytes - chunkHeaderBytes
         val totalChunks = ((size + payloadCapacity - 1) / payloadCapacity).coerceAtLeast(1)
+        require(totalChunks <= BleMeshConstants.maxChunkCount) { "Mesh envelope requires too many BLE chunks." }
         return List(totalChunks) { index ->
             val startIndex = index * payloadCapacity
             val endIndex = minOf(startIndex + payloadCapacity, size)
@@ -480,6 +588,11 @@ class BleMeshTransportManager @Inject constructor(
                 ),
             )
         }
+
+        override fun onScanFailed(errorCode: Int) {
+            isScanning = false
+            _availability.value = MeshTransportAvailability.Error("BLE scan failed with code $errorCode.")
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -513,19 +626,51 @@ class BleMeshTransportManager @Inject constructor(
                 }
                 return
             }
+            expireChunkBuffers()
             val buffer = ByteBuffer.wrap(value)
             val chunkIndex = buffer.get().toInt() and 0xFF
             val totalChunks = buffer.get().toInt() and 0xFF
-            val messageKey = ByteArray(8).also(buffer::get)
+            if (totalChunks !in 1..BleMeshConstants.maxChunkCount || chunkIndex >= totalChunks) {
+                if (responseNeeded) {
+                    gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_FAILURE, offset, null)
+                }
+                return
+            }
+            val messageKey = ByteArray(chunkMessageKeyBytes).also(buffer::get)
             val payload = ByteArray(buffer.remaining()).also(buffer::get)
             val key = device.address.toChunkBufferKey(messageKey)
-            val chunks = chunkBuffers.getOrPut(key) { mutableMapOf() }
-            chunks[chunkIndex] = payload
+            if (chunkBuffers.size >= BleMeshConstants.maxActiveReassemblies && key !in chunkBuffers) {
+                chunkBuffers.entries.minByOrNull { it.value.firstSeenAtMs }?.key?.let(chunkBuffers::remove)
+            }
+            val assembly = chunkBuffers.getOrPut(key) {
+                ChunkAssembly(
+                    totalChunks = totalChunks,
+                    firstSeenAtMs = System.currentTimeMillis(),
+                )
+            }
+            if (assembly.totalChunks != totalChunks) {
+                chunkBuffers.remove(key)
+                if (responseNeeded) {
+                    gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_FAILURE, offset, null)
+                }
+                return
+            }
+            val previous = assembly.chunks.put(chunkIndex, payload)
+            assembly.receivedBytes += payload.size - (previous?.size ?: 0)
+            if (assembly.receivedBytes > BleMeshConstants.maxEnvelopeBytes) {
+                chunkBuffers.remove(key)
+                if (responseNeeded) {
+                    gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_FAILURE, offset, null)
+                }
+                return
+            }
             if (responseNeeded) {
                 gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, null)
             }
-            if (chunks.size != totalChunks) return
-            val orderedChunks = (0 until totalChunks).map { index -> chunks[index] ?: ByteArray(0) }
+            if (assembly.chunks.size != totalChunks) return
+            val orderedChunks = (0 until totalChunks).map { index ->
+                assembly.chunks[index] ?: return
+            }
             val messageBytes = ByteArray(orderedChunks.sumOf(ByteArray::size))
             var destinationOffset = 0
             orderedChunks.forEach { chunk ->
@@ -545,6 +690,28 @@ class BleMeshTransportManager @Inject constructor(
                 notifyAck(device = device, messageId = envelope.messageId, conversationId = envelope.conversationId)
             }
         }
+
+        override fun onDescriptorWriteRequest(
+            device: BluetoothDevice,
+            requestId: Int,
+            descriptor: BluetoothGattDescriptor,
+            preparedWrite: Boolean,
+            responseNeeded: Boolean,
+            offset: Int,
+            value: ByteArray,
+        ) {
+            val status = if (descriptor.uuid == cccdUuid) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE
+            if (responseNeeded) {
+                gattServer?.sendResponse(device, requestId, status, offset, null)
+            }
+        }
+    }
+
+    private fun expireChunkBuffers(nowMs: Long = System.currentTimeMillis()) {
+        val expiredKeys = chunkBuffers.entries
+            .filter { (_, assembly) -> nowMs - assembly.firstSeenAtMs >= BleMeshConstants.reassemblyTimeoutMs }
+            .map(Map.Entry<String, ChunkAssembly>::key)
+        expiredKeys.forEach(chunkBuffers::remove)
     }
 
     @SuppressLint("MissingPermission")
@@ -580,6 +747,15 @@ class BleMeshTransportManager @Inject constructor(
         const val scanRestMs = 30_000L
         const val peerExpiryMs = 45_000L
         const val chunkHeaderBytes = 10
+        const val chunkMessageKeyBytes = 8
+        const val bluetoothStatusSuccess = 0
         val cccdUuid: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
     }
+
+    private data class ChunkAssembly(
+        val totalChunks: Int,
+        val firstSeenAtMs: Long,
+        val chunks: MutableMap<Int, ByteArray> = mutableMapOf(),
+        var receivedBytes: Int = 0,
+    )
 }

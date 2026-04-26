@@ -27,6 +27,7 @@ enum class MeshMessageType(val code: Byte) {
     LocationShare(0x06),
     Handshake(0x10),
     Ack(0x20),
+    DeliveryReceipt(0x21),
     Relay(0x30),
     ;
 

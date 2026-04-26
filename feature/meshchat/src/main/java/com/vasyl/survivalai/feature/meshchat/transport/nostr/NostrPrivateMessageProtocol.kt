@@ -98,10 +98,10 @@ internal class NostrPrivateMessageProtocol(
                 type = MeshMessageType.Text,
                 threadType = "DIRECT",
                 transportScope = rumor.tagValue("scope") ?: "NOSTR",
-                securityMode = rumor.tagValue("security") ?: "SIGNED",
+                securityMode = rumor.tagValue("security") ?: "NOSTR_SIGNED",
                 route = route,
                 payloadBytes = rumor.content.encodeToByteArray(),
-                signature = rumor.sig?.hexToByteArray(),
+                signature = null,
             ),
             senderPublicKeyHex = rumor.pubkey,
         )

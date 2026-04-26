@@ -117,6 +117,12 @@ class MeshChatViewModel @Inject constructor(
         }
     }
 
+    fun ensureConversation(peerId: String, onReady: (String) -> Unit) {
+        viewModelScope.launch {
+            onReady(repository.ensureConversation(peerId))
+        }
+    }
+
     fun addContactFromPeer(peerId: String) {
         viewModelScope.launch {
             message.value = repository.addContactFromPeer(peerId).fold(
