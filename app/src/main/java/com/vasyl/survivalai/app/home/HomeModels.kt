@@ -78,6 +78,8 @@ data class HomeUiState(
     val uptimeFormatted: String = "UP --",
     val gpsState: GpsState = GpsState(),
     val agentName: String? = null,
+    val agentModel: String? = null,
+    val agentSummary: String? = null,
     val activeMapName: String? = null,
     val knowledgeSourceCount: Int = 0,
     val fieldReadinessItems: List<ReadinessItem> = emptyList(),
@@ -216,18 +218,38 @@ internal fun buildHomeUiState(snapshot: HomeSnapshot): HomeUiState {
         uptimeFormatted = "UP ${formatCompactDuration(snapshot.elapsedRealtimeMillis)}",
         gpsState = gpsState,
         agentName = normalizeHomeAgentName(snapshot.model.agentName),
+        agentModel = selectAgentModel(snapshot),
+        agentSummary = resolveAgentSummary(snapshot),
         activeMapName = snapshot.mapCatalog.activePack?.pack?.title,
         knowledgeSourceCount = snapshot.knowledgePackCount + snapshot.vaultDocumentCount,
         fieldReadinessItems = readinessItems,
         fieldReadinessPct = readinessPct,
         recentSession = recentSession,
         agentSetupRequired = snapshot.model.agentName.isBlank(),
-        quickActions = buildQuickActions(snapshot, recentSession != null),
+        quickActions = buildQuickActions(snapshot),
         location = buildLocationUi(snapshot, gpsState),
         knowledge = buildKnowledgeUi(snapshot),
         readinessSummary = readinessSummary,
         storageUsedRatio = deriveStorageUsedRatio(snapshot.freeStorageBytes, snapshot.totalStorageBytes),
     )
+}
+
+private fun selectAgentModel(snapshot: HomeSnapshot): String? {
+    val explicitModel = snapshot.model.supportModelName.ifBlank { snapshot.model.packFileName }
+    return if (explicitModel.isBlank()) {
+        null
+    } else {
+        explicitModel
+    }
+}
+
+private fun resolveAgentSummary(snapshot: HomeSnapshot): String? {
+    return when {
+        snapshot.model.summary.isNotBlank() -> snapshot.model.summary
+        snapshot.model.ready -> "Ready"
+        snapshot.model.agentName.isNotBlank() -> "Needs setup"
+        else -> "Model missing"
+    }
 }
 
 internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
@@ -290,10 +312,7 @@ internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
     )
 }
 
-internal fun buildQuickActions(snapshot: HomeSnapshot): List<QuickActionChip> =
-    buildQuickActions(snapshot, buildRecentSession(snapshot) != null)
-
-internal fun buildQuickActions(snapshot: HomeSnapshot, hasRecentSession: Boolean): List<QuickActionChip> {
+internal fun buildQuickActions(snapshot: HomeSnapshot): List<QuickActionChip> {
     return buildList {
         add(
             QuickActionChip(
@@ -351,12 +370,6 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
         else -> ReadinessStatus.MISSING
     }
 
-    val visionStatus = when {
-        snapshot.visionSupportConfigured && snapshot.plantAssetStatus.installState == PlantAssetInstallState.Ready ->
-            ReadinessStatus.READY
-        else -> ReadinessStatus.NEEDS_SETUP
-    }
-
     val storageUsedRatio = deriveStorageUsedRatio(snapshot.freeStorageBytes, snapshot.totalStorageBytes)
     val storageStatus = when {
         snapshot.freeStorageBytes == null || snapshot.totalStorageBytes == null -> ReadinessStatus.PARTIAL
@@ -388,27 +401,6 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
             action = if (mapReady || mapAvailable) HomeAction.OpenMaps else HomeAction.OpenCatalog,
         ),
         ReadinessItem(
-            id = "library",
-            icon = HomeGlyph.Book,
-            label = "Knowledge",
-            status = if (libraryReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
-            action = HomeAction.OpenLibrary,
-        ),
-        ReadinessItem(
-            id = "vault",
-            icon = HomeGlyph.Inventory,
-            label = "My files",
-            status = if (vaultReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
-            action = HomeAction.OpenVault,
-        ),
-        ReadinessItem(
-            id = "vision",
-            icon = HomeGlyph.Vision,
-            label = "Image tools",
-            status = visionStatus,
-            action = HomeAction.OpenSettings,
-        ),
-        ReadinessItem(
             id = "storage",
             icon = HomeGlyph.Storage,
             label = "Storage",
@@ -435,14 +427,26 @@ internal fun buildReadinessPct(items: List<ReadinessItem>): Int {
 }
 
 internal fun buildReadinessSummary(items: List<ReadinessItem>): ReadinessSummary {
-    val criticalCount = items.count { it.status == ReadinessStatus.MISSING }
-    return if (criticalCount > 0) {
-        ReadinessSummary(
-            label = "$criticalCount critical",
+    val missingCount = items.count { it.status == ReadinessStatus.MISSING }
+    val setupCount = items.count { it.status == ReadinessStatus.NEEDS_SETUP }
+    val partialCount = items.count { it.status == ReadinessStatus.PARTIAL }
+    return when {
+        missingCount > 0 -> ReadinessSummary(
+            label = if (missingCount == 1) "Needs setup" else "$missingCount need setup",
             status = ReadinessStatus.MISSING,
         )
-    } else {
-        ReadinessSummary(
+
+        setupCount > 0 -> ReadinessSummary(
+            label = if (setupCount == 1) "Almost ready" else "$setupCount need setup",
+            status = ReadinessStatus.NEEDS_SETUP,
+        )
+
+        partialCount > 0 -> ReadinessSummary(
+            label = "Partial",
+            status = ReadinessStatus.PARTIAL,
+        )
+
+        else -> ReadinessSummary(
             label = "Ready",
             status = ReadinessStatus.READY,
         )

@@ -15,8 +15,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -83,7 +83,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -98,7 +97,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.vasyl.survivalai.R
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
 import com.vasyl.survivalai.core.common.model.OfflineMapCatalogState
@@ -122,13 +120,11 @@ import com.vasyl.survivalai.core.data.repository.VaultRepository
 import com.vasyl.survivalai.core.llm.ModelPreflightService
 import com.vasyl.survivalai.core.storage.StorageMonitor
 import com.vasyl.survivalai.core.ui.components.TerraScreenBackground
-import com.vasyl.survivalai.core.ui.components.terraGlassCard
 import com.vasyl.survivalai.core.ui.theme.AccentAmber
 import com.vasyl.survivalai.core.ui.theme.AccentGreen
 import com.vasyl.survivalai.core.ui.theme.AccentRed
 import com.vasyl.survivalai.core.ui.theme.AccentTeal
 import com.vasyl.survivalai.core.ui.theme.BgCardAccent
-import com.vasyl.survivalai.core.ui.theme.BorderAccent
 import com.vasyl.survivalai.core.ui.theme.BorderSubtle
 import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
 import com.vasyl.survivalai.core.ui.theme.OutfitFamily
@@ -142,8 +138,6 @@ import com.vasyl.survivalai.core.ui.theme.TerraDangerRing
 import com.vasyl.survivalai.core.ui.theme.TerraInfo
 import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
 import com.vasyl.survivalai.core.ui.theme.TerraInfoRing
-import com.vasyl.survivalai.core.ui.theme.TerraLogoGradientEnd
-import com.vasyl.survivalai.core.ui.theme.TerraLogoGradientStart
 import com.vasyl.survivalai.core.ui.theme.TerraOnAccent
 import com.vasyl.survivalai.core.ui.theme.TerraSurface
 import com.vasyl.survivalai.core.ui.theme.TerraSurface2
@@ -185,8 +179,6 @@ private val HomeHeaderSurface = TerraSurface
 private val HomeTeal = AccentTeal
 private val HomeAmberBg = TerraWarnDim
 private val HomeAmberText = AccentAmber
-private val HomeRedBg = TerraDangerDim
-private val HomeRedText = AccentRed
 private val HomeGreenBg = TerraAccentDim
 private val HomeGreenText = AccentTeal
 private val HomeNeutralChip = TerraInfoDim
@@ -637,15 +629,15 @@ internal fun HomeScreenContent(
     uiState: HomeUiState,
     onAction: (HomeAction) -> Unit,
 ) {
-    val sections = remember(uiState.agentSetupRequired) {
+    val sections = remember(uiState.agentSetupRequired, uiState.activeMapName, uiState.recentSession) {
         buildList {
-            add(HomeSection.Header)
             add(HomeSection.Status)
             add(HomeSection.Continue)
-            add(HomeSection.QuickActions)
             add(HomeSection.Assistant)
             add(HomeSection.Readiness)
-            add(HomeSection.RecentActivity)
+            if (uiState.recentSession != null && uiState.activeMapName != null) {
+                add(HomeSection.RecentActivity)
+            }
         }
     }
 
@@ -661,11 +653,9 @@ internal fun HomeScreenContent(
                 val index = sections.indexOf(section)
                 AnimatedSection(index = index) {
                     when (section) {
-                        HomeSection.Header -> HomeHeaderCard(uiState = uiState)
                         HomeSection.Status -> StatusBarCard(uiState = uiState)
                         HomeSection.Continue -> ContinueContextCard(uiState = uiState, onAction = onAction)
-                        HomeSection.QuickActions -> QuickActionsGrid(chips = uiState.quickActions, onAction = onAction)
-                        HomeSection.Assistant -> AssistantStatusCard(uiState = uiState)
+                        HomeSection.Assistant -> AssistantStatusCard(uiState = uiState, onAction = onAction)
                         HomeSection.Readiness -> AppReadinessCard(uiState = uiState, onAction = onAction)
                         HomeSection.RecentActivity -> RecentActivityCard(
                             session = uiState.recentSession,
@@ -679,11 +669,9 @@ internal fun HomeScreenContent(
 }
 
 private enum class HomeSection {
-    Header,
     Status,
     Continue,
     Assistant,
-    QuickActions,
     Readiness,
     RecentActivity,
 }
@@ -725,6 +713,7 @@ private fun DashboardCard(
     backgroundColor: Color = HomeSurface,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
     accentStrip: Boolean = false,
+    glossy: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -737,8 +726,40 @@ private fun DashboardCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .terraGlassCard(),
+                .clip(RoundedCornerShape(16.dp))
+                .background(
+                    if (glossy) {
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xC21E2632), Color(0xC2141A24)),
+                        )
+                    } else {
+                        Brush.linearGradient(listOf(backgroundColor, backgroundColor))
+                    },
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        if (glossy) {
+                            listOf(Color(0x24FFFFFF), Color(0x08FFFFFF), TerraAccentRing.copy(alpha = 0.25f))
+                        } else {
+                            listOf(HomeBorder, HomeBorder)
+                        },
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                ),
         ) {
+            if (glossy) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0x20FFFFFF), Color.Transparent),
+                            ),
+                        ),
+                )
+            }
             if (accentStrip) {
                 Box(
                     modifier = Modifier
@@ -759,11 +780,19 @@ private fun DashboardCard(
 }
 
 @Composable
-private fun HomeHeaderCard(uiState: HomeUiState) {
+private fun StatusBarCard(uiState: HomeUiState) {
+    val batteryColor = batteryToneColor(uiState.batteryPct)
+    val gpsColors = pillColorsForTone(uiState.gpsState.lockTone)
+    val coordinateLines = remember(uiState.gpsState.latitude, uiState.gpsState.longitude) {
+        formatSummaryCoordinateLines(uiState.gpsState.latitude, uiState.gpsState.longitude)
+    }
     DashboardCard(
+        modifier = Modifier.heightIn(min = 132.dp),
         backgroundColor = HomeHeaderSurface,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp),
+        glossy = true,
     ) {
+        val setupRequired = uiState.readinessSummary.status == ReadinessStatus.MISSING || uiState.agentSetupRequired
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -774,42 +803,23 @@ private fun HomeHeaderCard(uiState: HomeUiState) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(
-                            brush = Brush.linearGradient(listOf(TerraLogoGradientStart, TerraLogoGradientEnd)),
-                            shape = RoundedCornerShape(9.dp),
-                        )
-                        .padding(1.dp)
-                        .background(HomeSurface, RoundedCornerShape(8.dp))
-                        .testTag("home_header_logo"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_launcher_brand),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
                 Text(
                     text = "INSIGHT TERRA",
-                    color = TextSecondary,
+                    color = TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.sp,
                     fontFamily = OutfitFamily,
+                    maxLines = 1,
                 )
                 Text(
                     text = "Dashboard",
-                    color = TextPrimary,
+                    color = TextSecondary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = OutfitFamily,
+                    maxLines = 1,
                 )
             }
-
-            val setupRequired = uiState.readinessSummary.status == ReadinessStatus.MISSING || uiState.agentSetupRequired
             CompactChip(
                 text = if (setupRequired) "Needs setup" else "READY",
                 background = if (setupRequired) HomeAmberBg else HomeGreenBg,
@@ -822,21 +832,7 @@ private fun HomeHeaderCard(uiState: HomeUiState) {
                 ),
             )
         }
-    }
-}
 
-@Composable
-private fun StatusBarCard(uiState: HomeUiState) {
-    val batteryColor = batteryToneColor(uiState.batteryPct)
-    val coordinateLines = remember(uiState.gpsState.latitude, uiState.gpsState.longitude) {
-        formatSummaryCoordinateLines(uiState.gpsState.latitude, uiState.gpsState.longitude)
-    }
-    DashboardCard(
-        modifier = Modifier.heightIn(min = 128.dp),
-        backgroundColor = HomeHeaderSurface,
-        contentPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp),
-        accentStrip = true,
-    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -866,29 +862,39 @@ private fun StatusBarCard(uiState: HomeUiState) {
                         .height(1.dp)
                         .background(HomeDivider),
                 )
-                Text(
-                    text = coordinateLines.first,
-                    color = HomeTeal,
-                    fontSize = 10.sp,
-                    fontFamily = DmMonoFamily,
-                )
-                Text(
-                    text = coordinateLines.second,
-                    color = HomeTeal,
-                    fontSize = 10.sp,
-                    fontFamily = DmMonoFamily,
-                )
-                CompactChip(
-                    text = "⬡ ${uiState.gpsState.lockLabel.uppercase(Locale.US)}",
-                    background = HomeGreenBg,
-                    contentColor = HomeGreenText,
-                    style = PillChipStyle.copy(
-                        fontSize = 7.sp,
-                        horizontalPadding = 8.dp,
-                        verticalPadding = 3.dp,
-                        borderColor = TerraAccentRing,
-                    ),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CompactChip(
+                        text = uiState.gpsState.lockLabel,
+                        background = gpsColors.background,
+                        contentColor = gpsColors.content,
+                        style = PillChipStyle.copy(
+                            fontSize = 8.sp,
+                            horizontalPadding = 8.dp,
+                            verticalPadding = 3.dp,
+                            borderColor = gpsColors.border,
+                        ),
+                    )
+                    Text(
+                        text = "${coordinateLines.first}  ${coordinateLines.second}",
+                        color = HomeTeal,
+                        fontSize = 10.sp,
+                        fontFamily = DmMonoFamily,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = uiState.gpsState.fixAgeLabel,
+                        color = TextMuted,
+                        fontSize = 10.sp,
+                        fontFamily = DmMonoFamily,
+                        maxLines = 1,
+                    )
+                }
             }
 
             Column(
@@ -916,10 +922,10 @@ private fun StatusBarCard(uiState: HomeUiState) {
                 )
                 SignalBarsIcon(
                     bars = uiState.gpsState.bars,
-                    color = HomeTeal,
+                    color = gpsColors.content,
                 )
                 Text(
-                    text = "LTE",
+                    text = "GPS",
                     color = TextMuted,
                     fontSize = 7.sp,
                     fontFamily = DmMonoFamily,
@@ -930,9 +936,18 @@ private fun StatusBarCard(uiState: HomeUiState) {
 }
 
 @Composable
-private fun AssistantStatusCard(uiState: HomeUiState) {
+private fun AssistantStatusCard(
+    uiState: HomeUiState,
+    onAction: (HomeAction) -> Unit,
+) {
+    val summary = when {
+        uiState.agentSetupRequired -> "Needs setup"
+        uiState.agentSummary.isNullOrBlank() -> "Ready"
+        else -> uiState.agentSummary
+    }
+    val modelDisplay = uiState.agentModel ?: "Model not selected"
     DashboardCard(
-        modifier = Modifier.heightIn(min = 136.dp),
+        modifier = Modifier.heightIn(min = 120.dp),
         backgroundColor = HomeSurface,
         contentPadding = PaddingValues(0.dp),
     ) {
@@ -941,14 +956,14 @@ private fun AssistantStatusCard(uiState: HomeUiState) {
         ) {
             Box(
                 modifier = Modifier
-                    .width(4.dp)
+                    .width(2.dp)
                     .fillMaxHeight()
-                    .background(HomeTeal),
+                    .background(HomeTeal.copy(alpha = 0.72f)),
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -960,56 +975,55 @@ private fun AssistantStatusCard(uiState: HomeUiState) {
                         text = "Assistant",
                         color = TextMuted,
                         fontSize = 8.sp,
-                        letterSpacing = 1.4.sp,
+                        letterSpacing = 0.8.sp,
                         fontWeight = FontWeight.Medium,
                         fontFamily = OutfitFamily,
                     )
-                    if (uiState.agentSetupRequired) {
-                        CompactChip(
-                            icon = HomeGlyph.Warning,
-                            text = "Setup required",
-                            background = HomeAmberBg,
-                            contentColor = HomeAmberText,
-                            style = PillChipStyle.copy(
-                                fontSize = 9.sp,
-                                verticalPadding = 3.dp,
-                                borderColor = TerraWarnRing,
-                            ),
+                    CompactChip(
+                        icon = if (uiState.agentSetupRequired) {
+                            HomeGlyph.Warning
+                        } else {
+                            HomeGlyph.Robot
+                        },
+                        text = summary,
+                        background = if (uiState.agentSetupRequired) HomeAmberBg else HomeGreenBg,
+                        contentColor = if (uiState.agentSetupRequired) HomeAmberText else HomeGreenText,
+                        style = PillChipStyle.copy(
+                            fontSize = 9.sp,
+                            verticalPadding = 3.dp,
+                            borderColor = if (uiState.agentSetupRequired) TerraWarnRing else TerraAccentRing,
+                        ),
+                    )
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        AgentInfoLine(
+                            label = "Name",
+                            value = uiState.agentName ?: "Assistant",
                         )
-                    } else {
-                        Text(
-                            text = uiState.agentName ?: "Ready",
-                            color = TextPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            fontFamily = OutfitFamily,
+                        AgentInfoLine(
+                            label = "Model",
+                            value = modelDisplay,
+                            valueFont = DmMonoFamily,
+                            valueSize = 10.sp,
                         )
                     }
 
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        val sourceLabel = if (uiState.knowledgeSourceCount == 1) {
-                            "1 source"
-                        } else {
-                            "${uiState.knowledgeSourceCount} sources"
-                        }
-                        Text(
-                            text = sourceLabel,
-                            color = TextMuted,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Light,
-                            fontFamily = OutfitFamily,
-                        )
-                        Text(
-                            text = uiState.activeMapName ?: "Offline content needs setup",
-                            color = HomeTeal,
-                            fontSize = 10.sp,
-                            fontFamily = OutfitFamily,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    CompactGhostButton(
+                        text = if (uiState.agentSetupRequired) "Open setup" else "View details",
+                        onClick = { onAction(HomeAction.OpenSettings) },
+                        style = CompactGhostButtonStyle(
+                            fontSize = 11.sp,
+                            height = 32.dp,
+                            cornerRadius = 10.dp,
+                            borderColor = HomeTeal.copy(alpha = 0.65f),
+                            contentColor = HomeTeal,
+                            iconTint = HomeTeal,
+                        ),
+                        icon = Icons.Outlined.Visibility,
+                    )
                 }
 
                 Column(
@@ -1021,13 +1035,6 @@ private fun AssistantStatusCard(uiState: HomeUiState) {
                         percent = uiState.fieldReadinessPct,
                         modifier = Modifier.size(78.dp),
                     )
-                    Text(
-                        text = "ready",
-                        color = TextMuted,
-                        fontSize = 7.sp,
-                        letterSpacing = 0.6.sp,
-                        fontFamily = OutfitFamily,
-                    )
                 }
             }
         }
@@ -1035,102 +1042,39 @@ private fun AssistantStatusCard(uiState: HomeUiState) {
 }
 
 @Composable
-private fun QuickActionsGrid(
-    chips: List<QuickActionChip>,
-    onAction: (HomeAction) -> Unit,
+private fun AgentInfoLine(
+    label: String,
+    value: String,
+    valueFont: FontFamily = OutfitFamily,
+    valueSize: androidx.compose.ui.unit.TextUnit = 12.sp,
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(HomeSurface, RoundedCornerShape(14.dp))
-            .padding(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(HomeSurfaceElevated.copy(alpha = 0.52f))
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        chips.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { chip ->
-                    QuickActionCardButton(
-                        chip = chip,
-                        onClick = { onAction(chip.action) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (row.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickActionCardButton(
-    chip: QuickActionChip,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val borderColor = when {
-        chip.active -> HomeTeal
-        pressed -> BorderAccent
-        else -> HomeSecondaryBorder
-    }
-    val background = when {
-        chip.active -> HomeTeal
-        pressed -> HomeSurfaceElevated
-        else -> Color.Transparent
-    }
-
-    Surface(
-        modifier = modifier
-            .height(58.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick,
-            )
-            .testTag("home_chip_${chip.action.name}"),
-        color = background,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(if (chip.active) 0.dp else 1.dp, borderColor),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = iconForGlyph(chip.icon),
-                contentDescription = null,
-                tint = if (chip.active) TerraOnAccent else TextSecondary,
-                modifier = Modifier.size(20.dp),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = chip.label,
-                    color = if (chip.active) TerraOnAccent else TextPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    fontFamily = OutfitFamily,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = quickActionHelper(chip.action),
-                    color = if (chip.active) TerraOnAccent.copy(alpha = 0.70f) else TextMuted,
-                    fontSize = 9.sp,
-                    fontFamily = OutfitFamily,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        Text(
+            text = label,
+            color = TextMuted,
+            fontSize = 8.sp,
+            fontFamily = OutfitFamily,
+            maxLines = 1,
+        )
+        Text(
+            text = value,
+            color = TextPrimary,
+            fontSize = valueSize,
+            fontWeight = FontWeight.Medium,
+            fontFamily = valueFont,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -1738,6 +1682,13 @@ private fun pillColorsForStatus(status: ReadinessStatus): PillColors = when (sta
     ReadinessStatus.NEEDS_SETUP -> PillColors(TerraInfoDim, TerraInfoRing, TerraInfo)
 }
 
+private fun pillColorsForTone(tone: HomeTone): PillColors = when (tone) {
+    HomeTone.Ready -> PillColors(TerraAccentDim, TerraAccentRing, AccentTeal)
+    HomeTone.Attention -> PillColors(TerraWarnDim, TerraWarnRing, AccentAmber)
+    HomeTone.Critical -> PillColors(TerraDangerDim, TerraDangerRing, AccentRed)
+    HomeTone.Neutral -> PillColors(TerraInfoDim, TerraInfoRing, TerraInfo)
+}
+
 @Composable
 private fun CompactChip(
     text: String,
@@ -1953,20 +1904,6 @@ private fun iconForGlyph(glyph: HomeGlyph): ImageVector = when (glyph) {
     HomeGlyph.Navigation -> Icons.Outlined.Navigation
     HomeGlyph.Location -> Icons.Outlined.LocationOn
     HomeGlyph.Warning -> Icons.Outlined.WarningAmber
-}
-
-private fun quickActionHelper(action: HomeAction): String = when (action) {
-    HomeAction.NewChat -> "Ask for help"
-    HomeAction.OpenMaps -> "View location"
-    HomeAction.OpenCatalog -> "Add content"
-    HomeAction.OpenLibrary -> "Browse files"
-    HomeAction.OpenMyFiles,
-    HomeAction.OpenVault,
-    -> "Browse files"
-    HomeAction.ScanIdentify -> "Use camera"
-    HomeAction.OpenSettings -> "Adjust app"
-    HomeAction.ResumeChat -> "Continue chat"
-    HomeAction.SaveLocation -> "Keep place"
 }
 
 private fun batteryToneColor(level: Int): Color = when {
