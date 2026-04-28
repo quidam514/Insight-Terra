@@ -194,7 +194,7 @@ fun ShimmerOverlay(
         animationSpec = infiniteRepeatable(tween(1200)),
         label = "translate",
     )
-    Canvas(modifier = modifier.fillMaxSize()) {
+    Canvas(modifier = modifier) {
         drawRect(
             brush = Brush.linearGradient(
                 colors = listOf(Color(0x00FFFFFF), Color(0x14FFFFFF), Color(0x00FFFFFF)),

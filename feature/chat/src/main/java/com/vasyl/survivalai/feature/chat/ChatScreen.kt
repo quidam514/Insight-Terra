@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -2527,8 +2528,10 @@ internal fun CompactChatComposer(
                     value = input,
                     onValueChange = onValueChange,
                     modifier = Modifier
+                        .align(Alignment.Bottom)
                         .weight(1f)
                         .widthIn(min = 0.dp)
+                        .heightIn(min = 56.dp, max = 116.dp)
                         .testTag(chatComposerInputTag),
                     enabled = true,
                     placeholder = { Text("Message") },
@@ -2559,6 +2562,8 @@ internal fun CompactChatComposer(
                     shape = RoundedCornerShape(20.dp),
                     border = if (isGenerating) BorderStroke(1.dp, TerraDangerRing) else null,
                     modifier = Modifier
+                        .align(Alignment.Bottom)
+                        .size(width = 68.dp, height = 48.dp)
                         .testTag(chatComposerSendButtonTag)
                         .clickable(enabled = isGenerating || sendEnabled) {
                             if (isGenerating) onStop() else onSend()
@@ -2566,18 +2571,17 @@ internal fun CompactChatComposer(
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(68.dp)
+                            .fillMaxSize()
                             .background(
                                 if (sendEnabled && !isGenerating) terraAccentTealBrush() else Brush.linearGradient(
                                     listOf(Color.Transparent, Color.Transparent),
                                 ),
                                 RoundedCornerShape(20.dp),
-                            )
-                            .padding(vertical = 12.dp),
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (sendEnabled && !isGenerating) {
-                            ShimmerOverlay()
+                            ShimmerOverlay(modifier = Modifier.fillMaxSize())
                         }
                         Text(
                             text = if (isGenerating) "Stop" else "Send",
