@@ -2,6 +2,7 @@ package com.vasyl.survivalai.feature.packs
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -86,6 +87,7 @@ import com.vasyl.survivalai.core.network.repository.PackageStoreFallbackScope
 import com.vasyl.survivalai.core.network.repository.PackageStoreRepository
 import com.vasyl.survivalai.core.network.repository.PackageStoreSourceMode
 import com.vasyl.survivalai.core.network.repository.PackageStoreSourceStatus
+import com.vasyl.survivalai.core.ui.components.terraScreenBrush
 import com.vasyl.survivalai.core.ui.components.buttons.GhostButton
 import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
 import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
@@ -104,6 +106,7 @@ import kotlinx.coroutines.launch
 
 const val packsRoute = "packs"
 const val insightStoreRoute = "insight-store"
+private const val packsViewModelTag = "PacksViewModel"
 
 data class PacksUiState(
     val packs: List<PackSummary> = emptyList(),
@@ -773,6 +776,11 @@ class PacksViewModel @Inject constructor(
                     message.value = installResult.errorMessage
                 }
             }.onFailure { throwable ->
+                Log.e(
+                    packsViewModelTag,
+                    "Package download/install failed for ${pack.id} (${pack.title}).",
+                    throwable,
+                )
                 message.value = if (throwable is kotlinx.coroutines.CancellationException) {
                     "Download cancelled."
                 } else {
@@ -1002,15 +1010,7 @@ fun PacksScreen(viewModel: PacksViewModel = hiltViewModel()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.background,
-                        Color(0xFF0F1B27),
-                        MaterialTheme.colorScheme.surface,
-                    ),
-                ),
-            )
+            .background(terraScreenBrush())
             .padding(spacing.md),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
@@ -1567,15 +1567,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.background,
-                        Color(0xFF0F1B27),
-                        MaterialTheme.colorScheme.surface,
-                    ),
-                ),
-            )
+            .background(terraScreenBrush())
             .padding(spacing.md),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {

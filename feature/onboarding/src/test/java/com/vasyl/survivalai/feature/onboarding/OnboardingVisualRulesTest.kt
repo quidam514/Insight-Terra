@@ -8,7 +8,12 @@ import org.junit.Test
 class OnboardingVisualRulesTest {
     @Test
     fun logoTopPaddingProvidesBreathingRoomBelowStatusBar() {
-        assertEquals(16.dp, OnboardingLogoTopPadding)
+        assertEquals(12.dp, OnboardingLogoTopPadding)
+    }
+
+    @Test
+    fun logoMaxWidthKeepsHeaderProminentButContained() {
+        assertEquals(260.dp, OnboardingLogoMaxWidth)
     }
 
     @Test

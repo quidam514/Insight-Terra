@@ -22,11 +22,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.vasyl.survivalai.core.data.repository.ChatSessionHistoryItem
+import com.vasyl.survivalai.core.ui.components.terraGlassCard
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
 import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
 import com.vasyl.survivalai.core.ui.theme.TerraSurface2
 import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
 import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
@@ -44,8 +45,8 @@ internal fun ChatSessionToolbar(
     val spacing = LocalSpacing.current
 
     Surface(
-        color = TerraSurface,
-        shape = RoundedCornerShape(14.dp),
+        color = Color.Transparent,
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = spacing.sm),
@@ -53,6 +54,7 @@ internal fun ChatSessionToolbar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .terraGlassCard()
                 .padding(horizontal = spacing.md, vertical = spacing.md),
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {

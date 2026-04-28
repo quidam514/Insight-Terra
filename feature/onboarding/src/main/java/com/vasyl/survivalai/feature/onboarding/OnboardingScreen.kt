@@ -2,8 +2,14 @@
 
 package com.vasyl.survivalai.feature.onboarding
 
-import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -36,17 +42,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PermCameraMic
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -54,12 +65,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -80,24 +93,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import com.vasyl.survivalai.core.ui.R as UiR
+import com.vasyl.survivalai.core.ui.components.TerraNoiseOverlay
+import com.vasyl.survivalai.core.ui.theme.AccentBlue
+import com.vasyl.survivalai.core.ui.theme.AccentGold
+import com.vasyl.survivalai.core.ui.theme.AccentPurple
+import com.vasyl.survivalai.core.ui.theme.AccentRed
+import com.vasyl.survivalai.core.ui.theme.AccentTeal
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
+import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
+import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
+import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
 import kotlinx.coroutines.delay
 
-private val OnboardingBg = Color(0xFF080D14)
-private val OnboardingSurface = Color(0xFF0F1923)
-private val OnboardingSurfaceElevated = Color(0xFF162030)
-private val OnboardingBorder = Color(0x12FFFFFF)
+private val OnboardingBg = Color(0xFF13161C)
+private val OnboardingSurface = Color(0xFF181C25)
+private val OnboardingSurfaceElevated = Color(0xFF1E2330)
+private val OnboardingBorder = TerraBorder
 private val OnboardingDivider = Color(0x0AFFFFFF)
-private val AccentTeal = Color(0xFF00D4AA)
-private val AccentTealPressed = Color(0xFF00A884)
-private val AccentBlue = Color(0xFF3D7FFF)
-private val AccentViolet = Color(0xFFA78BFA)
-private val AccentEmerald = Color(0xFF34D399)
-private val AccentGreen = Color(0xFF4CAF50)
-private val AccentAmber = Color(0xFFFFC043)
-private val AccentRed = Color(0xFFFF6B6B)
+private val AccentTealPressed = Color(0xFF00B07A)
+private val AccentViolet = AccentPurple
+private val AccentEmerald = AccentTeal
+private val AccentGreen = AccentTeal
+private val AccentAmber = Color(0xFFF5A623)
 private val TextPrimary = Color(0xFFE8EDF2)
-private val TextSecondary = Color(0xFF6B7C93)
-private val TextMuted = Color(0xFF3D4F63)
+private val TextSecondary = TerraTextSecondary
+private val TextMuted = TerraTextMuted
 private val GhostRing = Color(0x0FFFFFFF)
 private val ProgressTrack = Color(0x08FFFFFF)
 private val MapChipBg = Color(0xFF0A2018)
@@ -105,15 +126,12 @@ private val BlueChipBg = Color(0xFF1A2340)
 private val VioletChipBg = Color(0xFF1E1A40)
 private val VioletReadyChipBg = Color(0xFF1A1030)
 private val ReadyChipBg = Color(0xFF0D2020)
-private val NeutralTierBadgeBg = Color(0xFF1A2A1A)
+private val NeutralTierBadgeBg = AccentGold.copy(alpha = 0.12f)
 private val LaunchDisabledBg = OnboardingSurfaceElevated
 private val LaunchDisabledText = TextMuted
-private val RequiredOnboardingPermissions = arrayOf(
-    Manifest.permission.ACCESS_FINE_LOCATION,
-    Manifest.permission.ACCESS_COARSE_LOCATION,
-)
 private val LogoRevealEasing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
-internal val OnboardingLogoTopPadding = 16.dp
+internal val OnboardingLogoTopPadding = 12.dp
+internal val OnboardingLogoMaxWidth = 260.dp
 internal val ProgressDividerVerticalPadding = 8.dp
 
 internal fun progressSummaryTextColor(): Color = TextPrimary
@@ -127,25 +145,34 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val activity = context.findActivity()
+    var permissionRefreshKey by remember { mutableStateOf(0) }
+    var hasRequestedPermissions by rememberSaveable { mutableStateOf(false) }
+    val permissionRows = remember(permissionRefreshKey, hasRequestedPermissions, context, activity) {
+        buildPermissionChecklist(
+            sdkInt = Build.VERSION.SDK_INT,
+            grantedPermissions = knownOnboardingRuntimePermissions().filterTo(mutableSetOf()) { permission ->
+                ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+            },
+            shouldShowRationale = knownOnboardingRuntimePermissions().filterTo(mutableSetOf()) { permission ->
+                activity?.shouldShowRequestPermissionRationale(permission) == true
+            },
+            hasRequestedPermissions = hasRequestedPermissions,
+        )
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) {
+        hasRequestedPermissions = true
+        permissionRefreshKey++
         viewModel.beginAll(force = true)
-    }
-
-    LaunchedEffect(Unit) {
-        val permissionsGranted = RequiredOnboardingPermissions.all { permission ->
-            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-        }
-        if (!permissionsGranted) {
-            permissionLauncher.launch(RequiredOnboardingPermissions)
-        }
     }
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                permissionRefreshKey++
                 viewModel.beginAll(force = false)
             }
         }
@@ -155,6 +182,22 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
 
     OnboardingScreen(
         uiState = uiState,
+        permissionRows = permissionRows,
+        onGrantPermissions = {
+            val request = permissionRows.runtimePermissionRequest()
+            if (request.isNotEmpty()) {
+                permissionLauncher.launch(request)
+            } else {
+                context.openAppPermissionSettings()
+            }
+        },
+        onPermissionRowAction = { row ->
+            when {
+                row.shouldOpenSettings -> context.openAppPermissionSettings()
+                row.runtimePermissions.isNotEmpty() -> permissionLauncher.launch(row.runtimePermissions.toTypedArray())
+                else -> Unit
+            }
+        },
         onRetryItem = viewModel::retryProvisioningItem,
         onContinue = viewModel::onContinue,
     )
@@ -163,6 +206,9 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
 @Composable
 fun OnboardingScreen(
     uiState: OnboardingUiState,
+    permissionRows: List<OnboardingPermissionRow> = emptyList(),
+    onGrantPermissions: () -> Unit = {},
+    onPermissionRowAction: (OnboardingPermissionRow) -> Unit = {},
     onRetryItem: (ProvisioningItemId) -> Unit,
     onContinue: () -> Unit,
 ) {
@@ -171,57 +217,85 @@ fun OnboardingScreen(
     val totalCount = uiState.downloads.size.coerceAtLeast(1)
     val completionRatio = completedCount.toFloat() / totalCount.toFloat()
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OnboardingBg)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+            .background(
+                Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.00f to Color(0xFF0D1420),
+                        0.50f to Color(0xFF0A1210),
+                        1.00f to Color(0xFF070A0E),
+                    ),
+                    center = Offset.Unspecified,
+                ),
+            ),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            EntryReveal(delayMillis = 0, slide = false) {
-                LogoHeader()
+        TerraNoiseOverlay()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                EntryReveal(delayMillis = 0, slide = false) {
+                    LogoHeader()
+                }
+
+                EntryReveal(delayMillis = 120, slide = true) {
+                    PermissionsCard(
+                        rows = permissionRows,
+                        onGrantPermissions = onGrantPermissions,
+                        onPermissionRowAction = onPermissionRowAction,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                    )
+                }
+
+                EntryReveal(delayMillis = 200, slide = true) {
+                    DeviceCapabilityCard(
+                        deviceInfo = uiState.deviceInfo,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                    )
+                }
+
+                EntryReveal(delayMillis = 280, slide = true) {
+                    ProvisioningCard(
+                        downloads = uiState.downloads,
+                        summaryState = summaryState,
+                        onRetryItem = onRetryItem,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                    )
+                }
             }
 
-            EntryReveal(delayMillis = 120, slide = true) {
-                DeviceCapabilityCard(
-                    deviceInfo = uiState.deviceInfo,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                EntryReveal(delayMillis = 380, slide = false) {
+                    ProgressSummary(
+                        completedCount = completedCount,
+                        totalCount = totalCount,
+                        ratio = completionRatio,
+                        allComplete = uiState.allRequiredComplete,
+                    )
+                }
 
-            EntryReveal(delayMillis = 220, slide = true) {
-                ProvisioningCard(
-                    downloads = uiState.downloads,
-                    summaryState = summaryState,
-                    onRetryItem = onRetryItem,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 20.dp),
-                )
-            }
-        }
-
-        Column(modifier = Modifier.fillMaxWidth()) {
-            EntryReveal(delayMillis = 380, slide = false) {
-                ProgressSummary(
-                    completedCount = completedCount,
-                    totalCount = totalCount,
-                    ratio = completionRatio,
-                    allComplete = uiState.allRequiredComplete,
-                )
-            }
-
-            EntryReveal(delayMillis = 380, slide = false) {
-                ContinueButton(
-                    enabled = uiState.allRequiredComplete,
-                    onContinue = onContinue,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 14.dp, bottom = 24.dp),
-                )
+                EntryReveal(delayMillis = 380, slide = false) {
+                    ContinueButton(
+                        enabled = uiState.allRequiredComplete,
+                        onContinue = onContinue,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp, bottom = 24.dp),
+                    )
+                }
             }
         }
     }
@@ -272,9 +346,190 @@ private fun LogoHeader() {
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .widthIn(max = OnboardingLogoMaxWidth),
         )
     }
+}
+
+@Composable
+private fun PermissionsCard(
+    rows: List<OnboardingPermissionRow>,
+    onGrantPermissions: () -> Unit,
+    onPermissionRowAction: (OnboardingPermissionRow) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        color = OnboardingSurface,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, OnboardingBorder),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Permissions",
+                        color = TextPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = "Allow what you need now. Optional items can wait.",
+                        color = TextSecondary,
+                        fontSize = 10.sp,
+                    )
+                }
+                SetupButton(
+                    text = "Grant permissions",
+                    onClick = onGrantPermissions,
+                    enabled = rows.any { it.status != OnboardingPermissionStatus.Ready && it.runtimePermissions.isNotEmpty() },
+                )
+            }
+
+            rows.forEachIndexed { index, row ->
+                PermissionRow(
+                    row = row,
+                    onAction = { onPermissionRowAction(row) },
+                )
+                if (index != rows.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(OnboardingDivider),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionRow(
+    row: OnboardingPermissionRow,
+    onAction: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = iconForPermission(row.id),
+            contentDescription = null,
+            tint = when (row.status) {
+                OnboardingPermissionStatus.Ready -> AccentTeal
+                OnboardingPermissionStatus.NeedsSetup -> AccentAmber
+                OnboardingPermissionStatus.Optional -> TextSecondary
+            },
+            modifier = Modifier.size(19.dp),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = row.label,
+                color = TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = row.explanation,
+                color = TextSecondary,
+                fontSize = 10.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        PermissionStatusPill(row.status)
+        if (row.status != OnboardingPermissionStatus.Ready && row.runtimePermissions.isNotEmpty()) {
+            TextButton(onClick = onAction) {
+                Text(
+                    text = if (row.shouldOpenSettings) "Open settings" else "Allow",
+                    color = AccentTeal,
+                    fontSize = 11.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionStatusPill(status: OnboardingPermissionStatus) {
+    val (label, background, content) = when (status) {
+        OnboardingPermissionStatus.Ready -> Triple("Ready", ReadyChipBg, AccentTeal)
+        OnboardingPermissionStatus.NeedsSetup -> Triple("Needs setup", TerraWarnDim, AccentAmber)
+        OnboardingPermissionStatus.Optional -> Triple("Optional", OnboardingSurfaceElevated, TextSecondary)
+    }
+    Surface(
+        color = background,
+        shape = RoundedCornerShape(99.dp),
+        border = BorderStroke(1.dp, content.copy(alpha = 0.25f)),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        Text(
+            text = label,
+            color = content,
+            fontSize = 10.sp,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun SetupButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    Surface(
+        color = if (enabled) AccentTeal else OnboardingSurfaceElevated,
+        shape = RoundedCornerShape(10.dp),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                color = if (enabled) OnboardingBg else TextMuted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun iconForPermission(id: String) = when (id) {
+    "location" -> Icons.Outlined.Place
+    "camera" -> Icons.Outlined.PermCameraMic
+    "notifications" -> Icons.Outlined.Notifications
+    "nearby" -> Icons.Outlined.Memory
+    else -> Icons.Outlined.Map
 }
 
 @Composable
@@ -298,7 +553,7 @@ private fun DeviceCapabilityCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Assessing device matrix...",
+                    text = "Checking this device...",
                     color = TextSecondary,
                     fontSize = 12.sp,
                 )
@@ -454,7 +709,7 @@ private fun ThreadsMetricCard(
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                text = "THREADS",
+                text = "CPU",
                 color = TextMuted,
                 fontSize = 10.sp,
                 letterSpacing = 1.2.sp,
@@ -483,14 +738,14 @@ private fun TierMetricCard(
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "TIER",
+                text = "FIT",
                 color = tierLabelTextColor(),
                 fontSize = 10.sp,
                 letterSpacing = 1.5.sp,
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                text = "FIELD",
+                text = "Ready",
                 color = tierValueTextColor(),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
@@ -509,7 +764,7 @@ private fun TierMetricCard(
                 )
             }
             Text(
-                text = "CPU fallback",
+                text = "On device",
                 color = TextMuted,
                 fontSize = 9.sp,
             )
@@ -592,7 +847,7 @@ private fun ProvisioningHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "PROVISIONING",
+                text = "Offline content",
                 color = TextSecondary,
                 fontSize = 11.sp,
                 letterSpacing = 1.4.sp,
@@ -746,7 +1001,7 @@ private fun ProgressSummary(
         }
         Text(
             text = if (allComplete) {
-                "Provisioning complete"
+                "Setup complete"
             } else {
                 "$completedCount of $totalCount components ready"
             },
@@ -807,7 +1062,7 @@ private fun ContinueButton(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Launch System",
+                    text = "Continue",
                     color = contentColor,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
@@ -887,7 +1142,7 @@ private fun chipForItem(
         pulsing = true,
     )
     ProvisioningItemStatus.Complete -> ProvisioningChipUi(
-        label = "✓ Ready",
+            label = "Ready",
         background = when (item.id) {
             ProvisioningItemId.CoreAiModel -> ReadyChipBg
             ProvisioningItemId.VisionPack -> VioletReadyChipBg
@@ -924,9 +1179,37 @@ private fun iconForItem(id: ProvisioningItemId) = when (id) {
 }
 
 private fun titleForItem(item: ProvisioningItemUiModel): String = when (item.id) {
-    ProvisioningItemId.CoreAiModel -> "Core AI Model"
+    ProvisioningItemId.CoreAiModel -> "Assistant"
     ProvisioningItemId.VisionPack -> "Vision Pack"
     ProvisioningItemId.MapBoundaryOverlay -> item.title
+}
+
+private fun knownOnboardingRuntimePermissions(): List<String> = buildList {
+    add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+    add(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+    add(android.Manifest.permission.CAMERA)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        add(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        add(android.Manifest.permission.BLUETOOTH_SCAN)
+        add(android.Manifest.permission.BLUETOOTH_CONNECT)
+        add(android.Manifest.permission.BLUETOOTH_ADVERTISE)
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun Context.openAppPermissionSettings() {
+    val intent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", packageName, null),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    startActivity(intent)
 }
 
 private fun formatGb(value: Double): String = String.format(java.util.Locale.US, "%.1f", value)

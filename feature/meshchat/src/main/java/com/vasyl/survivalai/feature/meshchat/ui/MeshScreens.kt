@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vasyl.survivalai.core.ui.components.TerraScreenBackground
+import com.vasyl.survivalai.core.ui.components.TerraScreenGradient
 import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
 import com.vasyl.survivalai.core.ui.theme.OutfitFamily
 import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
@@ -121,13 +123,13 @@ fun MeshChatScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TerraBase)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    TerraScreenBackground(gradient = TerraScreenGradient.Mesh) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
         MeshHeaderRow(
             title = "Insight Mesh",
             onOpenNearby = onOpenNearby,
@@ -291,6 +293,7 @@ fun MeshChatScreen(
                     )
                 }
             }
+        }
         }
     }
     if (showQrDialog) {

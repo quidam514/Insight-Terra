@@ -1,6 +1,7 @@
 package com.vasyl.survivalai.core.network.repository
 
 import android.content.Context
+import android.util.Log
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -33,7 +34,10 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import com.google.gson.stream.JsonReader
+import java.io.FileOutputStream
+import java.io.IOException
 import java.net.URI
+import kotlinx.coroutines.CancellationException
 
 enum class PackageStoreSourceMode(val label: String) {
     LiveRemote("Live Remote"),
@@ -61,6 +65,11 @@ class PackageStoreRepository @Inject constructor(
     private val packService: PackService,
     private val okHttpClient: OkHttpClient,
 ) {
+    private companion object {
+        const val TAG = "PackageStoreRepository"
+        const val DOWNLOAD_MAX_ATTEMPTS = 3
+    }
+
     private val sourceStatusState = MutableStateFlow(
         PackageStoreSourceStatus(
             mode = if (shouldUseEmbeddedFallback()) {
@@ -512,19 +521,82 @@ class PackageStoreRepository @Inject constructor(
         check(url.isNotBlank()) {
             missingUrlMessage
         }
+        var lastFailure: Throwable? = null
+        repeat(DOWNLOAD_MAX_ATTEMPTS) { attemptIndex ->
+            currentCoroutineContext().ensureActive()
+            runCatching {
+                downloadIntoFileOnce(
+                    url = url,
+                    destination = destination,
+                    onProgress = onProgress,
+                )
+            }.onSuccess {
+                return
+            }.onFailure { throwable ->
+                if (throwable is CancellationException) {
+                    throw throwable
+                }
+                lastFailure = throwable
+                Log.w(
+                    TAG,
+                    "Package download attempt ${attemptIndex + 1}/$DOWNLOAD_MAX_ATTEMPTS failed for ${destination.name}: ${throwable.message}",
+                    throwable,
+                )
+            }
+        }
+
+        throw IOException(
+            "Package download failed after $DOWNLOAD_MAX_ATTEMPTS attempts: ${lastFailure?.message ?: "unknown error"}.",
+            lastFailure,
+        )
+    }
+
+    private suspend fun downloadIntoFileOnce(
+        url: String,
+        destination: File,
+        onProgress: (downloadedBytes: Long, totalBytes: Long?) -> Unit,
+    ) {
+        val existingBytes = destination.takeIf { it.exists() && it.isFile }?.length()?.takeIf { it > 0L } ?: 0L
         val request = Request.Builder()
             .url(url)
+            .header("Accept", "application/octet-stream")
+            .header("User-Agent", "InsightTerra/${BuildConfig.BUILD_TYPE} Android")
+            .apply {
+                if (existingBytes > 0L) {
+                    header("Range", "bytes=$existingBytes-")
+                }
+            }
             .build()
 
         okHttpClient.newCall(request).execute().use { response ->
+            if (existingBytes > 0L && response.code == 416) {
+                val totalBytes = parseContentRangeTotal(response.header("Content-Range"))
+                if (totalBytes != null && existingBytes == totalBytes) {
+                    onProgress(existingBytes, totalBytes)
+                    return
+                }
+                destination.delete()
+                throw IOException("Package download resume offset was rejected by the server.")
+            }
             check(response.isSuccessful) {
                 "Package download failed with HTTP ${response.code}."
             }
             val body = response.body ?: error("Package download returned an empty body.")
-            val totalBytes = body.contentLength().takeIf { it >= 0L }
-            var downloadedBytes = 0L
+            val appendToPartial = existingBytes > 0L && response.code == 206
+            val startingBytes = if (appendToPartial) existingBytes else 0L
+            if (existingBytes > 0L && !appendToPartial) {
+                destination.delete()
+            }
+            val responseBytes = body.contentLength().takeIf { it >= 0L }
+            val totalBytes = if (appendToPartial) {
+                parseContentRangeTotal(response.header("Content-Range")) ?: responseBytes?.let { startingBytes + it }
+            } else {
+                responseBytes
+            }
+            var downloadedBytes = startingBytes
+            onProgress(downloadedBytes, totalBytes)
             body.byteStream().use { input ->
-                destination.outputStream().use { output ->
+                FileOutputStream(destination, appendToPartial).use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
                         currentCoroutineContext().ensureActive()
@@ -536,7 +608,20 @@ class PackageStoreRepository @Inject constructor(
                     }
                 }
             }
+            if (totalBytes != null && downloadedBytes != totalBytes) {
+                throw IOException(
+                    "Package download ended early. Expected $totalBytes bytes but received $downloadedBytes bytes.",
+                )
+            }
         }
+    }
+
+    private fun parseContentRangeTotal(value: String?): Long? {
+        val total = value
+            ?.substringAfter('/', missingDelimiterValue = "")
+            ?.takeIf { it.isNotBlank() && it != "*" }
+            ?: return null
+        return total.toLongOrNull()
     }
 
     private fun String.toPackCategoryOrNull(): PackCategory? = when (trim().lowercase()) {

@@ -120,6 +120,10 @@ import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
 import com.vasyl.survivalai.core.storage.StorageManager
 import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
 import com.vasyl.survivalai.core.ui.components.cards.FeatureCard
+import com.vasyl.survivalai.core.ui.components.PulsingStatusDot
+import com.vasyl.survivalai.core.ui.components.ShimmerOverlay
+import com.vasyl.survivalai.core.ui.components.TerraScreenBackground
+import com.vasyl.survivalai.core.ui.components.terraAccentTealBrush
 import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
 import com.vasyl.survivalai.core.ui.theme.OutfitFamily
@@ -1930,43 +1934,43 @@ fun ChatScreen(
         )
     }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            CompactChatComposer(
-                input = uiState.input,
-                attachments = uiState.attachments,
-                onValueChange = viewModel::updateInput,
-                onSend = viewModel::sendMessage,
-                onStop = viewModel::stopGeneration,
-                onRemoveAttachment = viewModel::removeAttachment,
-                sendEnabled = canSubmitChatMessage(
-                    isGenerating = uiState.isGenerating,
-                    sendBlockedReason = uiState.sendBlockedReason,
+    TerraScreenBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                CompactChatComposer(
                     input = uiState.input,
-                    attachmentCount = uiState.attachments.size,
-                ),
-                isGenerating = uiState.isGenerating,
-                statusMessage = uiState.message,
-                onDismissStatus = viewModel::dismissMessage,
-                onUploadPicture = { imagePicker.launch(arrayOf("image/*")) },
-                onCapturePhoto = { cameraCapture.launch(null) },
-                onUploadFile = {
-                    filePicker.launch(fileMimeTypes)
-                },
-                onShareLocation = viewModel::attachCurrentLocation,
-                sendBlockedReason = uiState.sendBlockedReason,
-            )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(TerraBase)
-                .padding(innerPadding)
-                .padding(horizontal = spacing.md, vertical = spacing.sm),
-        ) {
+                    attachments = uiState.attachments,
+                    onValueChange = viewModel::updateInput,
+                    onSend = viewModel::sendMessage,
+                    onStop = viewModel::stopGeneration,
+                    onRemoveAttachment = viewModel::removeAttachment,
+                    sendEnabled = canSubmitChatMessage(
+                        isGenerating = uiState.isGenerating,
+                        sendBlockedReason = uiState.sendBlockedReason,
+                        input = uiState.input,
+                        attachmentCount = uiState.attachments.size,
+                    ),
+                    isGenerating = uiState.isGenerating,
+                    statusMessage = uiState.message,
+                    onDismissStatus = viewModel::dismissMessage,
+                    onUploadPicture = { imagePicker.launch(arrayOf("image/*")) },
+                    onCapturePhoto = { cameraCapture.launch(null) },
+                    onUploadFile = {
+                        filePicker.launch(fileMimeTypes)
+                    },
+                    onShareLocation = viewModel::attachCurrentLocation,
+                    sendBlockedReason = uiState.sendBlockedReason,
+                )
+            },
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = spacing.md, vertical = spacing.sm),
+            ) {
             ChatSessionToolbar(
                 currentSessionTitle = uiState.currentSessionTitle,
                 sessionCount = uiState.sessions.size,
@@ -2072,6 +2076,7 @@ fun ChatScreen(
                 }
             }
         }
+    }
     }
 
     selectedMessageId?.let { targetMessageId ->
@@ -2353,8 +2358,8 @@ internal fun CompactChatComposer(
     var attachmentMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     Surface(
-        color = TerraSurface,
-        border = BorderStroke(1.dp, TerraBorder),
+        color = Color(0xE012161E),
+        border = BorderStroke(1.dp, TerraBorder.copy(alpha = 0.72f)),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
         modifier = Modifier
@@ -2462,9 +2467,9 @@ internal fun CompactChatComposer(
             ) {
                 Box(modifier = Modifier.wrapContentWidth()) {
                     Surface(
-                        color = TerraSurface2,
+                        color = TerraAccentDim,
                         shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, TerraBorder),
+                        border = BorderStroke(1.dp, TerraAccentRing),
                         modifier = Modifier
                             .testTag(chatComposerAttachButtonTag)
                             .clickable { attachmentMenuExpanded = true },
@@ -2478,7 +2483,7 @@ internal fun CompactChatComposer(
                             Text(
                                 text = "+",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = TerraTextSecondary,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
@@ -2531,8 +2536,8 @@ internal fun CompactChatComposer(
                     maxLines = 3,
                     shape = RoundedCornerShape(22.dp),
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-                        unfocusedContainerColor = TerraSurface2,
+                        focusedContainerColor = Color(0x0AFFFFFF),
+                        unfocusedContainerColor = Color(0x0AFFFFFF),
                         disabledContainerColor = TerraSurface2.copy(alpha = 0.5f),
                         focusedTextColor = TerraTextPrimary,
                         unfocusedTextColor = TerraTextPrimary,
@@ -2547,7 +2552,7 @@ internal fun CompactChatComposer(
 
                 Surface(
                     color = if (isGenerating || sendEnabled) {
-                        if (isGenerating) TerraDangerDim else MaterialTheme.colorScheme.primary
+                        if (isGenerating) TerraDangerDim else Color.Transparent
                     } else {
                         Color.Transparent
                     },
@@ -2562,9 +2567,18 @@ internal fun CompactChatComposer(
                     Box(
                         modifier = Modifier
                             .width(68.dp)
+                            .background(
+                                if (sendEnabled && !isGenerating) terraAccentTealBrush() else Brush.linearGradient(
+                                    listOf(Color.Transparent, Color.Transparent),
+                                ),
+                                RoundedCornerShape(20.dp),
+                            )
                             .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
+                        if (sendEnabled && !isGenerating) {
+                            ShimmerOverlay()
+                        }
                         Text(
                             text = if (isGenerating) "Stop" else "Send",
                             style = MaterialTheme.typography.labelLarge,

@@ -40,6 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
+import com.vasyl.survivalai.core.ui.components.TerraScreenBackground
+import com.vasyl.survivalai.core.ui.components.terraGlassCard
 import com.vasyl.survivalai.core.ui.theme.TerraAccent
 import com.vasyl.survivalai.core.ui.theme.TerraBase
 import com.vasyl.survivalai.core.ui.theme.TerraBorder
@@ -47,6 +49,7 @@ import com.vasyl.survivalai.core.ui.theme.TerraBorderSubtle
 import com.vasyl.survivalai.core.ui.theme.TerraDanger
 import com.vasyl.survivalai.core.ui.theme.TerraInfo
 import com.vasyl.survivalai.core.ui.theme.TerraOnAccent
+import com.vasyl.survivalai.core.ui.theme.TerraPurple
 import com.vasyl.survivalai.core.ui.theme.TerraSurface
 import com.vasyl.survivalai.core.ui.theme.TerraSurface2
 import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
@@ -65,7 +68,7 @@ internal val SettingsTextMuted = TerraTextMuted
 internal val SettingsTextDisabled = TerraTextMuted
 internal val SettingsAccentTeal = TerraAccent
 internal val SettingsAccentBlue = TerraInfo
-internal val SettingsAccentViolet = TerraInfo
+internal val SettingsAccentViolet = TerraPurple
 internal val SettingsAccentEmerald = TerraAccent
 internal val SettingsAccentAmber = TerraWarn
 internal val SettingsAccentCoral = TerraDanger
@@ -74,14 +77,15 @@ internal val SettingsAccentCoral = TerraDanger
 internal fun SettingsScreenScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SettingsBg)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
-    )
+    TerraScreenBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -187,14 +191,15 @@ internal fun SettingsCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = SettingsSurface,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, SettingsBorder),
+        color = Color.Transparent,
+        shape = RoundedCornerShape(16.dp),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Box(
-            modifier = Modifier.padding(padding),
+            modifier = Modifier
+                .terraGlassCard()
+                .padding(padding),
         ) {
             Column(
                 modifier = Modifier

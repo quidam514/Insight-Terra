@@ -88,6 +88,8 @@ import com.vasyl.survivalai.core.data.repository.PacksRepository
 import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentRepository
 import com.vasyl.survivalai.core.ui.components.buttons.GhostButton
 import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
+import com.vasyl.survivalai.core.ui.components.TerraScreenBackground
+import com.vasyl.survivalai.core.ui.components.TerraScreenGradient
 import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
 import com.vasyl.survivalai.core.ui.components.layout.ConsolePageHeader
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
@@ -2064,11 +2066,9 @@ private fun MapsScreenContent(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TerraBase)
-            .imePadding(),
+    TerraScreenBackground(
+        modifier = Modifier.imePadding(),
+        gradient = TerraScreenGradient.Maps,
     ) {
         OfflineMapPanel(
             telemetry = uiState.telemetry,

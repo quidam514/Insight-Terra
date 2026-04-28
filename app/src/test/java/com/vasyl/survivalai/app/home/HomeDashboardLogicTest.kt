@@ -179,7 +179,10 @@ class HomeDashboardLogicTest {
         assertEquals("INSIGHT TERRA Companion", uiState.agentName)
         assertNotNull(uiState.recentSession)
         assertEquals(3, uiState.knowledgeSourceCount)
-        assertEquals(listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenLibrary), uiState.quickActions.map { it.action })
+        assertEquals(
+            listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenCatalog, HomeAction.OpenLibrary),
+            uiState.quickActions.map { it.action },
+        )
     }
 
     @Test
@@ -214,7 +217,7 @@ class HomeDashboardLogicTest {
     }
 
     @Test
-    fun `quick actions match redesigned three tab set`() {
+    fun `quick actions match redesigned dashboard action set`() {
         val actions = buildQuickActions(
             HomeSnapshot(
                 nowMillis = NOW,
@@ -226,13 +229,47 @@ class HomeDashboardLogicTest {
             ),
         )
 
-        assertEquals(listOf("New Chat", "Toronto Street Detail", "My Library"), actions.map { it.label })
-        assertEquals(listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenLibrary), actions.map { it.action })
+        assertEquals(listOf("Assistant", "Map", "Downloads", "My files"), actions.map { it.label })
+        assertEquals(
+            listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenCatalog, HomeAction.OpenLibrary),
+            actions.map { it.action },
+        )
         assertTrue(actions.single { it.action == HomeAction.OpenMaps }.active)
     }
 
     @Test
-    fun `map quick action uses active map title when available`() {
+    fun `home state labels avoid blocked template wording`() {
+        val state = buildHomeUiState(
+            HomeSnapshot(
+                nowMillis = NOW,
+                elapsedRealtimeMillis = 60_000L,
+                sessions = listOf(
+                    ChatSessionHistoryItem(
+                        id = 7L,
+                        title = "Route brief",
+                        createdAt = NOW - 120_000L,
+                        updatedAt = NOW - 30_000L,
+                        lastMessagePreview = "Check the alternate route.",
+                        lastMessageTimestamp = NOW - 30_000L,
+                        messageCount = 6,
+                    ),
+                ),
+            ),
+        )
+
+        val text = buildString {
+            state.agentName?.let(::append)
+            state.recentSession?.label?.let(::append)
+            state.quickActions.forEach { append(it.label) }
+            state.fieldReadinessItems.forEach { append(it.label).append(it.detail.orEmpty()) }
+        }.lowercase()
+        listOf("mission", "field session", "provisioning", "tactical", "command", "operation", "deployment", "runtime", "inference", "engine", "backend", "diagnostics").forEach { blocked ->
+            assertFalse("Unexpected blocked term: $blocked", text.contains(blocked))
+        }
+    }
+
+    @Test
+    fun `map quick action keeps generic label even when active map is available`() {
         val actions = buildQuickActions(
             HomeSnapshot(
                 nowMillis = NOW,
@@ -244,7 +281,7 @@ class HomeDashboardLogicTest {
             ),
         )
 
-        assertEquals("BC Terrain", actions.single { it.action == HomeAction.OpenMaps }.label)
+        assertEquals("Map", actions.single { it.action == HomeAction.OpenMaps }.label)
     }
 
     @Test

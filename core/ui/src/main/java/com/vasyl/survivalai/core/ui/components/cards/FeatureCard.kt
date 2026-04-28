@@ -17,11 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.vasyl.survivalai.core.ui.theme.ConsolePrimary
-import com.vasyl.survivalai.core.ui.theme.ConsoleSurface
-import com.vasyl.survivalai.core.ui.theme.ConsoleSurfaceHigh
-import com.vasyl.survivalai.core.ui.theme.ConsoleSurfaceHighest
+import com.vasyl.survivalai.core.ui.components.terraCardBrush
+import com.vasyl.survivalai.core.ui.theme.AccentTeal
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
+import com.vasyl.survivalai.core.ui.theme.TerraBorder
 
 @Composable
 fun FeatureCard(
@@ -31,10 +30,10 @@ fun FeatureCard(
     content: @Composable (() -> Unit)? = null,
 ) {
     val spacing = LocalSpacing.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = ConsoleSurfaceHigh.copy(alpha = 0.96f),
+        color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = shape,
         shadowElevation = 0.dp,
@@ -46,18 +45,10 @@ fun FeatureCard(
                     .fillMaxSize()
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f),
+                        color = TerraBorder,
                         shape = shape,
                     )
-                    .background(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                ConsoleSurfaceHighest.copy(alpha = 0.72f),
-                                ConsoleSurfaceHigh.copy(alpha = 0.94f),
-                                ConsoleSurface.copy(alpha = 0.98f),
-                            ),
-                        ),
-                    ),
+                    .background(brush = terraCardBrush(), shape = shape),
             )
             Box(
                 modifier = Modifier
@@ -65,7 +56,7 @@ fun FeatureCard(
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                ConsolePrimary.copy(alpha = 0.08f),
+                                AccentTeal.copy(alpha = 0.08f),
                                 Color.Transparent,
                                 Color.Transparent,
                             ),

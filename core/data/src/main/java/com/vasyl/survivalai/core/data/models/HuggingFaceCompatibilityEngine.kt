@@ -37,6 +37,12 @@ internal data class CompatibilityPrunedModel(
 
 @Singleton
 class HuggingFaceCompatibilityEngine @Inject constructor() {
+    private data class ShardIdentity(
+        val groupKey: String,
+        val index: Int,
+        val total: Int,
+    )
+
     internal fun compatibleModelOrNull(
         candidate: MappedHuggingFaceModelCandidate,
         buildDownloadUrl: (String) -> String,
@@ -57,27 +63,36 @@ class HuggingFaceCompatibilityEngine @Inject constructor() {
             return null
         }
 
-        val compatibleFiles = primaryFiles
-            .filter { file -> modality != ModelModality.Vision || !file.path.contains("embedding", ignoreCase = true) }
-            .map { file ->
+        val compatibleFiles = resolveCompletePrimaryFiles(primaryFiles)
+            .filter { files -> modality != ModelModality.Vision || !files.first().path.contains("embedding", ignoreCase = true) }
+            .map { files ->
+                val primaryFile = files.first()
+                val shardParts = files.drop(1).map { shard ->
+                    CompatibleModelDownloadPart(
+                        fileName = shard.path.substringAfterLast('/'),
+                        sizeBytes = shard.sizeBytes,
+                        downloadUrl = buildDownloadUrl(shard.path),
+                    )
+                }
                 val auxiliaryParts = if (modality == ModelModality.Vision) {
                     resolveVisionAuxiliaryParts(
-                        primaryFileName = file.path.substringAfterLast('/'),
+                        primaryFileName = primaryFile.path.substringAfterLast('/'),
                         mmprojFiles = mmprojFiles,
                         buildDownloadUrl = buildDownloadUrl,
                     )
                 } else {
                     emptyList()
                 }
+                val allAuxiliaryParts = shardParts + auxiliaryParts
                 CompatibleModelFile(
-                    id = buildRemoteModelPackId(candidate.repoId, file.path),
-                    generatedPackId = buildRemoteModelPackId(candidate.repoId, file.path),
-                    fileName = file.path.substringAfterLast('/'),
-                    sizeBytes = file.sizeBytes,
-                    totalDownloadSizeBytes = file.sizeBytes + auxiliaryParts.sumOf(CompatibleModelDownloadPart::sizeBytes),
-                    quantization = inferQuantizationLabel(file.path.substringAfterLast('/')),
-                    downloadUrl = buildDownloadUrl(file.path),
-                    auxiliaryParts = auxiliaryParts,
+                    id = buildRemoteModelPackId(candidate.repoId, primaryFile.path),
+                    generatedPackId = buildRemoteModelPackId(candidate.repoId, primaryFile.path),
+                    fileName = primaryFile.path.substringAfterLast('/'),
+                    sizeBytes = primaryFile.sizeBytes,
+                    totalDownloadSizeBytes = primaryFile.sizeBytes + allAuxiliaryParts.sumOf(CompatibleModelDownloadPart::sizeBytes),
+                    quantization = inferQuantizationLabel(primaryFile.path.substringAfterLast('/')),
+                    downloadUrl = buildDownloadUrl(primaryFile.path),
+                    auxiliaryParts = allAuxiliaryParts,
                 )
             }
             .sortedBy(CompatibleModelFile::totalDownloadSizeBytes)
@@ -111,6 +126,45 @@ class HuggingFaceCompatibilityEngine @Inject constructor() {
             estimatedStorageGb = estimateModelStorageGb(lightestFile.totalDownloadSizeBytes),
             usageNotes = candidate.usageNotes,
             compatibleFiles = compatibleFiles,
+        )
+    }
+
+    private fun resolveCompletePrimaryFiles(
+        primaryFiles: List<com.vasyl.survivalai.core.network.huggingface.HuggingFaceRepoFileDto>,
+    ): List<List<com.vasyl.survivalai.core.network.huggingface.HuggingFaceRepoFileDto>> {
+        val shardGroups = primaryFiles
+            .mapNotNull { file -> file.shardIdentityOrNull()?.let { identity -> identity to file } }
+            .groupBy(keySelector = { it.first.groupKey }, valueTransform = { it })
+        val shardedPaths = shardGroups.values.flatten().map { it.second.path }.toSet()
+        val completeShardSets = shardGroups.values.mapNotNull { entries ->
+            val firstIdentity = entries.first().first
+            val sortedEntries = entries.sortedBy { it.first.index }
+            val expectedIndexes = 1..firstIdentity.total
+            val actualIndexes = sortedEntries.map { it.first.index }
+            if (actualIndexes == expectedIndexes.toList()) {
+                sortedEntries.map { it.second }
+            } else {
+                null
+            }
+        }
+        val singleFiles = primaryFiles
+            .filterNot { it.path in shardedPaths }
+            .map(::listOf)
+        return singleFiles + completeShardSets
+    }
+
+    private fun com.vasyl.survivalai.core.network.huggingface.HuggingFaceRepoFileDto.shardIdentityOrNull(): ShardIdentity? {
+        val directory = path.substringBeforeLast('/', missingDelimiterValue = "")
+        val fileName = path.substringAfterLast('/')
+        val match = Regex("""^(.+)-(\d{5})-of-(\d{5})\.gguf$""", RegexOption.IGNORE_CASE).matchEntire(fileName)
+            ?: return null
+        val index = match.groupValues[2].toIntOrNull() ?: return null
+        val total = match.groupValues[3].toIntOrNull() ?: return null
+        if (index !in 1..total) return null
+        return ShardIdentity(
+            groupKey = "$directory/${match.groupValues[1]}-of-$total",
+            index = index,
+            total = total,
         )
     }
 

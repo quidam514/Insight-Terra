@@ -4,36 +4,52 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-val TerraBase = Color(0xFF080E1A)
-val TerraSurface = Color(0xFF0C1526)
-val TerraSurface2 = Color(0xFF0E1B2C)
-val TerraBorder = Color(0xFF162033)
-val TerraBorderSubtle = Color(0xFF0E1B2C)
+val TerraBgBase = Color(0xFF13161C)
+val TerraBgSurface1 = Color(0xFF181C25)
+val TerraBgSurface2 = Color(0xFF1E2330)
+val TerraBgSurface3 = Color(0xFF232A3A)
+val TerraBgMidnight = Color(0xFF0D1420)
+val TerraBgForest = Color(0xFF0E1A18)
 
-val TerraAccent = Color(0xFF38C9A8)
-val TerraAccentDim = Color(0x1A38C9A8)
-val TerraAccentRing = Color(0x3338C9A8)
+val TerraBase = TerraBgBase
+val TerraSurface = TerraBgSurface1
+val TerraSurface2 = TerraBgSurface2
+val TerraSurface3 = TerraBgSurface3
+val TerraBorder = Color(0x17FFFFFF)
+val TerraBorderSubtle = Color(0x0FFFFFFF)
 
-val TerraWarn = Color(0xFFD4A844)
-val TerraWarnDim = Color(0x1AD4A844)
-val TerraWarnRing = Color(0x33D4A844)
+val TerraAccent = Color(0xFF00E5A0)
+val TerraAccentDim = Color(0x2600E5A0)
+val TerraAccentRing = Color(0x4D00E5A0)
+val TerraAccentTealDim = Color(0xFF00B07A)
+val TerraAccentGlow = Color(0x2E00E5A0)
 
-val TerraDanger = Color(0xFFE05252)
-val TerraDangerDim = Color(0x1AE05252)
-val TerraDangerRing = Color(0x33E05252)
+val TerraWarn = Color(0xFFF5A623)
+val TerraWarnDim = Color(0x26F5A623)
+val TerraWarnRing = Color(0x40F5A623)
 
-val TerraInfo = Color(0xFF4A9FD4)
-val TerraInfoDim = Color(0x1A4A9FD4)
-val TerraInfoRing = Color(0x334A9FD4)
+val TerraDanger = Color(0xFFFF4D6D)
+val TerraDangerDim = Color(0x21FF4D6D)
+val TerraDangerRing = Color(0x4DFF4D6D)
 
-val TerraTextPrimary = Color(0xFFF0F4F8)
-val TerraTextSecondary = Color(0xFF8AA0C0)
-val TerraTextMuted = Color(0xFF2A4060)
-val TerraOnAccent = Color(0xFF021014)
-val TerraLogoGradientStart = Color(0xFF0D3B6E)
-val TerraLogoGradientEnd = Color(0xFF1A6A8A)
+val TerraInfo = Color(0xFF3B9EFF)
+val TerraInfoDim = Color(0x263B9EFF)
+val TerraInfoRing = Color(0x403B9EFF)
+val TerraPurple = Color(0xFF9B6DFF)
+val TerraPurpleDim = Color(0x269B6DFF)
+val TerraPurpleRing = Color(0x409B6DFF)
+val TerraGold = Color(0xFFE8C56A)
+val TerraGoldDim = Color(0x1FE8C56A)
+val TerraGoldRing = Color(0x40E8C56A)
 
-val BgDeep = TerraBase
+val TerraTextPrimary = Color(0xFFE8EDF5)
+val TerraTextSecondary = Color(0xFF8A94A8)
+val TerraTextMuted = Color(0xFF4E5770)
+val TerraOnAccent = Color(0xFF001A12)
+val TerraLogoGradientStart = Color(0xFF00E5A0)
+val TerraLogoGradientEnd = Color(0xFF00C4B4)
+
+val BgDeep = TerraBgBase
 val BgCard = TerraSurface
 val BgCardElevated = TerraSurface2
 val BgCardAccent = TerraSurface2
@@ -48,14 +64,20 @@ val AccentAmberDim = TerraWarnDim
 val AccentRed = TerraDanger
 val AccentRedDim = TerraDangerDim
 
-val AccentGreen = Color(0xFF2ECC8F)
-val AccentGreenDim = Color(0x1A2ECC8F)
+val AccentGreen = TerraAccent
+val AccentGreenDim = TerraAccentDim
+val AccentBlue = TerraInfo
+val AccentBlueDim = TerraInfoDim
+val AccentPurple = TerraPurple
+val AccentPurpleDim = TerraPurpleDim
+val AccentGold = TerraGold
+val AccentGoldDim = TerraGoldDim
 
 val TextPrimary = TerraTextPrimary
 val TextSecondary = TerraTextSecondary
 val TextMuted = TerraTextMuted
 
-val BorderSubtle = TerraBorder
+val BorderSubtle = TerraBorderSubtle
 val BorderAccent = TerraAccentRing
 
 val ConsoleSurfaceDim = BgDeep

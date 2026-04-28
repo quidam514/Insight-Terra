@@ -294,27 +294,32 @@ internal fun buildQuickActions(snapshot: HomeSnapshot): List<QuickActionChip> =
     buildQuickActions(snapshot, buildRecentSession(snapshot) != null)
 
 internal fun buildQuickActions(snapshot: HomeSnapshot, hasRecentSession: Boolean): List<QuickActionChip> {
-    val activeMapName = snapshot.mapCatalog.activePack?.pack?.title
-    val mapLabel = activeMapName?.takeIf(String::isNotBlank) ?: "Maps"
     return buildList {
         add(
             QuickActionChip(
-                label = "New Chat",
+                label = "Assistant",
                 icon = HomeGlyph.Chat,
                 action = HomeAction.NewChat,
             ),
         )
         add(
             QuickActionChip(
-                label = mapLabel,
+                label = "Map",
                 icon = HomeGlyph.Map,
                 action = HomeAction.OpenMaps,
-                active = true,
+                active = snapshot.mapCatalog.activePack != null,
             ),
         )
         add(
             QuickActionChip(
-                label = "My Library",
+                label = "Downloads",
+                icon = HomeGlyph.Inventory,
+                action = HomeAction.OpenCatalog,
+            ),
+        )
+        add(
+            QuickActionChip(
+                label = "My files",
                 icon = HomeGlyph.Folder,
                 action = HomeAction.OpenLibrary,
             ),
@@ -364,42 +369,42 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
         ReadinessItem(
             id = "ai_model",
             icon = HomeGlyph.Robot,
-            label = "AI Model",
+            label = "Assistant",
             status = modelStatus,
             action = HomeAction.OpenSettings,
         ),
         ReadinessItem(
             id = "offline_stack",
             icon = HomeGlyph.Layers,
-            label = "Offline Stack",
+            label = "Offline content",
             status = offlineStackStatus,
             action = HomeAction.OpenCatalog,
         ),
         ReadinessItem(
             id = "maps",
             icon = HomeGlyph.Map,
-            label = "Maps",
+            label = "Map",
             status = mapsStatus,
             action = if (mapReady || mapAvailable) HomeAction.OpenMaps else HomeAction.OpenCatalog,
         ),
         ReadinessItem(
             id = "library",
             icon = HomeGlyph.Book,
-            label = "Library",
+            label = "Knowledge",
             status = if (libraryReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
             action = HomeAction.OpenLibrary,
         ),
         ReadinessItem(
             id = "vault",
             icon = HomeGlyph.Inventory,
-            label = "Vault",
+            label = "My files",
             status = if (vaultReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
             action = HomeAction.OpenVault,
         ),
         ReadinessItem(
             id = "vision",
             icon = HomeGlyph.Vision,
-            label = "Vision",
+            label = "Image tools",
             status = visionStatus,
             action = HomeAction.OpenSettings,
         ),
@@ -449,7 +454,7 @@ internal fun buildRecentSession(snapshot: HomeSnapshot): SessionSummary? {
     val suffix = session.id.toString().takeLast(3).padStart(3, '0')
     return SessionSummary(
         id = session.id,
-        label = "Field Session ...$suffix",
+        label = session.title.ifBlank { "Recent chat ...$suffix" },
     )
 }
 

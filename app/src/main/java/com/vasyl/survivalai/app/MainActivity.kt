@@ -58,6 +58,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
+import com.vasyl.survivalai.core.ui.components.terraScreenBrush
 import com.vasyl.survivalai.core.data.repository.AgentRepository
 import com.vasyl.survivalai.core.data.repository.MapPackLifecycleManager
 import com.vasyl.survivalai.core.common.model.SupportedModelFamily
@@ -246,15 +247,7 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        ConsoleSurfaceDim,
-                        ConsoleSurfaceDim,
-                        ConsoleSurface,
-                    ),
-                ),
-            ),
+            .background(terraScreenBrush()),
     ) {
         Scaffold(
             containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -445,7 +438,7 @@ private fun InsightTerraTopBar(
                         border = BorderStroke(1.dp, TerraAccentRing),
                     ) {
                         Text(
-                            text = if (currentRoute == homeRoute) "● SYS.READY" else "FIELD VIEW",
+                            text = if (currentRoute == homeRoute) "READY" else "Open",
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                             style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = OutfitFamily,
@@ -518,9 +511,9 @@ private fun SurvivalBottomBar(
         val compactLayout = maxWidth < 420.dp
 
         Surface(
-            color = TerraSurface,
+            color = Color(0xEA0D1016),
             contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.dp, TerraBorder),
+            border = BorderStroke(1.dp, Color(0x0FFFFFFF)),
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             modifier = Modifier

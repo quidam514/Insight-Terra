@@ -75,6 +75,7 @@ import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.PackUploadType
 import com.vasyl.survivalai.core.common.model.toReadableSize
+import com.vasyl.survivalai.core.ui.components.terraScreenBrush
 import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
 import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
 import com.vasyl.survivalai.core.ui.theme.TerraSurface2
@@ -241,7 +242,7 @@ fun PackageStoreScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SettingsBg),
+            .background(terraScreenBrush()),
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

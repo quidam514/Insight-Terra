@@ -86,6 +86,51 @@ class HuggingFaceCompatibilityEngineTest {
     }
 
     @Test
+    fun `sharded gguf files are grouped into one multipart compatible file`() {
+        val candidate = mappedCandidate(
+            repoId = "Qwen/Qwen2.5-7B-Instruct-GGUF",
+            modality = ModelModality.Text,
+            pipelineTag = "text-generation",
+            tags = listOf("gguf", "chat", "instruct"),
+            files = listOf(
+                HuggingFaceRepoFileDto(path = "qwen2.5-7b-instruct-q8_0-00003-of-00003.gguf", sizeBytes = 300L),
+                HuggingFaceRepoFileDto(path = "qwen2.5-7b-instruct-q8_0-00001-of-00003.gguf", sizeBytes = 100L),
+                HuggingFaceRepoFileDto(path = "qwen2.5-7b-instruct-q8_0-00002-of-00003.gguf", sizeBytes = 200L),
+            ),
+        )
+
+        val compatible = engine.compatibleModelOrNull(candidate) { path -> "https://example.test/$path" }
+
+        val file = compatible?.compatibleFiles?.single()
+        assertEquals("qwen2.5-7b-instruct-q8_0-00001-of-00003.gguf", file?.fileName)
+        assertEquals(600L, file?.totalDownloadSizeBytes)
+        assertEquals(2, file?.auxiliaryParts?.size)
+        assertEquals(
+            listOf(
+                "qwen2.5-7b-instruct-q8_0-00002-of-00003.gguf",
+                "qwen2.5-7b-instruct-q8_0-00003-of-00003.gguf",
+            ),
+            file?.auxiliaryParts?.map { it.fileName },
+        )
+    }
+
+    @Test
+    fun `incomplete sharded gguf sets are excluded`() {
+        val candidate = mappedCandidate(
+            repoId = "Qwen/Qwen2.5-7B-Instruct-GGUF",
+            modality = ModelModality.Text,
+            pipelineTag = "text-generation",
+            tags = listOf("gguf", "chat", "instruct"),
+            files = listOf(
+                HuggingFaceRepoFileDto(path = "qwen2.5-7b-instruct-q8_0-00001-of-00003.gguf", sizeBytes = 100L),
+                HuggingFaceRepoFileDto(path = "qwen2.5-7b-instruct-q8_0-00003-of-00003.gguf", sizeBytes = 300L),
+            ),
+        )
+
+        assertNull(engine.compatibleModelOrNull(candidate) { path -> "https://example.test/$path" })
+    }
+
+    @Test
     fun `gguf-only search candidate without text cues is excluded`() {
         val candidate = mappedCandidate(
             repoId = "acme/bge-small-en-gguf",

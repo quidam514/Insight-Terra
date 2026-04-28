@@ -62,6 +62,7 @@ import com.vasyl.survivalai.core.common.model.AgentPersonaPreset
 import com.vasyl.survivalai.core.common.model.LlmRuntimeSettings
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.toReadableSize
+import com.vasyl.survivalai.core.ui.components.terraScreenBrush
 import com.vasyl.survivalai.core.ui.theme.TerraAccent
 import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
 import com.vasyl.survivalai.core.ui.theme.TerraOnAccent
@@ -202,7 +203,7 @@ fun AgentSettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SettingsBg)
+            .background(terraScreenBrush())
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(spacing),
