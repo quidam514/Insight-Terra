@@ -1,6 +1,7 @@
 package com.vasyl.survivalai.feature.chat
 
 import android.os.Looper
+import android.graphics.Bitmap
 import com.vasyl.survivalai.core.common.model.ChatMode
 import com.vasyl.survivalai.core.common.model.ChatMessageType
 import com.vasyl.survivalai.core.common.model.DraftChatAttachment
@@ -161,6 +162,7 @@ class ChatViewModelSendIntegrationTest {
     }
 
     @Test
+    @Suppress("LongMethod")
     fun `send injects installed knowledge package and vault excerpts into the llm system prompt`() {
         runBlocking {
             val harness = createHarness()
@@ -400,6 +402,55 @@ class ChatViewModelSendIntegrationTest {
             assertTrue(sentState.messages.first().content.contains("[Attachment-driven prompt]"))
             assertTrue(sentState.messages.first().content.contains("Current location (Location)"))
             assertTrue(harness.attachmentsRepository.observePendingAttachments().value.isEmpty())
+
+            collectionJob.cancel()
+            validModel.delete()
+        }
+    }
+
+    @Test
+    fun `vision capable active model routes image attachments through native multimodal request`() {
+        runBlocking {
+            val harness = createHarness()
+            val validModel = File.createTempFile("chat-vision", ".gguf")
+            writeMinimalGguf(validModel)
+            harness.packsDao.upsert(
+                PackEntity(
+                    id = "chat-pack",
+                    title = "Field Vision Agent",
+                    fileName = "qwen2.5-vl-field.gguf",
+                    category = PackCategory.Llm.name,
+                    status = PackStatus.Installed.name,
+                    sizeBytes = 4_096L,
+                    source = PackSource.PackageStore.name,
+                    description = "Local multimodal chat model",
+                    formatSpec = "GGUF",
+                    hardwareFit = "Android",
+                    tags = "Chat,Vision",
+                    localPath = validModel.absolutePath,
+                ),
+            )
+
+            val viewModel = harness.createViewModel()
+            val collectionJob = launch { viewModel.uiState.collect { } }
+
+            awaitState(viewModel) { it.currentSessionId != null && it.activeAgentReady }
+            viewModel.attachCapturedImage(Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888))
+            awaitState(viewModel) { it.attachments.size == 1 }
+            viewModel.updateInput("What do you see in this image?")
+            viewModel.sendMessage()
+
+            awaitState(viewModel) {
+                it.messages.size == 2 &&
+                    it.messages.last().role == "assistant" &&
+                    it.messages.last().content == "READY"
+            }
+
+            val request = harness.llamaEngine.requests.last()
+            assertTrue(request.useNativeVision)
+            assertEquals(1, request.imagePaths.size)
+            assertTrue(request.imagePaths.single().endsWith(".jpg"))
+            assertFalse(request.systemPrompt.contains("On-device vision:"))
 
             collectionJob.cancel()
             validModel.delete()

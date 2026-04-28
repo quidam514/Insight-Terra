@@ -1,4 +1,4 @@
-@file:Suppress("MatchingDeclarationName", "MagicNumber", "LongParameterList")
+@file:Suppress("MatchingDeclarationName", "MagicNumber", "LongParameterList", "MaxLineLength")
 
 package com.vasyl.survivalai.feature.settings
 
@@ -228,7 +228,7 @@ fun MainSettingsScreen(
                     accent = SettingsAccentBlue,
                     iconBg = TerraInfoDim,
                     title = "My Agent",
-                    subtitle = "${summary.activeModelName} | ${summary.activeVisionModel ?: "no vision"}",
+                    subtitle = "${summary.activeModelName} | ${summary.activeVisionModel ?: "native/default vision"}",
                     onClick = onOpenAgent,
                 )
             }

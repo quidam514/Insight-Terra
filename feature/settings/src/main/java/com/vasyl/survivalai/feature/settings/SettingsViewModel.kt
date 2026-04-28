@@ -1,3 +1,5 @@
+@file:Suppress("LongParameterList", "LargeClass", "ReturnCount")
+
 package com.vasyl.survivalai.feature.settings
 
 import android.content.Context
@@ -377,14 +379,14 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             preferencesRepository.setSelectedVisionSupportPackId(packId)
             packsRepository.updatePackSetupStatus(packId, ModelSetupStatus.Configured)
-            message.value = "Shared vision support model updated."
+            message.value = "Vision replacement model updated."
         }
     }
 
     fun clearVisionSupportModel() {
         viewModelScope.launch {
             preferencesRepository.setSelectedVisionSupportPackId("")
-            message.value = "Shared vision support model cleared."
+            message.value = "Vision replacement model cleared."
         }
     }
 
@@ -895,7 +897,7 @@ internal fun buildDiagnosticsReport(
     appendLine("  Retrieval context: ${state.preferences.retrievalContextEnabled}")
     appendLine("  Backtrack enabled: ${state.preferences.backtrackEnabled}")
     appendLine("  Selected onboarding map pack: ${state.preferences.selectedMapPackId.ifBlank { "None" }}")
-    appendLine("  Selected chat image support pack: ${state.selectedVisionSupportPackFileName.ifBlank { "None" }}")
+    appendLine("  Selected vision replacement pack: ${state.selectedVisionSupportPackFileName.ifBlank { "None" }}")
     appendLine("  Runtime temperature: ${formatRuntimeFloat(state.preferences.llmRuntime.temperature)}")
     appendLine("  Runtime top-p: ${formatRuntimeFloat(state.preferences.llmRuntime.topP)}")
     appendLine("  Runtime min-p: ${formatRuntimeFloat(state.preferences.llmRuntime.minP)}")
@@ -936,8 +938,8 @@ internal fun buildDiagnosticsReport(
     appendLine()
     appendLine("Catalog")
     appendLine("  Installed agents: ${state.agents.size}")
-    appendLine("  Chat image support packs: ${state.visionSupportPacks.size}")
-    appendLine("  Selected support pack: ${state.selectedVisionSupportPackName.ifBlank { "None" }}")
+    appendLine("  Available vision replacement packs: ${state.visionSupportPacks.size}")
+    appendLine("  Selected override pack: ${state.selectedVisionSupportPackName.ifBlank { "None" }}")
 }
 
 internal fun resolveSelectedVisionSupportPack(

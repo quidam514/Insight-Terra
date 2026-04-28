@@ -12,6 +12,9 @@ data class PromptRequest(
     val modelPath: String,
     val prompt: String,
     val systemPrompt: String,
+    val imagePaths: List<String> = emptyList(),
+    val useNativeVision: Boolean = false,
+    val visionProjectorPath: String? = null,
     val runtimeSettings: LlmRuntimeSettings = LlmRuntimeSettings(),
     val maxTokens: Int = 512,
 )

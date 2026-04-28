@@ -92,7 +92,7 @@ class SettingsScreenLogicTest {
         assertTrue(report.contains("Location context: false"))
         assertTrue(report.contains("Backtrack enabled: true"))
         assertTrue(report.contains("Selected onboarding map pack: maps-canada"))
-        assertTrue(report.contains("Selected chat image support pack: smolvlm-256m-q8.gguf"))
+        assertTrue(report.contains("Selected vision replacement pack: smolvlm-256m-q8.gguf"))
         assertTrue(report.contains("Retrieval context: true"))
         assertTrue(report.contains("Runtime temperature: 0.45"))
         assertTrue(report.contains("Runtime top-p: 0.90"))
@@ -112,7 +112,7 @@ class SettingsScreenLogicTest {
         assertTrue(report.contains("Effective context window: 6144 tokens (override)"))
         assertTrue(report.contains("Template source: INSIGHT TERRA prompt profile"))
         assertTrue(report.contains("Smoke test success: true"))
-        assertTrue(report.contains("Chat image support packs: 1"))
+        assertTrue(report.contains("Available vision replacement packs: 1"))
     }
 
     @Test

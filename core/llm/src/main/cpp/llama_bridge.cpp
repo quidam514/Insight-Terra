@@ -9,6 +9,8 @@
 #include "common.h"
 #include "llama.h"
 #include "logging.h"
+#include "mtmd-helper.h"
+#include "mtmd.h"
 
 constexpr int N_THREADS_MIN = 2;
 constexpr int N_THREADS_MAX = 4;
@@ -29,6 +31,7 @@ static llama_context * g_context = nullptr;
 static llama_batch g_batch;
 static common_chat_templates_ptr g_chat_templates;
 static common_sampler * g_sampler = nullptr;
+static mtmd_context * g_mtmd_context = nullptr;
 static std::vector<common_chat_msg> g_chat_messages;
 static llama_pos g_system_prompt_position = 0;
 static llama_pos g_current_position = 0;
@@ -36,6 +39,13 @@ static llama_pos g_stop_generation_position = 0;
 static int g_context_size = DEFAULT_CONTEXT_SIZE;
 static std::string g_cached_token_chars;
 static std::ostringstream g_assistant_stream;
+
+static void free_mtmd_context() {
+    if (g_mtmd_context != nullptr) {
+        mtmd_free(g_mtmd_context);
+        g_mtmd_context = nullptr;
+    }
+}
 
 static void reset_short_term_states() {
     g_stop_generation_position = 0;
@@ -271,6 +281,7 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_prepareContext(
     jobject,
     jint j_context_size,
     jstring j_chat_template,
+    jstring j_vision_projector_path,
     jint j_thread_count,
     jfloat j_temperature,
     jfloat j_top_p,
@@ -294,6 +305,23 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_prepareContext(
         j_top_p >= 0.0f ? static_cast<float>(j_top_p) : DEFAULT_SAMPLER_TOP_P,
         j_min_p >= 0.0f ? static_cast<float>(j_min_p) : DEFAULT_SAMPLER_MIN_P
     );
+
+    free_mtmd_context();
+    const auto * vision_projector_path = env->GetStringUTFChars(j_vision_projector_path, nullptr);
+    if (vision_projector_path[0] != '\0') {
+        mtmd_helper_log_set(survival_android_log_callback, nullptr);
+        mtmd_context_params mtmd_params = mtmd_context_params_default();
+        mtmd_params.use_gpu = true;
+        mtmd_params.print_timings = false;
+        mtmd_params.n_threads = resolve_thread_count(static_cast<int>(j_thread_count));
+        mtmd_params.warmup = false;
+        g_mtmd_context = mtmd_init_from_file(vision_projector_path, g_model, mtmd_params);
+        if (g_mtmd_context == nullptr) {
+            env->ReleaseStringUTFChars(j_vision_projector_path, vision_projector_path);
+            return 2;
+        }
+    }
+    env->ReleaseStringUTFChars(j_vision_projector_path, vision_projector_path);
     return 0;
 }
 
@@ -375,6 +403,93 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_processUserPrompt(
 }
 
 extern "C"
+JNIEXPORT jint JNICALL
+Java_com_vasyl_survivalai_core_llm_NativeBridge_processUserPromptWithImages(
+    JNIEnv * env,
+    jobject,
+    jstring j_user_prompt,
+    jobjectArray j_image_paths,
+    jint n_predict
+) {
+    if (g_mtmd_context == nullptr) {
+        return 4;
+    }
+
+    reset_short_term_states();
+
+    const auto * user_prompt = env->GetStringUTFChars(j_user_prompt, nullptr);
+    std::string formatted_prompt(user_prompt);
+    const bool has_chat_template = common_chat_templates_was_explicit(g_chat_templates.get());
+    if (has_chat_template) {
+        formatted_prompt = chat_add_and_format(ROLE_USER, user_prompt);
+    }
+    env->ReleaseStringUTFChars(j_user_prompt, user_prompt);
+
+    const jsize image_count = env->GetArrayLength(j_image_paths);
+    std::vector<mtmd::bitmap> bitmaps;
+    bitmaps.reserve(static_cast<size_t>(image_count));
+    for (jsize index = 0; index < image_count; ++index) {
+        auto j_path = static_cast<jstring>(env->GetObjectArrayElement(j_image_paths, index));
+        const auto * image_path = env->GetStringUTFChars(j_path, nullptr);
+        mtmd::bitmap bitmap(mtmd_helper_bitmap_init_from_file(g_mtmd_context, image_path));
+        env->ReleaseStringUTFChars(j_path, image_path);
+        env->DeleteLocalRef(j_path);
+        if (!bitmap.ptr) {
+            return 5;
+        }
+        bitmaps.push_back(std::move(bitmap));
+    }
+
+    if (formatted_prompt.find(mtmd_default_marker()) == std::string::npos) {
+        std::string prompt_with_markers;
+        for (jsize index = 0; index < image_count; ++index) {
+            prompt_with_markers += mtmd_default_marker();
+        }
+        prompt_with_markers += formatted_prompt;
+        formatted_prompt = prompt_with_markers;
+    }
+
+    mtmd_input_text text_input = {
+        formatted_prompt.c_str(),
+        false,
+        true,
+    };
+    mtmd::input_chunks chunks(mtmd_input_chunks_init());
+    std::vector<const mtmd_bitmap *> bitmaps_c_ptr(bitmaps.size());
+    for (size_t index = 0; index < bitmaps.size(); ++index) {
+        bitmaps_c_ptr[index] = bitmaps[index].ptr.get();
+    }
+    const int32_t tokenized = mtmd_tokenize(
+        g_mtmd_context,
+        chunks.ptr.get(),
+        &text_input,
+        bitmaps_c_ptr.data(),
+        bitmaps_c_ptr.size()
+    );
+    if (tokenized != 0) {
+        return 6;
+    }
+
+    llama_pos new_n_past = g_current_position;
+    if (mtmd_helper_eval_chunks(
+            g_mtmd_context,
+            g_context,
+            chunks.ptr.get(),
+            g_current_position,
+            0,
+            BATCH_SIZE,
+            true,
+            &new_n_past
+        ) != 0) {
+        return 7;
+    }
+
+    g_current_position = new_n_past;
+    g_stop_generation_position = g_current_position + n_predict;
+    return 0;
+}
+
+extern "C"
 JNIEXPORT jstring JNICALL
 Java_com_vasyl_survivalai_core_llm_NativeBridge_generateNextToken(
     JNIEnv * env,
@@ -446,6 +561,7 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_unloadModel(
     }
 
     g_chat_templates.reset();
+    free_mtmd_context();
     llama_batch_free(g_batch);
     if (g_context != nullptr) {
         llama_free(g_context);

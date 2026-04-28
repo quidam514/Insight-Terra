@@ -28,6 +28,7 @@ set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_WEBUI OFF CACHE BOOL "" FORCE)
+set(LLAMA_INSTALL_VERSION "0" CACHE STRING "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
@@ -37,6 +38,7 @@ if(LLAMA_SRC)
     message(STATUS "Using llama.cpp sources from ${LLAMA_SRC}")
 
     add_subdirectory(${LLAMA_SRC} build-llama)
+    add_subdirectory(${LLAMA_SRC}/tools/mtmd build-llama-mtmd)
 
     add_library(
         llama_bridge
@@ -52,12 +54,14 @@ if(LLAMA_SRC)
         ${LLAMA_SRC}/include
         ${LLAMA_SRC}/ggml/include
         ${LLAMA_SRC}/ggml/src
+        ${LLAMA_SRC}/tools/mtmd
     )
 
     target_link_libraries(
         llama_bridge
         llama
         common
+        mtmd
         android
         log
     )

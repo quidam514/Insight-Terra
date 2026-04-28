@@ -19,6 +19,7 @@ data class AgentSummary(
     val supportModelName: String,
     val supportModelFileName: String,
     val supportModelLocalPath: String,
+    val nativeVisionSupport: Boolean = false,
     val supportsVision: Boolean,
     val personaPreset: AgentPersonaPreset,
     val personaDetails: String,

@@ -26,6 +26,7 @@ class NativeLlamaEngine @Inject constructor(
         val modelPath: String,
         val contextSize: Int,
         val chatTemplate: String,
+        val visionProjectorPath: String,
         val threadCount: Int,
         val temperature: Float,
         val topP: Float,
@@ -54,6 +55,7 @@ class NativeLlamaEngine @Inject constructor(
             ensureModelLoaded(
                 modelPath = request.modelPath,
                 runtimeSettings = request.runtimeSettings,
+                visionProjectorPath = request.visionProjectorPath,
             )
 
             check(request.systemPrompt.isNotBlank()) { "System prompt cannot be blank." }
@@ -62,10 +64,18 @@ class NativeLlamaEngine @Inject constructor(
             val systemResult = bridge.processSystemPrompt(request.systemPrompt)
             check(systemResult == 0) { "Failed to process system prompt. Code=$systemResult" }
 
-            val userResult = bridge.processUserPrompt(
-                request.prompt,
-                request.maxTokens.coerceAtLeast(32),
-            )
+            val userResult = if (request.useNativeVision && request.imagePaths.isNotEmpty()) {
+                bridge.processUserPromptWithImages(
+                    request.prompt,
+                    request.imagePaths.toTypedArray(),
+                    request.maxTokens.coerceAtLeast(32),
+                )
+            } else {
+                bridge.processUserPrompt(
+                    request.prompt,
+                    request.maxTokens.coerceAtLeast(32),
+                )
+            }
             check(userResult == 0) { "Failed to process user prompt. Code=$userResult" }
 
             try {
@@ -99,6 +109,7 @@ class NativeLlamaEngine @Inject constructor(
     private fun ensureModelLoaded(
         modelPath: String,
         runtimeSettings: LlmRuntimeSettings,
+        visionProjectorPath: String?,
     ) {
         require(modelPath.isNotBlank()) { "Model path is required for inference." }
 
@@ -112,6 +123,7 @@ class NativeLlamaEngine @Inject constructor(
             modelPath = modelPath,
             metadata = metadata,
             runtimeSettings = runtimeSettings,
+            visionProjectorPath = visionProjectorPath,
         )
 
         if (preparedRuntimeState == preparedState) return
@@ -134,6 +146,7 @@ class NativeLlamaEngine @Inject constructor(
         val prepareResult = bridge.prepareContext(
             contextSize = preparedState.contextSize,
             chatTemplate = preparedState.chatTemplate,
+            visionProjectorPath = preparedState.visionProjectorPath,
             threadCount = preparedState.threadCount,
             temperature = preparedState.temperature,
             topP = preparedState.topP,
@@ -149,6 +162,7 @@ class NativeLlamaEngine @Inject constructor(
         modelPath: String,
         metadata: GgufPromptMetadata?,
         runtimeSettings: LlmRuntimeSettings,
+        visionProjectorPath: String?,
     ): PreparedRuntimeState {
         val normalizedSettings = runtimeSettings.normalized()
         val contextSize = LlmContextSizePolicy.resolve(
@@ -162,6 +176,7 @@ class NativeLlamaEngine @Inject constructor(
             modelPath = modelPath,
             contextSize = contextSize,
             chatTemplate = chatTemplate,
+            visionProjectorPath = visionProjectorPath?.trim().orEmpty(),
             threadCount = normalizedSettings.threadCount?.coerceAtLeast(1) ?: AUTO_THREAD_COUNT,
             temperature = normalizedSettings.temperature,
             topP = normalizedSettings.topP,

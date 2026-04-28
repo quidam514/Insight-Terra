@@ -40,6 +40,34 @@ class OnboardingProvisioningLogicTest {
     }
 
     @Test
+    fun `recommended model selection ignores dedicated vision replacement packs`() {
+        val profile = profile(
+            supportedModels = listOf(
+                supportedModel(title = "INSIGHT TERRA Companion Q4", recommended = true),
+            ),
+        )
+
+        val selected = selectRecommendedModelPack(
+            hardwareProfile = profile,
+            storePacks = listOf(
+                modelPack(
+                    id = "vision-replacement",
+                    title = "SmolVLM Vision Support",
+                    fileName = "smolvlm-support.gguf",
+                    tags = listOf("Vision", "Support"),
+                ),
+                modelPack(
+                    id = "chat-q4",
+                    title = "INSIGHT TERRA Companion Q4",
+                    fileName = "insight-terra-companion-q4.gguf",
+                ),
+            ),
+        )
+
+        assertEquals("chat-q4", selected?.id)
+    }
+
+    @Test
     fun `recommended model falls back to next compatible pack when preferred unavailable`() {
         val profile = profile(
             supportedModels = listOf(
@@ -82,34 +110,6 @@ class OnboardingProvisioningLogicTest {
         )
 
         assertEquals(null, selected)
-    }
-
-    @Test
-    fun `vision support selection chooses best compatible vision pack`() {
-        val profile = profile(
-            supportedModels = listOf(
-                supportedModel(
-                    title = "SmolVLM-256M",
-                    recommended = true,
-                    family = SupportedModelFamily.VisionSupport,
-                ),
-            ),
-        )
-
-        val selected = selectVisionSupportPack(
-            hardwareProfile = profile,
-            storePacks = listOf(
-                modelPack(id = "chat-q4", title = "INSIGHT TERRA Companion Q4", fileName = "chat.gguf"),
-                modelPack(
-                    id = "vision-smolvlm",
-                    title = "SmolVLM-256M Vision Pack",
-                    fileName = "smolvlm-256m-q8.gguf",
-                    tags = listOf("Vision", "Support"),
-                ),
-            ),
-        )
-
-        assertEquals("vision-smolvlm", selected?.id)
     }
 
     @Test
@@ -241,10 +241,6 @@ class OnboardingProvisioningLogicTest {
                     status = ProvisioningItemStatus.Complete,
                 ),
                 item(
-                    id = ProvisioningItemId.VisionPack,
-                    status = ProvisioningItemStatus.Deferred,
-                ),
-                item(
                     id = ProvisioningItemId.MapBoundaryOverlay,
                     status = ProvisioningItemStatus.Downloading,
                 ),
@@ -263,10 +259,6 @@ class OnboardingProvisioningLogicTest {
                     status = ProvisioningItemStatus.Complete,
                 ),
                 item(
-                    id = ProvisioningItemId.VisionPack,
-                    status = ProvisioningItemStatus.Deferred,
-                ),
-                item(
                     id = ProvisioningItemId.MapBoundaryOverlay,
                     status = ProvisioningItemStatus.Skipped,
                 ),
@@ -283,10 +275,6 @@ class OnboardingProvisioningLogicTest {
                 item(
                     id = ProvisioningItemId.CoreAiModel,
                     status = ProvisioningItemStatus.Complete,
-                ),
-                item(
-                    id = ProvisioningItemId.VisionPack,
-                    status = ProvisioningItemStatus.Deferred,
                 ),
                 item(
                     id = ProvisioningItemId.MapBoundaryOverlay,
@@ -317,10 +305,6 @@ class OnboardingProvisioningLogicTest {
                     status = ProvisioningItemStatus.Deferred,
                 ),
                 item(
-                    id = ProvisioningItemId.VisionPack,
-                    status = ProvisioningItemStatus.Deferred,
-                ),
-                item(
                     id = ProvisioningItemId.MapBoundaryOverlay,
                     status = ProvisioningItemStatus.Downloading,
                 ),
@@ -336,10 +320,6 @@ class OnboardingProvisioningLogicTest {
             listOf(
                 item(
                     id = ProvisioningItemId.CoreAiModel,
-                    status = ProvisioningItemStatus.Deferred,
-                ),
-                item(
-                    id = ProvisioningItemId.VisionPack,
                     status = ProvisioningItemStatus.Deferred,
                 ),
                 item(

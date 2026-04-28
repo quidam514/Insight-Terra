@@ -62,6 +62,7 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_prepareContext(
     jobject,
     jint,
     jstring,
+    jstring,
     jint,
     jfloat,
     jfloat,
@@ -86,6 +87,18 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_processUserPrompt(
     JNIEnv *,
     jobject,
     jstring,
+    jint
+) {
+    return RUNTIME_UNAVAILABLE_CODE;
+}
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_com_vasyl_survivalai_core_llm_NativeBridge_processUserPromptWithImages(
+    JNIEnv *,
+    jobject,
+    jstring,
+    jobjectArray,
     jint
 ) {
     return RUNTIME_UNAVAILABLE_CODE;

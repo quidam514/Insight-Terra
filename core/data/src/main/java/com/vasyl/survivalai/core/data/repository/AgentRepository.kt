@@ -30,11 +30,14 @@ class AgentRepository @Inject constructor(
         preferencesRepository.observePreferences(),
     ) { agents, packs, preferences ->
         val packsById = packs.associateBy { it.id }
-        val sharedSupportPack = packs.firstOrNull {
-            it.id == preferences.selectedVisionSupportPackId && isSharedVisionSupportPack(it)
+        val configuredVisionOverridePack = packs.firstOrNull { pack ->
+            pack.id == preferences.selectedVisionSupportPackId &&
+                isVisionCapablePack(pack) &&
+                hasLocalPayload(pack)
         }
         agents.mapNotNull { agent ->
             val pack = packsById[agent.packId] ?: return@mapNotNull null
+            val nativeVisionAvailable = isVisionCapablePack(pack)
             AgentSummary(
                 id = agent.id,
                 name = agent.name,
@@ -42,11 +45,12 @@ class AgentRepository @Inject constructor(
                 packName = pack.title,
                 packFileName = pack.fileName,
                 packLocalPath = pack.localPath,
-                supportModelPackId = sharedSupportPack?.id,
-                supportModelName = sharedSupportPack?.title.orEmpty(),
-                supportModelFileName = sharedSupportPack?.fileName.orEmpty(),
-                supportModelLocalPath = sharedSupportPack?.localPath.orEmpty(),
-                supportsVision = sharedSupportPack != null,
+                supportModelPackId = configuredVisionOverridePack?.id,
+                supportModelName = configuredVisionOverridePack?.title.orEmpty(),
+                supportModelFileName = configuredVisionOverridePack?.fileName.orEmpty(),
+                supportModelLocalPath = configuredVisionOverridePack?.localPath.orEmpty(),
+                nativeVisionSupport = nativeVisionAvailable,
+                supportsVision = nativeVisionAvailable || configuredVisionOverridePack != null,
                 personaPreset = parsePersonaPreset(agent.personaPreset),
                 personaDetails = agent.personaDetails,
                 customInstructions = agent.customInstructions,
@@ -196,11 +200,17 @@ class AgentRepository @Inject constructor(
             append("Base GGUF: ").append(activeAgent.packFileName).append('\n')
             append("Persona preset: ").append(activeAgent.personaPreset.label).append('\n')
             append("Persona details: ").append(activeAgent.personaDetails)
-            if (activeAgent.supportsVision) {
+            val configuredOverride = activeAgent.supportModelFileName.ifBlank { activeAgent.supportModelName }
+            if (configuredOverride.isNotBlank()) {
                 append('\n')
-                append("Shared vision support model: ")
-                    .append(activeAgent.supportModelFileName.ifBlank { activeAgent.supportModelName })
-                    .append(" is support-only for vision analysis. Image-grounded prompts must be routed back through the active main instruct agent.")
+                append("Vision replacement model: ")
+                    .append(configuredOverride)
+                    .append(" is configured in Settings for image-analysis replacement.")
+            } else if (activeAgent.nativeVisionSupport) {
+                append('\n')
+                append("Native vision: ")
+                    .append(activeAgent.packFileName)
+                    .append(" can process attached images directly.")
             }
             if (activeAgent.customInstructions.isNotBlank()) {
                 append('\n')
@@ -214,25 +224,44 @@ class AgentRepository @Inject constructor(
             pack.fileName.equals(DEFAULT_CHAT_FILE_NAME, ignoreCase = true) ||
                 pack.fileName.equals(LEGACY_BRANDED_CHAT_FILE_NAME, ignoreCase = true) ||
                 pack.fileName.equals(LEGACY_DEFAULT_CHAT_FILE_NAME, ignoreCase = true)
-            ) && !isSharedVisionSupportPack(pack)
+            ) && !isDedicatedVisionSupportPack(pack)
 
     private fun isUsableChatPack(pack: PackEntity): Boolean =
         pack.category == PackCategory.Llm.name &&
-            !isSharedVisionSupportPack(pack) &&
+            !isDedicatedVisionSupportPack(pack) &&
             hasLocalPayload(pack)
 
     private fun hasLocalPayload(pack: PackEntity): Boolean =
         pack.localPath.isNotBlank() && File(pack.localPath).exists()
 
-    private fun isSharedVisionSupportPack(pack: PackEntity): Boolean =
-        pack.category == PackCategory.Llm.name && (
-            pack.fileName.contains("smolvlm", ignoreCase = true) ||
-                pack.fileName.contains("vision", ignoreCase = true) ||
-                pack.fileName.contains("vlm", ignoreCase = true) ||
-                pack.title.contains("smolvlm", ignoreCase = true) ||
-                pack.title.contains("vision", ignoreCase = true) ||
-                pack.tags.contains("Vision", ignoreCase = true)
-            )
+    private fun isDedicatedVisionSupportPack(pack: PackEntity): Boolean {
+        if (!isVisionCapablePack(pack)) return false
+        val normalized = buildString {
+            append(pack.fileName)
+            append(' ')
+            append(pack.title)
+            append(' ')
+            append(pack.tags)
+            append(' ')
+            append(pack.id)
+        }.lowercase()
+        return VisionSupportKeywords.any(normalized::contains)
+    }
+
+    private fun isVisionCapablePack(pack: PackEntity): Boolean {
+        if (pack.category != PackCategory.Llm.name) return false
+        if (visionModalityRegex.containsMatchIn(pack.metadataJson)) {
+            return true
+        }
+        val normalized = buildString {
+            append(pack.fileName)
+            append(' ')
+            append(pack.title)
+            append(' ')
+            append(pack.tags)
+        }.lowercase()
+        return VisionCapabilityKeywords.any(normalized::contains)
+    }
 
     private suspend fun ensureSingleActiveAgent(agents: List<AgentEntity>) {
         if (agents.isEmpty()) {
@@ -284,5 +313,23 @@ class AgentRepository @Inject constructor(
         const val DEFAULT_CHAT_FILE_NAME = "Insight_Terra_Companion_Q4.gguf"
         const val LEGACY_BRANDED_CHAT_FILE_NAME = "Insight_Survival_Companion_Q4.gguf"
         const val LEGACY_DEFAULT_CHAT_FILE_NAME = "survival_safe_Q4.gguf"
+        val visionModalityRegex = Regex("\"modality\"\\s*:\\s*\"Vision\"", RegexOption.IGNORE_CASE)
+        val VisionCapabilityKeywords = listOf(
+            "vision",
+            "vlm",
+            "multimodal",
+            "mmproj",
+            "smolvlm",
+            "llava",
+            "qwen2.5-vl",
+        )
+        val VisionSupportKeywords = listOf(
+            "smolvlm",
+            "support",
+            "shared vision",
+            "vision-support",
+            "vision_support",
+            "default-vision",
+        )
     }
 }

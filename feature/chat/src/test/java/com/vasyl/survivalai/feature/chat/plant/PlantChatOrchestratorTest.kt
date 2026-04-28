@@ -77,7 +77,7 @@ class PlantChatOrchestratorTest {
                         localPath = "/tmp/wildflower.jpg",
                         contextSummary = """
                             Image attachment: wildflower.jpg
-                            Vision support model summary: Likely a flowering plant with broad green leaves.
+                            On-device vision summary: Likely a flowering plant with broad green leaves.
                             Detected objects: plant, leaf, flower
                         """.trimIndent(),
                     ),
@@ -328,6 +328,62 @@ class PlantChatOrchestratorTest {
 
             assertTrue(result is PlantToolPreparation.NotApplicable)
             assertEquals(0, recognitionService.identifyCallCount)
+            assertEquals(0, visionAnalyzer.analyzeCallCount)
+        }
+    }
+
+    @Test
+    fun `existing attachment vision analysis is reused during plant recognition without rerunning analyzer`() {
+        runBlocking {
+            val context = RuntimeEnvironment.getApplication()
+            val storageManager = StorageManager(context)
+            storageManager.appStorageRoot().deleteRecursively()
+            storageManager.appStorageRoot().mkdirs()
+            val preferencesRepository = FakeAppPreferencesRepository()
+            val plantIdAssetManager = PlantIdAssetManager(
+                context = context,
+                preferencesRepository = preferencesRepository,
+                storageManager = storageManager,
+            )
+            val installError = plantIdAssetManager.installBundledAssets()
+            assertEquals("", installError)
+
+            val imageFile = tempImageFile(storageManager, "cached-vision-rose.jpg")
+            val visionAnalyzer = FakeVisionAnalyzer(
+                caption = "This should not be used",
+                objects = listOf("unused"),
+            )
+            val orchestrator = PlantChatOrchestrator(
+                chatRepository = ChatRepository(EmptyChatDao()),
+                plantIdAssetManager = plantIdAssetManager,
+                plantRecognitionService = FakePlantRecognitionService(),
+                visionAnalyzer = visionAnalyzer,
+            )
+
+            val result = orchestrator.prepare(
+                sessionId = 1L,
+                userMessageId = 14L,
+                prompt = "identify this plant",
+                imageAttachments = listOf(
+                    LocalImageAttachment(
+                        id = "attachment-1",
+                        name = "cached-vision-rose.jpg",
+                        localPath = imageFile.absolutePath,
+                        contextSummary = "Image attachment: cached-vision-rose.jpg",
+                        visionAnalysis = VisionAnalysis(
+                            caption = "Pink blossoms with serrated leaves.",
+                            objects = listOf("flower", "leaf"),
+                            extractedText = null,
+                        ),
+                    ),
+                ),
+                plantToolEnabled = true,
+            )
+
+            assertTrue(result is PlantToolPreparation.Recognized)
+            val recognized = result as PlantToolPreparation.Recognized
+            assertEquals("Pink blossoms with serrated leaves.", recognized.cardData.genericVisionCaption)
+            assertEquals(listOf("flower", "leaf"), recognized.cardData.genericVisionObjects)
             assertEquals(0, visionAnalyzer.analyzeCallCount)
         }
     }

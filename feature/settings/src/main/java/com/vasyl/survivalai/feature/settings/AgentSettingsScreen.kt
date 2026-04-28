@@ -283,7 +283,7 @@ fun AgentSettingsScreen(
 
         SettingRowContainer {
             Text(
-                "VISION",
+                "VISION REPLACEMENT",
                 color = SettingsTextSecondary,
                 fontSize = 11.sp,
                 letterSpacing = 1.4.sp,
@@ -295,7 +295,14 @@ fun AgentSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("No vision model - add in Package Store", color = SettingsTextSecondary)
+                    Text(
+                        if (state.agents.firstOrNull { it.id == state.selectedAgentId }?.nativeVisionSupport == true) {
+                            "Native vision stays with the active agent model."
+                        } else {
+                            "No replacement model - add in Package Store"
+                        },
+                        color = SettingsTextSecondary,
+                    )
                     IconButton(onClick = onOpenPackageStore) {
                         Icon(
                             Icons.Outlined.ChevronRight,
@@ -306,11 +313,24 @@ fun AgentSettingsScreen(
                 }
             } else {
                 SimpleDropdownRow(
-                    title = "Vision model",
-                    value = state.selectedVisionSupportPackFileName.ifBlank { "Select" },
+                    title = "Replacement model",
+                    value = state.selectedVisionSupportPackFileName.ifBlank {
+                        if (state.agents.firstOrNull { it.id == state.selectedAgentId }?.nativeVisionSupport == true) {
+                            "Use native vision"
+                        } else {
+                            "Select"
+                        }
+                    },
                     onClick = { showVision = true },
                 )
                 DropdownMenu(expanded = showVision, onDismissRequest = { showVision = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Use bundled/native vision") },
+                        onClick = {
+                            showVision = false
+                            viewModel.clearVisionSupportModel()
+                        },
+                    )
                     state.visionSupportPacks.forEach { pack ->
                         DropdownMenuItem(
                             text = { Text(pack.fileName) },

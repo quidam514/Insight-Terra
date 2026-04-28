@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod", "CyclomaticComplexMethod", "MaxLineLength")
+
 package com.vasyl.survivalai.feature.chat
 
 import android.graphics.BitmapFactory
@@ -959,11 +961,16 @@ class ChatViewModel @Inject constructor(
 
                 val preferences = preferencesRepository.observePreferences().first()
                 val runtimeSettings = preferences.llmRuntime
+                val useNativeVision = shouldUseNativeVision(activeAgent, pendingAttachments)
+                val promptAttachments = preparePromptAttachmentsForModel(
+                    attachments = pendingAttachments,
+                    useNativeVision = useNativeVision,
+                )
                 val resolvedLocationBlock = if (
                     shouldIncludeAutomaticLocationContext(
                         mode = mode.value,
                         locationContextEnabled = preferences.locationContextEnabled,
-                        attachments = pendingAttachments,
+                        attachments = promptAttachments,
                     )
                 ) {
                     locationContextProvider.buildLocationBlock()?.content.orEmpty()
@@ -991,7 +998,7 @@ class ChatViewModel @Inject constructor(
                 )
                 val activeArtifact = resolveChatActiveArtifact(
                     prompt = prompt,
-                    attachments = pendingAttachments,
+                    attachments = promptAttachments,
                     messages = sessionMessages,
                 )
                 val ragLookupPrompt = buildConversationAwareRagQuery(
@@ -1011,7 +1018,7 @@ class ChatViewModel @Inject constructor(
                     prompt = prompt,
                     conversationContext = conversationContext,
                     activeArtifact = activeArtifact,
-                    attachments = pendingAttachments,
+                    attachments = promptAttachments,
                     plantContext = plantMemoryBlock,
                     locationContext = resolvedLocationBlock,
                     vaultContext = vaultContext,
@@ -1042,6 +1049,15 @@ class ChatViewModel @Inject constructor(
                             modelPath = activeAgent.packLocalPath,
                             prompt = compiledPrompt.userPrompt,
                             systemPrompt = compiledPrompt.systemPrompt,
+                            imagePaths = if (useNativeVision) {
+                                pendingAttachments
+                                    .filter { it.typeLabel == "Image" && it.localPath.isNotBlank() }
+                                    .map(ChatAttachmentUi::localPath)
+                            } else {
+                                emptyList()
+                            },
+                            useNativeVision = useNativeVision,
+                            visionProjectorPath = resolveVisionProjectorPath(activeAgent),
                             runtimeSettings = runtimeSettings,
                         ),
                     ).collect { token ->
@@ -1310,11 +1326,16 @@ class ChatViewModel @Inject constructor(
                 visionAnalysis = image.visionAnalysis,
             )
         }
+        val useNativeVision = shouldUseNativeVision(activeAgent, pendingAttachments)
+        val promptAttachments = preparePromptAttachmentsForModel(
+            attachments = pendingAttachments,
+            useNativeVision = useNativeVision,
+        )
         val resolvedLocationBlock = if (
             shouldIncludeAutomaticLocationContext(
                 mode = mode.value,
                 locationContextEnabled = preferences.locationContextEnabled,
-                attachments = pendingAttachments,
+                attachments = promptAttachments,
             )
         ) {
             locationContextProvider.buildLocationBlock()?.content.orEmpty()
@@ -1323,7 +1344,7 @@ class ChatViewModel @Inject constructor(
         }
         val activeArtifact = resolveChatActiveArtifact(
             prompt = pending.prompt,
-            attachments = pendingAttachments,
+            attachments = promptAttachments,
             messages = sessionMessages,
         )
         val ragLookupPrompt = buildConversationAwareRagQuery(
@@ -1343,7 +1364,7 @@ class ChatViewModel @Inject constructor(
             prompt = pending.prompt,
             conversationContext = conversationContext,
             activeArtifact = activeArtifact,
-            attachments = pendingAttachments,
+            attachments = promptAttachments,
             plantContext = plantPreparation.memoryBlock,
             locationContext = resolvedLocationBlock,
             vaultContext = vaultContext,
@@ -1370,6 +1391,15 @@ class ChatViewModel @Inject constructor(
                     modelPath = activeAgent.packLocalPath,
                     prompt = compiledPrompt.userPrompt,
                     systemPrompt = compiledPrompt.systemPrompt,
+                    imagePaths = if (useNativeVision) {
+                        pendingAttachments
+                            .filter { it.typeLabel == "Image" && it.localPath.isNotBlank() }
+                            .map(ChatAttachmentUi::localPath)
+                    } else {
+                        emptyList()
+                    },
+                    useNativeVision = useNativeVision,
+                    visionProjectorPath = resolveVisionProjectorPath(activeAgent),
                     runtimeSettings = runtimeSettings,
                 ),
             ).collect { token ->
@@ -1979,7 +2009,7 @@ fun ChatScreen(
                                     append("\nTemplate source: ").append(it)
                                 }
                                 if (uiState.activeSupportModel.isNotBlank()) {
-                                    append("\nVision support: ").append(uiState.activeSupportModel)
+                                    append("\nVision override: ").append(uiState.activeSupportModel)
                                 }
                             },
                         )
@@ -2770,6 +2800,43 @@ internal fun buildConversationAwareRagQuery(
             append(normalizedConversation)
         }
     }.trim()
+}
+
+internal fun shouldUseNativeVision(
+    activeAgent: AgentSummary?,
+    attachments: List<ChatAttachmentUi>,
+): Boolean = activeAgent?.supportsVision == true &&
+    attachments.any { it.typeLabel == "Image" && it.localPath.isNotBlank() }
+
+internal fun resolveVisionProjectorPath(activeAgent: AgentSummary?): String? = activeAgent
+    ?.supportModelLocalPath
+    ?.takeIf { it.isNotBlank() }
+    ?: activeAgent?.packLocalPath?.takeIf { activeAgent.nativeVisionSupport }
+
+internal fun preparePromptAttachmentsForModel(
+    attachments: List<ChatAttachmentUi>,
+    useNativeVision: Boolean,
+): List<ChatAttachmentUi> {
+    if (!useNativeVision) return attachments
+    return attachments.map { attachment ->
+        if (attachment.typeLabel != "Image") {
+            attachment
+        } else {
+            attachment.copy(
+                promptSummary = "",
+                visionAnalysis = null,
+                contextSummary = buildNativeVisionAttachmentContextSummary(attachment),
+            )
+        }
+    }
+}
+
+private fun buildNativeVisionAttachmentContextSummary(attachment: ChatAttachmentUi): String = buildString {
+    append("Image attachment: ").append(attachment.name)
+    append('\n')
+    append("Saved locally: ").append(attachment.localPath)
+    append('\n')
+    append("Native vision routing: the active model will inspect this original image directly.")
 }
 
 internal fun summarizeImageAttachment(

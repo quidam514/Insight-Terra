@@ -14,9 +14,11 @@ internal class NativeBridge {
 
     external fun loadModel(modelPath: String, useMmap: Boolean, useMlock: Boolean): Int
 
+    @Suppress("LongParameterList")
     external fun prepareContext(
         contextSize: Int,
         chatTemplate: String,
+        visionProjectorPath: String,
         threadCount: Int,
         temperature: Float,
         topP: Float,
@@ -26,6 +28,12 @@ internal class NativeBridge {
     external fun processSystemPrompt(systemPrompt: String): Int
 
     external fun processUserPrompt(userPrompt: String, predictLength: Int): Int
+
+    external fun processUserPromptWithImages(
+        userPrompt: String,
+        imagePaths: Array<String>,
+        predictLength: Int,
+    ): Int
 
     external fun generateNextToken(): String?
 
