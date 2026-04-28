@@ -489,8 +489,11 @@ class SettingsViewModel @Inject constructor(
         updatedPersonaDetails: String,
         updatedInstructions: String,
         temperatureInput: String,
+        topKInput: String,
         topPInput: String,
         minPInput: String,
+        repetitionPenaltyInput: String,
+        maxOutputTokensInput: String,
         contextSizeOverrideInput: String,
         threadCountInput: String,
         chatTemplateOverride: String,
@@ -505,8 +508,11 @@ class SettingsViewModel @Inject constructor(
             customInstructions.value = updatedInstructions
             val runtimeSettings = parseLlmRuntimeSettings(
                 temperatureInput = temperatureInput,
+                topKInput = topKInput,
                 topPInput = topPInput,
                 minPInput = minPInput,
+                repetitionPenaltyInput = repetitionPenaltyInput,
+                maxOutputTokensInput = maxOutputTokensInput,
                 contextSizeOverrideInput = contextSizeOverrideInput,
                 threadCountInput = threadCountInput,
                 chatTemplateOverride = chatTemplateOverride,
@@ -557,8 +563,11 @@ class SettingsViewModel @Inject constructor(
 
     fun saveLlmRuntimeSettings(
         temperatureInput: String,
+        topKInput: String,
         topPInput: String,
         minPInput: String,
+        repetitionPenaltyInput: String,
+        maxOutputTokensInput: String,
         contextSizeOverrideInput: String,
         threadCountInput: String,
         chatTemplateOverride: String,
@@ -567,8 +576,11 @@ class SettingsViewModel @Inject constructor(
             val currentSettings = uiState.value.preferences.llmRuntime
             val runtimeSettings = parseLlmRuntimeSettings(
                 temperatureInput = temperatureInput,
+                topKInput = topKInput,
                 topPInput = topPInput,
                 minPInput = minPInput,
+                repetitionPenaltyInput = repetitionPenaltyInput,
+                maxOutputTokensInput = maxOutputTokensInput,
                 contextSizeOverrideInput = contextSizeOverrideInput,
                 threadCountInput = threadCountInput,
                 chatTemplateOverride = chatTemplateOverride,
@@ -833,8 +845,11 @@ class SettingsViewModel @Inject constructor(
 
     private fun parseLlmRuntimeSettings(
         temperatureInput: String,
+        topKInput: String,
         topPInput: String,
         minPInput: String,
+        repetitionPenaltyInput: String,
+        maxOutputTokensInput: String,
         contextSizeOverrideInput: String,
         threadCountInput: String,
         chatTemplateOverride: String,
@@ -846,6 +861,11 @@ class SettingsViewModel @Inject constructor(
             message.value = "Temperature must be a number between 0.0 and 2.0."
             return null
         }
+        val topK = parseOptionalPositiveInt(topKInput)
+        if (topKInput.isNotBlank() && topK == null) {
+            message.value = "top-k must be a whole number."
+            return null
+        }
         val topP = topPInput.trim().toFloatOrNull()
         if (topP == null) {
             message.value = "top-p must be a number between 0.0 and 1.0."
@@ -854,6 +874,16 @@ class SettingsViewModel @Inject constructor(
         val minP = minPInput.trim().toFloatOrNull()
         if (minP == null) {
             message.value = "min-p must be a number between 0.0 and 1.0."
+            return null
+        }
+        val repetitionPenalty = repetitionPenaltyInput.trim().toFloatOrNull()
+        if (repetitionPenalty == null) {
+            message.value = "Repetition penalty must be a number between 1.0 and 2.0."
+            return null
+        }
+        val maxOutputTokens = parseOptionalPositiveInt(maxOutputTokensInput)
+        if (maxOutputTokensInput.isNotBlank() && maxOutputTokens == null) {
+            message.value = "Max output tokens must be a whole number."
             return null
         }
         val contextSizeOverride = parseOptionalPositiveInt(contextSizeOverrideInput)
@@ -869,8 +899,12 @@ class SettingsViewModel @Inject constructor(
 
         return LlmRuntimeSettings(
             temperature = temperature,
+            topK = topK ?: com.vasyl.survivalai.core.common.model.defaultLlmTopK,
             topP = topP,
             minP = minP,
+            repetitionPenalty = repetitionPenalty,
+            maxOutputTokens = maxOutputTokens
+                ?: com.vasyl.survivalai.core.common.model.defaultLlmMaxOutputTokens,
             contextSizeOverride = contextSizeOverride,
             threadCount = threadCount,
             chatTemplateOverride = chatTemplateOverride,
@@ -899,8 +933,11 @@ internal fun buildDiagnosticsReport(
     appendLine("  Selected onboarding map pack: ${state.preferences.selectedMapPackId.ifBlank { "None" }}")
     appendLine("  Selected vision replacement pack: ${state.selectedVisionSupportPackFileName.ifBlank { "None" }}")
     appendLine("  Runtime temperature: ${formatRuntimeFloat(state.preferences.llmRuntime.temperature)}")
+    appendLine("  Runtime top-k: ${state.preferences.llmRuntime.topK}")
     appendLine("  Runtime top-p: ${formatRuntimeFloat(state.preferences.llmRuntime.topP)}")
     appendLine("  Runtime min-p: ${formatRuntimeFloat(state.preferences.llmRuntime.minP)}")
+    appendLine("  Runtime repetition penalty: ${formatRuntimeFloat(state.preferences.llmRuntime.repetitionPenalty)}")
+    appendLine("  Runtime max output tokens: ${state.preferences.llmRuntime.maxOutputTokens}")
     appendLine("  Runtime context override: ${state.preferences.llmRuntime.contextSizeOverride ?: "Auto"}")
     appendLine("  Runtime thread override: ${state.preferences.llmRuntime.threadCount ?: "Auto"}")
     appendLine("  Runtime mmap: ${state.preferences.llmRuntime.useMmap}")

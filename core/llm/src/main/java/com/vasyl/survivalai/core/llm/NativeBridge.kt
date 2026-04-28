@@ -21,8 +21,10 @@ internal class NativeBridge {
         visionProjectorPath: String,
         threadCount: Int,
         temperature: Float,
+        topK: Int,
         topP: Float,
         minP: Float,
+        repetitionPenalty: Float,
     ): Int
 
     external fun processSystemPrompt(systemPrompt: String): Int

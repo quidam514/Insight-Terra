@@ -224,6 +224,7 @@ data class ChatUiState(
     val activeSupportModel: String = "",
     val activePromptProfile: String = "",
     val activeModelContextWindowTokens: Long? = null,
+    val activeMaxOutputTokens: Int = LlmRuntimeSettings().maxOutputTokens,
     val activeUsesEmbeddedChatTemplate: Boolean = false,
     val activeChatTemplateSource: String = "",
     val input: String = "",
@@ -528,6 +529,7 @@ class ChatViewModel @Inject constructor(
                 modelContextSize = activeAgentStatus.report?.metadata?.contextSize,
                 runtimeSettings = baseUiState.preferences.llmRuntime,
             ),
+            activeMaxOutputTokens = baseUiState.preferences.llmRuntime.maxOutputTokens,
             activeUsesEmbeddedChatTemplate = activeChatTemplateSource == CHAT_TEMPLATE_SOURCE_EMBEDDED,
             activeChatTemplateSource = activeChatTemplateSource,
             input = baseUiState.formState.input,
@@ -2020,6 +2022,7 @@ fun ChatScreen(
                                 uiState.activeModelContextWindowTokens?.let {
                                     append("\nContext window: ").append(it).append(" tokens")
                                 }
+                                append("\nMax output: ").append(uiState.activeMaxOutputTokens).append(" tokens")
                                 uiState.activePromptProfile.takeIf { it.isNotBlank() }?.let {
                                     append("\nPrompt profile: ").append(it)
                                 }

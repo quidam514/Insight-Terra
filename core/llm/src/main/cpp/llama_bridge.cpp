@@ -19,8 +19,10 @@ constexpr int DEFAULT_CONTEXT_SIZE = 4096;
 constexpr int OVERFLOW_HEADROOM = 4;
 constexpr int BATCH_SIZE = 512;
 constexpr float DEFAULT_SAMPLER_TEMP = 0.3f;
+constexpr int DEFAULT_SAMPLER_TOP_K = 40;
 constexpr float DEFAULT_SAMPLER_TOP_P = 0.95f;
 constexpr float DEFAULT_SAMPLER_MIN_P = 0.05f;
+constexpr float DEFAULT_SAMPLER_REPEAT_PENALTY = 1.0f;
 
 constexpr const char * ROLE_SYSTEM = "system";
 constexpr const char * ROLE_USER = "user";
@@ -135,11 +137,19 @@ static llama_context * init_context(
     return llama_init_from_model(model, params);
 }
 
-static common_sampler * new_sampler(const float temperature, const float top_p, const float min_p) {
+static common_sampler * new_sampler(
+    const float temperature,
+    const int top_k,
+    const float top_p,
+    const float min_p,
+    const float repetition_penalty
+) {
     common_params_sampling params;
     params.temp = temperature >= 0.0f ? temperature : DEFAULT_SAMPLER_TEMP;
+    params.top_k = top_k > 0 ? top_k : DEFAULT_SAMPLER_TOP_K;
     params.top_p = top_p >= 0.0f ? top_p : DEFAULT_SAMPLER_TOP_P;
     params.min_p = min_p >= 0.0f ? min_p : DEFAULT_SAMPLER_MIN_P;
+    params.penalty_repeat = repetition_penalty >= 1.0f ? repetition_penalty : DEFAULT_SAMPLER_REPEAT_PENALTY;
     return common_sampler_init(g_model, params);
 }
 
@@ -284,8 +294,10 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_prepareContext(
     jstring j_vision_projector_path,
     jint j_thread_count,
     jfloat j_temperature,
+    jint j_top_k,
     jfloat j_top_p,
-    jfloat j_min_p
+    jfloat j_min_p,
+    jfloat j_repetition_penalty
 ) {
     g_context_size = std::max(static_cast<int>(j_context_size), DEFAULT_CONTEXT_SIZE / 4);
     g_context = init_context(g_model, g_context_size, static_cast<int>(j_thread_count));
@@ -302,8 +314,12 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_prepareContext(
     env->ReleaseStringUTFChars(j_chat_template, chat_template);
     g_sampler = new_sampler(
         j_temperature >= 0.0f ? static_cast<float>(j_temperature) : DEFAULT_SAMPLER_TEMP,
+        j_top_k > 0 ? static_cast<int>(j_top_k) : DEFAULT_SAMPLER_TOP_K,
         j_top_p >= 0.0f ? static_cast<float>(j_top_p) : DEFAULT_SAMPLER_TOP_P,
-        j_min_p >= 0.0f ? static_cast<float>(j_min_p) : DEFAULT_SAMPLER_MIN_P
+        j_min_p >= 0.0f ? static_cast<float>(j_min_p) : DEFAULT_SAMPLER_MIN_P,
+        j_repetition_penalty >= 1.0f
+            ? static_cast<float>(j_repetition_penalty)
+            : DEFAULT_SAMPLER_REPEAT_PENALTY
     );
 
     free_mtmd_context();

@@ -122,11 +122,20 @@ fun AgentSettingsScreen(
     var temperatureInput by rememberSaveable(state.preferences.llmRuntime.temperature) {
         mutableStateOf(formatRuntimeFloat(state.preferences.llmRuntime.temperature))
     }
+    var topKInput by rememberSaveable(state.preferences.llmRuntime.topK) {
+        mutableStateOf(state.preferences.llmRuntime.topK.toString())
+    }
     var topPInput by rememberSaveable(state.preferences.llmRuntime.topP) {
         mutableStateOf(formatRuntimeFloat(state.preferences.llmRuntime.topP))
     }
     var minPInput by rememberSaveable(state.preferences.llmRuntime.minP) {
         mutableStateOf(formatRuntimeFloat(state.preferences.llmRuntime.minP))
+    }
+    var repetitionPenaltyInput by rememberSaveable(state.preferences.llmRuntime.repetitionPenalty) {
+        mutableStateOf(formatRuntimeFloat(state.preferences.llmRuntime.repetitionPenalty))
+    }
+    var maxOutputTokensInput by rememberSaveable(state.preferences.llmRuntime.maxOutputTokens) {
+        mutableStateOf(state.preferences.llmRuntime.maxOutputTokens.toString())
     }
     var contextInput by rememberSaveable(state.preferences.llmRuntime.contextSizeOverride) {
         mutableStateOf(state.preferences.llmRuntime.contextSizeOverride?.toString().orEmpty())
@@ -137,11 +146,20 @@ fun AgentSettingsScreen(
     var temperatureValue by rememberSaveable(state.preferences.llmRuntime.temperature) {
         mutableFloatStateOf(state.preferences.llmRuntime.temperature.coerceIn(0f, 2f))
     }
+    var topKValue by rememberSaveable(state.preferences.llmRuntime.topK) {
+        mutableFloatStateOf(state.preferences.llmRuntime.topK.coerceIn(1, 512).toFloat())
+    }
     var topPValue by rememberSaveable(state.preferences.llmRuntime.topP) {
         mutableFloatStateOf(state.preferences.llmRuntime.topP.coerceIn(0f, 1f))
     }
     var minPValue by rememberSaveable(state.preferences.llmRuntime.minP) {
         mutableFloatStateOf(state.preferences.llmRuntime.minP.coerceIn(0f, 1f))
+    }
+    var repetitionPenaltyValue by rememberSaveable(state.preferences.llmRuntime.repetitionPenalty) {
+        mutableFloatStateOf(state.preferences.llmRuntime.repetitionPenalty.coerceIn(1f, 2f))
+    }
+    var maxOutputTokensValue by rememberSaveable(state.preferences.llmRuntime.maxOutputTokens) {
+        mutableFloatStateOf(state.preferences.llmRuntime.maxOutputTokens.coerceIn(32, 4096).toFloat())
     }
     var contextValue by rememberSaveable(state.preferences.llmRuntime.contextSizeOverride) {
         mutableFloatStateOf((state.preferences.llmRuntime.contextSizeOverride ?: 4096).coerceIn(1024, 16384).toFloat())
@@ -417,6 +435,16 @@ fun AgentSettingsScreen(
                     },
                 )
                 LabeledSlider(
+                    title = "top-k",
+                    valueLabel = topKValue.toInt().toString(),
+                    value = topKValue,
+                    valueRange = 1f..512f,
+                    onValueChange = {
+                        topKValue = it
+                        topKInput = it.toInt().coerceAtLeast(1).toString()
+                    },
+                )
+                LabeledSlider(
                     title = "top-p",
                     valueLabel = formatRuntimeFloat(topPValue),
                     value = topPValue,
@@ -434,6 +462,26 @@ fun AgentSettingsScreen(
                     onValueChange = {
                         minPValue = it
                         minPInput = formatRuntimeFloat(it)
+                    },
+                )
+                LabeledSlider(
+                    title = "Repetition penalty",
+                    valueLabel = formatRuntimeFloat(repetitionPenaltyValue),
+                    value = repetitionPenaltyValue,
+                    valueRange = 1f..2f,
+                    onValueChange = {
+                        repetitionPenaltyValue = it
+                        repetitionPenaltyInput = formatRuntimeFloat(it)
+                    },
+                )
+                LabeledSlider(
+                    title = "Max output",
+                    valueLabel = "${maxOutputTokensValue.toInt()} tokens",
+                    value = maxOutputTokensValue,
+                    valueRange = 32f..4096f,
+                    onValueChange = {
+                        maxOutputTokensValue = it
+                        maxOutputTokensInput = (((it / 32f).toInt()) * 32).coerceAtLeast(32).toString()
                     },
                 )
                 LabeledSlider(
@@ -473,10 +521,16 @@ fun AgentSettingsScreen(
                         val defaults = LlmRuntimeSettings()
                         temperatureValue = defaults.temperature
                         temperatureInput = formatRuntimeFloat(defaults.temperature)
+                        topKValue = defaults.topK.toFloat()
+                        topKInput = defaults.topK.toString()
                         topPValue = defaults.topP
                         topPInput = formatRuntimeFloat(defaults.topP)
                         minPValue = defaults.minP
                         minPInput = formatRuntimeFloat(defaults.minP)
+                        repetitionPenaltyValue = defaults.repetitionPenalty
+                        repetitionPenaltyInput = formatRuntimeFloat(defaults.repetitionPenalty)
+                        maxOutputTokensValue = defaults.maxOutputTokens.toFloat()
+                        maxOutputTokensInput = defaults.maxOutputTokens.toString()
                         contextValue = 4096f
                         contextInput = ""
                         threadsValue = 4f
@@ -518,8 +572,11 @@ fun AgentSettingsScreen(
                         updatedPersonaDetails = personaDetails,
                         updatedInstructions = additionalInstructions,
                         temperatureInput = temperatureInput,
+                        topKInput = topKInput,
                         topPInput = topPInput,
                         minPInput = minPInput,
+                        repetitionPenaltyInput = repetitionPenaltyInput,
+                        maxOutputTokensInput = maxOutputTokensInput,
                         contextSizeOverrideInput = contextInput,
                         threadCountInput = threadsInput,
                         chatTemplateOverride = state.preferences.llmRuntime.chatTemplateOverride,

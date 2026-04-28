@@ -65,6 +65,8 @@ Java_com_vasyl_survivalai_core_llm_NativeBridge_prepareContext(
     jstring,
     jint,
     jfloat,
+    jint,
+    jfloat,
     jfloat,
     jfloat
 ) {

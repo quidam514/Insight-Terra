@@ -309,8 +309,11 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val normalizedSettings = settings.normalized()
         dataStore.edit { prefs ->
             prefs[LlmTemperatureKey] = normalizedSettings.temperature.toString()
+            prefs[LlmTopKKey] = normalizedSettings.topK
             prefs[LlmTopPKey] = normalizedSettings.topP.toString()
             prefs[LlmMinPKey] = normalizedSettings.minP.toString()
+            prefs[LlmRepetitionPenaltyKey] = normalizedSettings.repetitionPenalty.toString()
+            prefs[LlmMaxOutputTokensKey] = normalizedSettings.maxOutputTokens
             val contextSizeOverride = normalizedSettings.contextSizeOverride
             if (contextSizeOverride == null) {
                 prefs.remove(LlmContextSizeOverrideKey)
@@ -380,10 +383,15 @@ class DataStoreAppPreferencesRepository @Inject constructor(
     ): LlmRuntimeSettings = LlmRuntimeSettings(
         temperature = prefs[LlmTemperatureKey]?.toFloatOrNull()
             ?: com.vasyl.survivalai.core.common.model.defaultLlmTemperature,
+        topK = prefs[LlmTopKKey] ?: com.vasyl.survivalai.core.common.model.defaultLlmTopK,
         topP = prefs[LlmTopPKey]?.toFloatOrNull()
             ?: com.vasyl.survivalai.core.common.model.defaultLlmTopP,
         minP = prefs[LlmMinPKey]?.toFloatOrNull()
             ?: com.vasyl.survivalai.core.common.model.defaultLlmMinP,
+        repetitionPenalty = prefs[LlmRepetitionPenaltyKey]?.toFloatOrNull()
+            ?: com.vasyl.survivalai.core.common.model.defaultLlmRepetitionPenalty,
+        maxOutputTokens = prefs[LlmMaxOutputTokensKey]
+            ?: com.vasyl.survivalai.core.common.model.defaultLlmMaxOutputTokens,
         contextSizeOverride = prefs[LlmContextSizeOverrideKey],
         threadCount = prefs[LlmThreadCountKey],
         chatTemplateOverride = prefs[LlmChatTemplateOverrideKey].orEmpty(),
@@ -432,8 +440,11 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val MeshRetentionDaysKey = intPreferencesKey("mesh_retention_days")
         val ChatDraftAttachmentsKey = stringPreferencesKey("chat_draft_attachments")
         val LlmTemperatureKey = stringPreferencesKey("llm_temperature")
+        val LlmTopKKey = intPreferencesKey("llm_top_k")
         val LlmTopPKey = stringPreferencesKey("llm_top_p")
         val LlmMinPKey = stringPreferencesKey("llm_min_p")
+        val LlmRepetitionPenaltyKey = stringPreferencesKey("llm_repetition_penalty")
+        val LlmMaxOutputTokensKey = intPreferencesKey("llm_max_output_tokens")
         val LlmContextSizeOverrideKey = intPreferencesKey("llm_context_size_override")
         val LlmThreadCountKey = intPreferencesKey("llm_thread_count")
         val LlmChatTemplateOverrideKey = stringPreferencesKey("llm_chat_template_override")

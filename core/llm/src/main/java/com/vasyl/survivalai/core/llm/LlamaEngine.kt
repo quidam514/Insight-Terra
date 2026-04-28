@@ -16,7 +16,7 @@ data class PromptRequest(
     val useNativeVision: Boolean = false,
     val visionProjectorPath: String? = null,
     val runtimeSettings: LlmRuntimeSettings = LlmRuntimeSettings(),
-    val maxTokens: Int = 512,
+    val maxTokens: Int = runtimeSettings.maxOutputTokens,
 )
 
 interface LlamaEngine {

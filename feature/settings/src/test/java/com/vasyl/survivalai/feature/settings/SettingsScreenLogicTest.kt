@@ -45,8 +45,11 @@ class SettingsScreenLogicTest {
                     backtrackEnabled = true,
                     llmRuntime = LlmRuntimeSettings(
                         temperature = 0.45f,
+                        topK = 64,
                         topP = 0.9f,
                         minP = 0.15f,
+                        repetitionPenalty = 1.12f,
+                        maxOutputTokens = 768,
                         contextSizeOverride = 6144,
                         threadCount = 5,
                         useMmap = false,
@@ -95,7 +98,10 @@ class SettingsScreenLogicTest {
         assertTrue(report.contains("Selected vision replacement pack: smolvlm-256m-q8.gguf"))
         assertTrue(report.contains("Retrieval context: true"))
         assertTrue(report.contains("Runtime temperature: 0.45"))
+        assertTrue(report.contains("Runtime top-k: 64"))
         assertTrue(report.contains("Runtime top-p: 0.90"))
+        assertTrue(report.contains("Runtime repetition penalty: 1.12"))
+        assertTrue(report.contains("Runtime max output tokens: 768"))
         assertTrue(report.contains("Runtime context override: 6144"))
         assertTrue(report.contains("Runtime thread override: 5"))
         assertTrue(report.contains("Runtime mmap: false"))

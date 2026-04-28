@@ -29,8 +29,10 @@ class NativeLlamaEngine @Inject constructor(
         val visionProjectorPath: String,
         val threadCount: Int,
         val temperature: Float,
+        val topK: Int,
         val topP: Float,
         val minP: Float,
+        val repetitionPenalty: Float,
         val useMmap: Boolean,
         val useMlock: Boolean,
     )
@@ -149,8 +151,10 @@ class NativeLlamaEngine @Inject constructor(
             visionProjectorPath = preparedState.visionProjectorPath,
             threadCount = preparedState.threadCount,
             temperature = preparedState.temperature,
+            topK = preparedState.topK,
             topP = preparedState.topP,
             minP = preparedState.minP,
+            repetitionPenalty = preparedState.repetitionPenalty,
         )
         check(prepareResult == 0) { "Failed to prepare llama.cpp context. Code=$prepareResult" }
 
@@ -179,8 +183,10 @@ class NativeLlamaEngine @Inject constructor(
             visionProjectorPath = visionProjectorPath?.trim().orEmpty(),
             threadCount = normalizedSettings.threadCount?.coerceAtLeast(1) ?: AUTO_THREAD_COUNT,
             temperature = normalizedSettings.temperature,
+            topK = normalizedSettings.topK,
             topP = normalizedSettings.topP,
             minP = normalizedSettings.minP,
+            repetitionPenalty = normalizedSettings.repetitionPenalty,
             useMmap = normalizedSettings.useMmap,
             useMlock = normalizedSettings.useMlock,
         )
