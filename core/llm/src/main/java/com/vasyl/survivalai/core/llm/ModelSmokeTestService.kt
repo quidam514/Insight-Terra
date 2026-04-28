@@ -4,7 +4,9 @@ import com.vasyl.survivalai.core.common.model.AgentSummary
 import com.vasyl.survivalai.core.common.model.LlmRuntimeSettings
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -46,24 +48,38 @@ class ModelSmokeTestService @Inject constructor(
         )
 
         val responseBuilder = StringBuilder()
-        val completed = withTimeoutOrNull(SMOKE_TEST_TIMEOUT_MS) {
-            llamaEngine.generate(
-                PromptRequest(
-                    modelPath = agent.packLocalPath,
-                    prompt = compiledPrompt.userPrompt,
-                    systemPrompt = compiledPrompt.systemPrompt,
-                    runtimeSettings = runtimeSettings,
-                    maxTokens = SMOKE_TEST_MAX_TOKENS,
+        val completed = try {
+            withTimeoutOrNull(SMOKE_TEST_TIMEOUT_MS) {
+                llamaEngine.generate(
+                    PromptRequest(
+                        modelPath = agent.packLocalPath,
+                        prompt = compiledPrompt.userPrompt,
+                        systemPrompt = compiledPrompt.systemPrompt,
+                        runtimeSettings = runtimeSettings,
+                        maxTokens = SMOKE_TEST_MAX_TOKENS,
+                    ),
+                ).collect { token ->
+                    responseBuilder.append(token)
+                }
+                true
+            } ?: false
+        } catch (throwable: CancellationException) {
+            throw throwable
+        } catch (throwable: Throwable) {
+            return@withContext ModelSmokeTestResult(
+                success = false,
+                summary = sanitizeDiagnosticMessage(
+                    throwable.message ?: "Smoke test failed while probing the local model runtime.",
                 ),
-            ).collect { token ->
-                responseBuilder.append(token)
+                responsePreview = responsePreview(responseBuilder),
+            )
+        } finally {
+            withContext(NonCancellable) {
+                runCatching { llamaEngine.cancelGeneration() }
             }
-            true
-        } ?: false
+        }
 
-        val responsePreview = responseBuilder.toString().trim()
-            .replace('\n', ' ')
-            .take(RESPONSE_PREVIEW_LIMIT)
+        val responsePreview = responsePreview(responseBuilder)
 
         if (!completed) {
             return@withContext ModelSmokeTestResult(
@@ -97,6 +113,16 @@ class ModelSmokeTestService @Inject constructor(
     private companion object {
         const val SMOKE_TEST_TIMEOUT_MS = 45_000L
         const val SMOKE_TEST_MAX_TOKENS = 24
-        const val RESPONSE_PREVIEW_LIMIT = 160
     }
 }
+
+private const val RESPONSE_PREVIEW_LIMIT = 160
+
+private fun responsePreview(responseBuilder: StringBuilder): String =
+    responseBuilder.toString().trim()
+        .replace('\n', ' ')
+        .take(RESPONSE_PREVIEW_LIMIT)
+
+private fun sanitizeDiagnosticMessage(message: String): String = message
+    .replace(Regex("[A-Za-z]:[\\\\/][^\\s]+"), "[local file]")
+    .replace(Regex("(?<!:)\\/[^\\s]+"), "[local file]")

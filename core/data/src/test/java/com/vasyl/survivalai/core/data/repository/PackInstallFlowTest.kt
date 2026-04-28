@@ -102,6 +102,8 @@ class PackInstallFlowTest {
             assertTrue(ragContext.contains("Knowledge package: Water Safety Manual"))
             assertTrue(ragContext.contains("Package file: water-guide.zimaa"))
             assertTrue(ragContext.contains("Tags: Water, Purification"))
+            assertFalse(ragContext.contains(installedPrimaryArchive.absolutePath))
+            assertFalse(ragContext.contains(requireNotNull(installedPrimaryArchive.parent)))
 
             val removalMessage = harness.packsRepository.removePack(pack.id)
 
@@ -143,6 +145,7 @@ class PackInstallFlowTest {
         )
     }
 
+    @Suppress("LongParameterList")
     private fun packStoreSummary(
         id: String,
         title: String,

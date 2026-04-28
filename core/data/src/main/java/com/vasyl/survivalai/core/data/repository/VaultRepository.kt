@@ -194,9 +194,6 @@ class VaultRepository @Inject constructor(
             if (tags.isNotBlank()) {
                 builder.append("Tags: ").append(tags).append('\n')
             }
-            if (pack.localPath.isNotBlank()) {
-                builder.append("Local package path: ").append(pack.localPath).append('\n')
-            }
             builder.append("Package retrieval is available through the knowledge vault package catalog.\n\n")
         }
 

@@ -3,6 +3,10 @@
 .tools/
 .venv/
 .worktrees/
+.env
+.env.*
+!.env.example
+*.local
 build/
 captures/
 local.properties
@@ -14,17 +18,23 @@ keystore.properties
 **/build/
 **/dist/
 **/node_modules/
+**/.cxx/
+**/.externalNativeBuild/
 backend/node_modules/
 backend/dist/
 Insight Package Store/node_modules/
 Insight Package Store/dist/
 TEMP/
+Temp/
+temp/
 release/
 *.apk
 *.aab
+*.apks
 *:Zone.Identifier
 *.iml
 *.log
+*.hprof
 /tmp-*
 hs_err_pid*.log
 replay_pid*.log
