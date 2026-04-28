@@ -138,9 +138,19 @@ class ChatScreenLogicTest {
 
     @Test
     fun `vault retrieval is skipped when retrieval context setting is disabled`() {
-        assertFalse(shouldIncludeRetrievalContext(retrievalContextEnabled = false, lookupQuery = "where is water stored?"))
+        assertFalse(
+            shouldIncludeRetrievalContext(
+                retrievalContextEnabled = false,
+                lookupQuery = "where is water stored?",
+            ),
+        )
         assertFalse(shouldIncludeRetrievalContext(retrievalContextEnabled = true, lookupQuery = "   "))
-        assertTrue(shouldIncludeRetrievalContext(retrievalContextEnabled = true, lookupQuery = "where is water stored?"))
+        assertTrue(
+            shouldIncludeRetrievalContext(
+                retrievalContextEnabled = true,
+                lookupQuery = "where is water stored?",
+            ),
+        )
     }
 
     @Test
@@ -425,6 +435,36 @@ class ChatScreenLogicTest {
                 Final answer
                 """.trimIndent(),
             ),
+        )
+    }
+
+    @Test
+    fun `visible assistant response strips completed thinking block`() {
+        assertEquals(
+            "Use the northern trail and keep the ridge on your right.",
+            visibleAssistantResponse(
+                "<think>Check route options internally.</think>\nUse the northern trail and keep the ridge on your right.",
+            ),
+        )
+    }
+
+    @Test
+    fun `visible assistant response hides unterminated thinking stream`() {
+        assertEquals(
+            "",
+            visibleAssistantResponse("<think>Still working through route options"),
+        )
+    }
+
+    @Test
+    fun `chat failure messages hide local filesystem paths`() {
+        assertEquals(
+            "Model file does not exist: [local file]",
+            userVisibleChatFailureMessage("Model file does not exist: C:\\Models\\private\\model.gguf"),
+        )
+        assertEquals(
+            "Model file does not exist: [local file]",
+            userVisibleChatFailureMessage("Model file does not exist: /data/user/0/app/model.gguf"),
         )
     }
 

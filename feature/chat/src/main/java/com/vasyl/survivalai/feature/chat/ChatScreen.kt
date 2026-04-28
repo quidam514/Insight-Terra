@@ -149,6 +149,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -460,10 +461,21 @@ class ChatViewModel @Inject constructor(
                     isChecking = true,
                 ),
             )
-            val report = modelPreflightService.inspect(
-                modelPath = activeAgent.packLocalPath,
-                modelFileName = activeAgent.packFileName,
-            )
+            val report = runCatching {
+                modelPreflightService.inspect(
+                    modelPath = activeAgent.packLocalPath,
+                    modelFileName = activeAgent.packFileName,
+                )
+            }.getOrElse { throwable ->
+                ModelPreflightReport(
+                    status = ModelPreflightStatus.NativeLoadFailure,
+                    summary = userVisibleChatFailureMessage(
+                        throwable.message ?: "Local model readiness check failed.",
+                    ),
+                    modelFileName = activeAgent.packFileName,
+                    modelPath = activeAgent.packLocalPath,
+                )
+            }
             emit(
                 ActiveAgentStatusState(
                     hasActiveAgent = true,
@@ -1062,12 +1074,14 @@ class ChatViewModel @Inject constructor(
                         ),
                     ).collect { token ->
                         responseBuilder.append(token)
-                        streaming.value = responseBuilder.toString()
+                        streaming.value = visibleAssistantResponse(responseBuilder.toString())
                     }
                 } catch (cancellation: CancellationException) {
-                    val partialReply = responseBuilder.toString().trim()
-                    if (partialReply.isNotBlank()) {
-                        chatRepository.appendMessage(currentSession, "assistant", partialReply)
+                    withContext(NonCancellable) {
+                        val partialReply = visibleAssistantResponse(responseBuilder.toString())
+                        if (partialReply.isNotBlank()) {
+                            chatRepository.appendMessage(currentSession, "assistant", partialReply)
+                        }
                     }
                     streaming.value = ""
                     attachments.value = emptyList()
@@ -1078,7 +1092,7 @@ class ChatViewModel @Inject constructor(
                 }
 
                 streaming.value = ""
-                val assistantReply = responseBuilder.toString().trim()
+                val assistantReply = visibleAssistantResponse(responseBuilder.toString())
                 if (assistantReply.isNotBlank()) {
                     chatRepository.appendMessage(currentSession, "assistant", assistantReply)
                 }
@@ -1404,7 +1418,7 @@ class ChatViewModel @Inject constructor(
                 ),
             ).collect { token ->
                 responseBuilder.append(token)
-                streaming.value = responseBuilder.toString()
+                streaming.value = visibleAssistantResponse(responseBuilder.toString())
             }
         }.onFailure { throwable ->
             streaming.value = ""
@@ -1412,7 +1426,11 @@ class ChatViewModel @Inject constructor(
             return
         }
         streaming.value = ""
-        chatRepository.appendMessage(pending.sessionId, "assistant", responseBuilder.toString().trim())
+        visibleAssistantResponse(responseBuilder.toString())
+            .takeIf(String::isNotBlank)
+            ?.let { assistantReply ->
+                chatRepository.appendMessage(pending.sessionId, "assistant", assistantReply)
+            }
         pendingPlantRequest = null
     }
 
@@ -2622,8 +2640,19 @@ internal fun buildChatSendFailureState(
     failureMessage: String,
 ): ChatSendFailureState = ChatSendFailureState(
     restoredInput = prompt,
-    statusMessage = failureMessage,
+    statusMessage = userVisibleChatFailureMessage(failureMessage),
 )
+
+internal fun userVisibleChatFailureMessage(message: String): String {
+    val sanitized = WINDOWS_SENSITIVE_FILE_PATH_REGEX
+        .replace(message, "[local file]")
+        .replace(UNIX_SENSITIVE_FILE_PATH_REGEX, "[local file]")
+        .replace(WINDOWS_ABSOLUTE_PATH_REGEX, "[local file]")
+        .replace(UNIX_ABSOLUTE_PATH_REGEX, "[local file]")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    return sanitized.ifBlank { "Local inference failed." }
+}
 
 internal data class ChatContextBudget(
     val maxMessages: Int,
@@ -2888,6 +2917,17 @@ internal fun summarizeAttachmentPrompt(
     return "$typeLabel attachment: $name"
 }
 
+internal fun visibleAssistantResponse(rawResponse: String): String {
+    val withoutCompletedThinking = THINKING_BLOCK_REGEX.replace(rawResponse, "")
+    val openThinkingIndex = withoutCompletedThinking.indexOf("<think>", ignoreCase = true)
+    val visiblePrefix = if (openThinkingIndex >= 0) {
+        withoutCompletedThinking.substring(0, openThinkingIndex)
+    } else {
+        withoutCompletedThinking
+    }
+    return visiblePrefix.trim()
+}
+
 private fun summarizeChatMessageForPrompt(message: ChatMessage): String? {
     val normalizedContent = message.content.trim()
         .replace(Regex("\\s+"), " ")
@@ -2931,6 +2971,21 @@ private fun summarizeChatMessageForPrompt(message: ChatMessage): String? {
         }
     }
 }
+
+private val THINKING_BLOCK_REGEX = Regex(
+    pattern = "<think>.*?</think>",
+    options = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+)
+private val WINDOWS_SENSITIVE_FILE_PATH_REGEX = Regex(
+    pattern = """[A-Za-z]:\\.*?\.(?:gguf|bin|onnx|litertlm|zim|zip|json|txt|jpg|jpeg|png)""",
+    options = setOf(RegexOption.IGNORE_CASE),
+)
+private val UNIX_SENSITIVE_FILE_PATH_REGEX = Regex(
+    pattern = """(?<![:\w])/(?:data|storage|sdcard|mnt|tmp|var|home|Users).*?\.(?:gguf|bin|onnx|litertlm|zim|zip|json|txt|jpg|jpeg|png)""",
+    options = setOf(RegexOption.IGNORE_CASE),
+)
+private val WINDOWS_ABSOLUTE_PATH_REGEX = Regex("""[A-Za-z]:\\[^\s]+""")
+private val UNIX_ABSOLUTE_PATH_REGEX = Regex("""(?<![:\w])/(?:data|storage|sdcard|mnt|tmp|var|home|Users)[^\s]+""")
 
 private fun String.toChatModeOrDefault(): ChatMode = ChatMode.entries.firstOrNull { it.label == this } ?: ChatMode.Auto
 
