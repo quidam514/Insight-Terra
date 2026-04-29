@@ -2,6 +2,10 @@
 
 package com.vasyl.survivalai.feature.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,11 +44,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.vasyl.survivalai.core.ui.components.terraScreenBrush
 import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
 import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
@@ -58,6 +64,10 @@ internal data class PlantIdActionModel(
     val enabled: Boolean,
     val destructive: Boolean,
 )
+
+private fun hasAnyMeshLocationPermission(context: android.content.Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
 internal fun plantIdActionModel(
     preferences: AppPreferences,
@@ -80,6 +90,32 @@ fun MainSettingsScreen(
     val summary by viewModel.summaryState.collectAsState()
     var showModeMenu by remember { mutableStateOf(false) }
     var meshUsername by remember(state.preferences.meshDisplayName) { mutableStateOf(state.preferences.meshDisplayName) }
+    var pendingMeshLocationToggle by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val meshLocationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        if (grants.values.any { it }) {
+            when (pendingMeshLocationToggle) {
+                "location" -> viewModel.toggleMeshLocationSharingEnabled()
+                "path" -> viewModel.toggleMeshPathTrackingEnabled()
+            }
+        }
+        pendingMeshLocationToggle = null
+    }
+    fun requestMeshLocationPermissionThen(setting: String, action: () -> Unit) {
+        if (hasAnyMeshLocationPermission(context)) {
+            action()
+        } else {
+            pendingMeshLocationToggle = setting
+            meshLocationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
+    }
     val selectedChatMode = ChatMode.entries.firstOrNull { it.label == state.preferences.lastChatMode } ?: ChatMode.Auto
     val plantAction = plantIdActionModel(state.preferences)
 
@@ -181,14 +217,26 @@ fun MainSettingsScreen(
                 } else {
                     "Off. Contacts cannot see your mesh location."
                 },
-                onToggle = viewModel::toggleMeshLocationSharingEnabled,
+                onToggle = {
+                    if (state.preferences.meshLocationSharingEnabled) {
+                        viewModel.toggleMeshLocationSharingEnabled()
+                    } else {
+                        requestMeshLocationPermissionThen("location", viewModel::toggleMeshLocationSharingEnabled)
+                    }
+                },
             )
             SettingsDivider()
             SettingsToggleRow(
                 title = "Path tracking",
                 checked = state.preferences.meshPathTrackingEnabled,
                 subtitle = "Stores a local dashed path from activation and shares path points only when location sharing is also on.",
-                onToggle = viewModel::toggleMeshPathTrackingEnabled,
+                onToggle = {
+                    if (state.preferences.meshPathTrackingEnabled) {
+                        viewModel.toggleMeshPathTrackingEnabled()
+                    } else {
+                        requestMeshLocationPermissionThen("path", viewModel::toggleMeshPathTrackingEnabled)
+                    }
+                },
             )
             SettingsDivider()
             MeshPathResetRow(

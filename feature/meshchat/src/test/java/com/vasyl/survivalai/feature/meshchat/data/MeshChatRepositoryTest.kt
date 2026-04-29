@@ -132,6 +132,39 @@ class MeshChatRepositoryTest {
     }
 
     @Test
+    fun `relayed incoming direct text is attributed to sender rather than hop`() = runBlocking {
+        val environment = repositoryEnvironment(peerNearby = false)
+        environment.conversations.remove(environment.conversationId)
+        val envelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = "local-alpha",
+            conversationId = "conv-relayed-bravo",
+            timestampMs = 91L,
+            ttl = 2,
+            type = MeshMessageType.Text,
+            route = listOf("peer-delta", "local-alpha"),
+            payloadBytes = "via delta".encodeToByteArray(),
+            signature = "sig-peer-bravo".encodeToByteArray(),
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-delta",
+                transportType = "BLE",
+                envelope = envelope,
+            ),
+        )
+
+        val conversation = environment.conversations.getValue("conv-relayed-bravo")
+        assertEquals("peer-bravo", conversation.peerId)
+        assertEquals("Bravo", conversation.displayLabel)
+        assertEquals("peer-bravo", environment.messages.single().senderId)
+        assertFalse(environment.peers.getValue("peer-bravo").isNearby)
+        assertTrue(environment.peers.getValue("peer-delta").isNearby)
+    }
+
+    @Test
     fun `already persisted incoming text does not increment unread count again`() = runBlocking {
         val messageId = UUID.randomUUID().toString()
         val environment = repositoryEnvironment(peerNearby = true, unreadCount = 2)

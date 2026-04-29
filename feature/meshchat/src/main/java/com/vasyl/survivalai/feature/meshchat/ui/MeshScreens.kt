@@ -45,6 +45,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,6 +87,7 @@ import com.vasyl.survivalai.feature.meshchat.data.MeshConversationSummary
 import com.vasyl.survivalai.feature.meshchat.data.MeshContactSummary
 import com.vasyl.survivalai.feature.meshchat.data.MeshPeerSummary
 import com.vasyl.survivalai.feature.meshchat.meshChatConversationRoute
+import com.vasyl.survivalai.feature.meshchat.transport.MeshForegroundServiceStarter
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
 
 @Composable
@@ -102,6 +104,11 @@ fun MeshChatScreen(
     var usernameInput by remember { mutableStateOf("") }
     var showQrDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    LaunchedEffect(uiState.availability) {
+        if (uiState.availability is MeshTransportAvailability.Ready) {
+            MeshForegroundServiceStarter.startIfAllowed(context)
+        }
+    }
     var notificationPermissionGranted by remember {
         mutableStateOf(
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -182,7 +189,7 @@ fun MeshChatScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Open donor-style threads",
+                    text = "Open group threads",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = OutfitFamily,
                         fontWeight = FontWeight.Medium,
@@ -350,7 +357,7 @@ private fun MeshContactsSection(
         item {
             Surface(color = TerraSurface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, TerraBorder)) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("CONTACT EXCHANGE", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 1.2.sp, fontFamily = DmMonoFamily)
+                    Text("Contact exchange", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         MeshAccentButton(text = "Generate QR", onClick = onShowQr)
                         MeshAccentButton(text = "Scan QR", onClick = onScanQr)
@@ -384,7 +391,7 @@ private fun MeshContactsSection(
                 )
             }
         }
-        item { Text("IN REACH", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 1.2.sp, fontFamily = DmMonoFamily, modifier = Modifier.padding(top = 6.dp)) }
+        item { Text("In reach", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily, modifier = Modifier.padding(top = 6.dp)) }
         items(nearbyPeers.filterNot { peer -> contacts.any { it.peerId == peer.peerId } }, key = { it.peerId }) { peer ->
             MeshDiscoveredPeerCard(peer = peer, onAddPeer = { onAddPeer(peer.peerId) })
         }
@@ -401,12 +408,12 @@ private fun MeshContactCard(contact: MeshContactSummary, onOpenContact: () -> Un
                 Text(contact.displayLabel, color = TerraTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)
                 Text(
                     listOf(
-                        if (contact.isPending) "pending" else if (contact.isNearby) "in reach" else "out of reach",
+                        if (contact.isPending) "pending" else if (contact.isNearby) "in reach" else "not nearby",
                         "signal ${contact.signalQuality}",
                         if (contact.locationSharingEnabled) "location on" else "location off",
                         if (contact.pathTrackingEnabled) "path on" else "path off",
                         contact.addedVia?.lowercase() ?: "saved",
-                    ).joinToString(" · "),
+                    ).joinToString(" | "),
                     color = if (contact.isNearby) MaterialTheme.colorScheme.primary else TerraTextMuted,
                     fontSize = 8.sp,
                     fontFamily = DmMonoFamily,
@@ -428,7 +435,7 @@ private fun MeshDiscoveredPeerCard(peer: MeshPeerSummary, onAddPeer: () -> Unit)
         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
                 Text(peer.title, color = TerraTextPrimary, fontSize = 12.sp, fontFamily = OutfitFamily)
-                Text("${peer.transportType} · ${peer.signalQuality} · ${peer.peerId.takeLast(8)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)
+                Text("${peer.signalQuality} | ${peer.peerId.takeLast(8)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)
             }
             MeshAccentButton(text = "Add", onClick = onAddPeer)
         }
@@ -441,7 +448,6 @@ private fun MeshConnectionStatusRow(
     peerCount: Int,
     contactCount: Int,
 ) {
-    val relayCount = if (availability is MeshTransportAvailability.Ready) peerCount else 0
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -458,14 +464,19 @@ private fun MeshConnectionStatusRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "$relayCount relay paths · $peerCount nearby · $contactCount contacts",
+                text = "$peerCount nearby | $contactCount contacts",
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 9.sp,
                 fontFamily = DmMonoFamily,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MiniSignalBars(bars = peerCount.coerceIn(0, 3))
-                Text("HYBRID", color = TerraTextMuted, fontSize = 7.sp, fontFamily = DmMonoFamily)
+                Text(
+                    if (availability is MeshTransportAvailability.Ready) "READY" else "OFF",
+                    color = TerraTextMuted,
+                    fontSize = 7.sp,
+                    fontFamily = DmMonoFamily,
+                )
             }
         }
     }
@@ -571,7 +582,7 @@ private fun MeshThreadCard(conversation: MeshConversationSummary, onClick: () ->
                         )
                         Text(typeLabel, color = TerraTextMuted, fontSize = 8.sp, fontFamily = OutfitFamily)
                     }
-                    MeshProtocolPill(text = conversation.transportType?.uppercase() ?: if (conversation.isNearby) "HYBRID" else "NOSTR")
+                    MeshProtocolPill(text = friendlyTransportLabel(conversation.transportType ?: if (conversation.isNearby) "BLE" else "NOSTR"))
                 }
                 Text(
                     text = conversation.preview ?: "No messages yet",
@@ -594,19 +605,19 @@ private fun MeshThreadCard(conversation: MeshConversationSummary, onClick: () ->
 
 @Composable
 private fun MeshProtocolPill(text: String) {
-    val nostr = text == "NOSTR"
+    val extended = text.contains("extended", ignoreCase = true)
     Surface(
-        color = if (nostr) TerraAccentDim else TerraInfoDim,
-        border = BorderStroke(1.dp, if (nostr) TerraAccentRing else TerraInfoRing),
+        color = if (extended) TerraAccentDim else TerraInfoDim,
+        border = BorderStroke(1.dp, if (extended) TerraAccentRing else TerraInfoRing),
         shape = RoundedCornerShape(20.dp),
     ) {
         Text(
             text = text,
-            color = if (nostr) MaterialTheme.colorScheme.primary else TerraInfo,
+            color = if (extended) MaterialTheme.colorScheme.primary else TerraInfo,
             fontSize = 7.sp,
             fontWeight = FontWeight.Medium,
             fontFamily = DmMonoFamily,
-            letterSpacing = 0.7.sp,
+            letterSpacing = 0.sp,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
         )
     }
@@ -626,7 +637,7 @@ private fun MeshActivityCard(
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("MESH ACTIVITY", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 1.2.sp, fontFamily = OutfitFamily)
+                Text("Mesh activity", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = OutfitFamily)
                 Text("● LIVE", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, fontFamily = DmMonoFamily)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -709,7 +720,7 @@ fun NearbyPeersScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(text = peer.title, style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    text = if (peer.isNearby) "BLE nearby" else "Seen recently",
+                                    text = if (peer.isNearby) "In reach" else "Seen recently",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (peer.isNearby) MaterialTheme.colorScheme.primary else TerraTextSecondary,
                                 )
@@ -756,9 +767,9 @@ fun MeshConversationScreen(
             )
             Text(
                 text = when (uiState.conversationType) {
-                    "CHANNEL" -> "Channel thread via ${uiState.transportType ?: "HYBRID"}"
-                    "GEOHASH" -> "Location thread via ${uiState.transportType ?: "NOSTR"}"
-                    else -> if (uiState.peerNearby) "Nearby over BLE" else "Peer currently out of range"
+                    "CHANNEL" -> "Group thread | ${friendlyTransportLabel(uiState.transportType ?: "HYBRID")}"
+                    "GEOHASH" -> "Area thread | ${friendlyTransportLabel(uiState.transportType ?: "NOSTR")}"
+                    else -> if (uiState.peerNearby) "In reach" else "Not nearby"
                 },
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmMonoFamily, fontSize = 8.sp),
                 color = if (uiState.peerNearby || uiState.conversationType != "DIRECT") MaterialTheme.colorScheme.primary else TerraTextMuted,
@@ -800,11 +811,11 @@ fun MeshConversationScreen(
                             Text(
                                 text = buildList {
                                     add(message.status.lowercase())
-                                    message.transportType?.let { add(it.lowercase()) }
+                                    message.transportType?.let { add(friendlyTransportLabel(it).lowercase()) }
                                     if (message.isRelayed || message.hopCount > 0) add("${message.hopCount} hops")
                                     if (message.retryCount > 0) add("retry ${message.retryCount}")
                                     message.errorMessage?.takeIf(String::isNotBlank)?.let { add("error") }
-                                }.joinToString(" · "),
+                                }.joinToString(" | "),
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = DmMonoFamily, fontSize = 7.sp),
                                 color = TerraTextMuted,
                             )
@@ -869,7 +880,38 @@ fun MeshSettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var displayName by remember(uiState.settings.displayName) { mutableStateOf(uiState.settings.displayName) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var pendingLocationToggle by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
     val availability = uiState.availability
+    LaunchedEffect(availability) {
+        if (availability is MeshTransportAvailability.Ready) {
+            MeshForegroundServiceStarter.startIfAllowed(context)
+        }
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        if (grants.values.any { it }) {
+            when (pendingLocationToggle) {
+                "location" -> viewModel.setLocationSharingEnabled(true)
+                "path" -> viewModel.setPathTrackingEnabled(true)
+            }
+        }
+        pendingLocationToggle = null
+    }
+    fun enableLocationBackedSetting(setting: String, enable: () -> Unit) {
+        if (hasAnyLocationPermission(context)) {
+            enable()
+        } else {
+            pendingLocationToggle = setting
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -910,12 +952,24 @@ fun MeshSettingsScreen(
         MeshSettingToggle(
             label = "Location sharing with contacts",
             checked = uiState.settings.locationSharingEnabled,
-            onCheckedChange = viewModel::setLocationSharingEnabled,
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    enableLocationBackedSetting("location") { viewModel.setLocationSharingEnabled(true) }
+                } else {
+                    viewModel.setLocationSharingEnabled(false)
+                }
+            },
         )
         MeshSettingToggle(
             label = "Path tracking",
             checked = uiState.settings.pathTrackingEnabled,
-            onCheckedChange = viewModel::setPathTrackingEnabled,
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    enableLocationBackedSetting("path") { viewModel.setPathTrackingEnabled(true) }
+                } else {
+                    viewModel.setPathTrackingEnabled(false)
+                }
+            },
         )
         Surface(
             color = TerraSurface,
@@ -1049,7 +1103,10 @@ private fun MeshAvailabilityBanner(
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) { onPermissionResult() }
+    ) {
+        MeshForegroundServiceStarter.startIfAllowed(context)
+        onPermissionResult()
+    }
     val action: (() -> Unit)? = when (availability) {
         is MeshTransportAvailability.PermissionRequired -> {
             { permissionLauncher.launch(availability.permissions.toTypedArray()) }
@@ -1102,6 +1159,19 @@ private fun MeshAvailabilityBanner(
             }
         }
     }
+}
+
+private fun hasAnyLocationPermission(context: android.content.Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+private fun friendlyTransportLabel(transportType: String?): String = when (transportType?.uppercase()) {
+    "BLE" -> "Nearby"
+    "NOSTR" -> "Extended"
+    "HYBRID" -> "Nearby + extended"
+    "PENDING" -> "Pending"
+    "QR" -> "QR"
+    else -> "Ready"
 }
 
 @Composable

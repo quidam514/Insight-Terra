@@ -471,30 +471,57 @@ class DefaultMeshChatRepository internal constructor(
 
             is MeshTransportEvent.EnvelopeReceived -> {
                 val envelope = event.envelope
-                val existingPeer = peerStore.get(event.peerId)
-                val peer = existingPeer ?: MeshPeerEntity(
+                val nowSeenAtMs = envelope.timestampMs.coerceAtLeast(System.currentTimeMillis())
+                val hopPeer = peerStore.get(event.peerId) ?: MeshPeerEntity(
                     peerId = event.peerId,
                     displayName = event.peerId.takeLast(6),
                     alias = null,
                     transportType = event.transportType,
                     publicKeyBytes = null,
-                    firstSeenAtMs = envelope.timestampMs,
-                    lastSeenAtMs = envelope.timestampMs,
+                    firstSeenAtMs = nowSeenAtMs,
+                    lastSeenAtMs = nowSeenAtMs,
                     trustState = "UNKNOWN",
                     isNearby = true,
                     capabilities = null,
                 )
-                if (!verifyIncomingEnvelope(envelope = envelope, peer = peer)) {
+                val senderPeer = if (envelope.senderId == event.peerId) {
+                    hopPeer
+                } else {
+                    peerStore.get(envelope.senderId) ?: MeshPeerEntity(
+                        peerId = envelope.senderId,
+                        displayName = envelope.senderId.takeLast(6),
+                        alias = null,
+                        transportType = "RELAY",
+                        publicKeyBytes = null,
+                        firstSeenAtMs = nowSeenAtMs,
+                        lastSeenAtMs = nowSeenAtMs,
+                        trustState = "UNKNOWN",
+                        isNearby = false,
+                        capabilities = null,
+                    )
+                }
+                if (!verifyIncomingEnvelope(envelope = envelope, peer = senderPeer)) {
                     return
                 }
                 if (duplicateFilter.isDuplicate(envelope.senderId, envelope.messageId)) {
                     return
                 }
+                if (event.peerId != envelope.senderId) {
+                    peerStore.upsert(
+                        hopPeer.copy(
+                            transportType = event.transportType,
+                            lastSeenAtMs = nowSeenAtMs,
+                            isNearby = event.transportType == "BLE" && event.peerId in nearbyPeerIds,
+                        ),
+                    )
+                }
                 peerStore.upsert(
-                    peer.copy(
+                    senderPeer.copy(
                         transportType = event.transportType,
-                        lastSeenAtMs = envelope.timestampMs,
-                        isNearby = event.transportType == "BLE" && event.peerId in nearbyPeerIds,
+                        lastSeenAtMs = nowSeenAtMs,
+                        isNearby = event.transportType == "BLE" &&
+                            envelope.senderId == event.peerId &&
+                            event.peerId in nearbyPeerIds,
                     ),
                 )
                 if (shouldRelayDirectEnvelope(envelope)) {
@@ -515,14 +542,14 @@ class DefaultMeshChatRepository internal constructor(
                     return
                 }
                 if (envelope.type == MeshMessageType.Profile || envelope.type == MeshMessageType.Handshake) {
-                    persistIncomingProfile(event = event, peer = peer)
+                    persistIncomingProfile(event = event, peer = senderPeer)
                     return
                 }
                 if (envelope.type == MeshMessageType.LocationShare) {
-                    persistIncomingLocation(event = event, peer = peer)
+                    persistIncomingLocation(event = event, peer = senderPeer)
                     return
                 }
-                persistIncomingEnvelope(event = event, peer = peer)
+                persistIncomingEnvelope(event = event, peer = senderPeer)
                 if (envelope.type == MeshMessageType.Text && envelope.recipientId == identityManager.localPeerId) {
                     sendDeliveryReceipt(event)
                 }
@@ -582,7 +609,8 @@ class DefaultMeshChatRepository internal constructor(
             pending != null && pendingKeyMatches -> "CONTACT"
             else -> peer.contactState
         }
-        val color = peer.contactColor ?: pending?.contactColor ?: if (contactState == "CONTACT") meshContactColor(event.peerId) else null
+        val senderPeerId = event.envelope.senderId
+        val color = peer.contactColor ?: pending?.contactColor ?: if (contactState == "CONTACT") meshContactColor(senderPeerId) else null
         peerStore.upsert(
             peer.copy(
                 displayName = profile.username,
@@ -596,7 +624,7 @@ class DefaultMeshChatRepository internal constructor(
                 lastSeenAtMs = event.envelope.timestampMs,
             ),
         )
-        if (pending != null && pending.peerId != event.peerId) {
+        if (pending != null && pending.peerId != senderPeerId) {
             peerStore.delete(pending.peerId)
         }
     }
@@ -622,7 +650,7 @@ class DefaultMeshChatRepository internal constructor(
         peerStore.upsert(updatedPeer)
         if (canStoreLocation && prefs?.meshPathTrackingEnabled == true && location.pathTrackingEnabled) {
             recordPathPoint(
-                peerId = event.peerId,
+                peerId = event.envelope.senderId,
                 location = location,
                 isLocalUser = false,
             )
@@ -675,10 +703,10 @@ class DefaultMeshChatRepository internal constructor(
 
             else -> {
                 conversationStore.get(envelope.conversationId)
-                    ?: conversationStore.getByPeerId(event.peerId)
+                    ?: conversationStore.getByPeerId(envelope.senderId)
                     ?: MeshConversationEntity(
                         conversationId = envelope.conversationId,
-                        peerId = event.peerId,
+                        peerId = envelope.senderId,
                         conversationType = "DIRECT",
                         threadKey = null,
                         displayLabel = peer.alias ?: peer.displayName,
