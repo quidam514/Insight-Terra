@@ -100,7 +100,7 @@ fun MeshChatScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var channelInput by remember { mutableStateOf("") }
     var geohashInput by remember { mutableStateOf("") }
-    var selectedSection by remember { mutableStateOf("Threads") }
+    var selectedSection by remember { mutableStateOf("Conversations") }
     var usernameInput by remember { mutableStateOf("") }
     var showQrDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -167,7 +167,7 @@ fun MeshChatScreen(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Threads", "Contacts").forEach { section ->
+            listOf("Conversations", "Contacts").forEach { section ->
                 MeshSectionChip(
                     label = section,
                     selected = selectedSection == section,
@@ -189,7 +189,7 @@ fun MeshChatScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Open group threads",
+                    text = "Join a channel",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = OutfitFamily,
                         fontWeight = FontWeight.Medium,
@@ -641,7 +641,7 @@ private fun MeshActivityCard(
                 Text("● LIVE", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, fontFamily = DmMonoFamily)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                MeshStat(conversationCount.toString(), "threads")
+                MeshStat(conversationCount.toString(), "conversations")
                 MeshStat(contactCount.toString(), "contacts")
                 MeshStat(nearbyPeerCount.toString(), "nearby", accent = nearbyPeerCount > 0)
             }
@@ -767,8 +767,8 @@ fun MeshConversationScreen(
             )
             Text(
                 text = when (uiState.conversationType) {
-                    "CHANNEL" -> "Group thread | ${friendlyTransportLabel(uiState.transportType ?: "HYBRID")}"
-                    "GEOHASH" -> "Area thread | ${friendlyTransportLabel(uiState.transportType ?: "NOSTR")}"
+                    "CHANNEL" -> "Channel | ${friendlyTransportLabel(uiState.transportType ?: "HYBRID")}"
+                    "GEOHASH" -> "Location | ${friendlyTransportLabel(uiState.transportType ?: "NOSTR")}"
                     else -> if (uiState.peerNearby) "In reach" else "Not nearby"
                 },
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = DmMonoFamily, fontSize = 8.sp),
