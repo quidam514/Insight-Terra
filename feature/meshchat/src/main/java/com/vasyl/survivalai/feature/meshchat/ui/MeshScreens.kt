@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vasyl.survivalai.core.data.preferences.maxMeshUsernameLength
 import com.vasyl.survivalai.core.ui.components.TerraScreenBackground
 import com.vasyl.survivalai.core.ui.components.TerraScreenGradient
 import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
@@ -778,7 +779,7 @@ fun MeshConversationScreen(
         MeshConnectionStatusRow(
             availability = uiState.availability,
             peerCount = if (uiState.peerNearby) 1 else 0,
-            contactCount = 0,
+            contactCount = uiState.contactCount,
         )
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -883,6 +884,13 @@ fun MeshSettingsScreen(
     var pendingLocationToggle by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val availability = uiState.availability
+    fun saveDisplayName() {
+        val sanitized = sanitizeMeshDisplayNameInput(displayName).trim()
+        if (sanitized.isNotEmpty()) {
+            displayName = sanitized
+            viewModel.updateDisplayName(sanitized)
+        }
+    }
     LaunchedEffect(availability) {
         if (availability is MeshTransportAvailability.Ready) {
             MeshForegroundServiceStarter.startIfAllowed(context)
@@ -929,16 +937,24 @@ fun MeshSettingsScreen(
             availability = uiState.availability,
             onPermissionResult = viewModel::resumeScanning,
         )
-        OutlinedTextField(
-            value = displayName,
-            onValueChange = { displayName = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Display name") },
-            keyboardActions = KeyboardActions(
-                onDone = { viewModel.updateDisplayName(displayName.trim()) },
-            ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = displayName,
+                onValueChange = { displayName = sanitizeMeshDisplayNameInput(it) },
+                modifier = Modifier.weight(1f),
+                label = { Text("Display name") },
+                singleLine = true,
+                keyboardActions = KeyboardActions(onDone = { saveDisplayName() }),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            )
+            Button(
+                onClick = { saveDisplayName() },
+                enabled = displayName.trim().isNotEmpty(),
+                modifier = Modifier.align(Alignment.CenterVertically),
+            ) {
+                Text("Save")
+            }
+        }
         MeshSettingToggle(
             label = "Bluetooth scanning",
             checked = uiState.settings.scanningEnabled,
@@ -1165,8 +1181,12 @@ private fun hasAnyLocationPermission(context: android.content.Context): Boolean 
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+private fun sanitizeMeshDisplayNameInput(value: String): String =
+    value.filterNot(Char::isISOControl).take(maxMeshUsernameLength)
+
 private fun friendlyTransportLabel(transportType: String?): String = when (transportType?.uppercase()) {
     "BLE" -> "Nearby"
+    "DEBUG_LOCAL" -> "Emulator"
     "NOSTR" -> "Extended"
     "HYBRID" -> "Nearby + extended"
     "PENDING" -> "Pending"

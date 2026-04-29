@@ -31,6 +31,7 @@ data class MeshChatUiState(
 data class MeshConversationUiState(
     val title: String = "Insight Mesh",
     val peerNearby: Boolean = false,
+    val contactCount: Int = 0,
     val conversationType: String = "DIRECT",
     val transportType: String? = null,
     val messages: List<MeshMessageSummary> = emptyList(),
@@ -202,13 +203,15 @@ class MeshConversationViewModel @Inject constructor(
 
     val uiState: StateFlow<MeshConversationUiState> = combine(
         repository.observeConversations(),
+        repository.observeContacts(),
         repository.observeMessages(conversationId),
         repository.observeAvailability(),
-    ) { conversations, messages, availability ->
+    ) { conversations, contacts, messages, availability ->
         val summary = conversations.firstOrNull { it.conversationId == conversationId }
         MeshConversationUiState(
             title = summary?.title ?: "Insight Mesh",
             peerNearby = summary?.isNearby == true,
+            contactCount = contacts.count { !it.isPending },
             conversationType = summary?.conversationType ?: "DIRECT",
             transportType = summary?.transportType,
             messages = messages,

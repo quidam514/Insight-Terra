@@ -15,8 +15,11 @@ import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 @Singleton
 class DefaultMeshIdentityManager @Inject constructor(
@@ -31,25 +34,45 @@ class DefaultMeshIdentityManager @Inject constructor(
 
     override val publicKey: ByteArray by lazy { keyPair.public.encoded }
 
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override val localPeerId: String by lazy {
-        runBlocking {
-            val existing = preferencesRepository.observePreferences().first().meshLocalPeerId
-            if (existing.isNotBlank()) {
-                existing
-            } else {
-                buildPeerId(keyPair.public).also { generatedId ->
-                    preferencesRepository.setMeshProfile(localPeerId = generatedId)
+        sharedPreferences.getString(localPeerIdPref, null)
+            ?.takeIf(String::isNotBlank)
+            ?: buildPeerId(keyPair.public).also { generatedId ->
+                sharedPreferences.edit().putString(localPeerIdPref, generatedId).apply()
+                backgroundScope.launch {
+                    runCatching {
+                        preferencesRepository.setMeshProfile(localPeerId = generatedId)
+                    }
+                }
+            }
+    }
+
+    @Volatile
+    private var resolvedDisplayName: String = ""
+
+    init {
+        val cachedDisplayName = sharedPreferences.getString(displayNamePref, null).orEmpty()
+        resolvedDisplayName = cachedDisplayName.ifBlank { defaultDisplayName(localPeerId) }
+        backgroundScope.launch {
+            preferencesRepository.observePreferences().collect { preferences ->
+                if (preferences.meshLocalPeerId.isBlank()) {
+                    runCatching {
+                        preferencesRepository.setMeshProfile(localPeerId = localPeerId)
+                    }
+                }
+                val remoteDisplayName = preferences.meshDisplayName
+                if (remoteDisplayName.isNotBlank() && remoteDisplayName != resolvedDisplayName) {
+                    resolvedDisplayName = remoteDisplayName
+                    sharedPreferences.edit().putString(displayNamePref, remoteDisplayName).apply()
                 }
             }
         }
     }
 
     override val displayName: String
-        get() = runBlocking {
-            preferencesRepository.setMeshProfile()
-            preferencesRepository.observePreferences().first().meshDisplayName
-                .ifBlank { "TerraUser-${localPeerId.takeLast(4)}" }
-        }
+        get() = resolvedDisplayName
 
     override fun sign(payload: ByteArray): ByteArray = Signature.getInstance(signatureAlgorithm).run {
         initSign(keyPair.private)
@@ -102,10 +125,14 @@ class DefaultMeshIdentityManager @Inject constructor(
         return "mesh-${digest.take(8).joinToString("") { byte -> "%02x".format(byte) }}"
     }
 
+    private fun defaultDisplayName(peerId: String): String = "TerraUser-${peerId.takeLast(4)}"
+
     private companion object {
         const val identityPrefsName = "mesh_identity_state"
         const val privateKeyPref = "mesh_private_key"
         const val publicKeyPref = "mesh_public_key"
+        const val localPeerIdPref = "mesh_local_peer_id"
+        const val displayNamePref = "mesh_display_name"
         const val keyAlgorithm = "EC"
         const val signatureAlgorithm = "SHA256withECDSA"
         const val keySizeBits = 256

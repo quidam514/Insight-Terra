@@ -317,6 +317,7 @@ class DefaultMeshChatRepository internal constructor(
         val prefersRelayLane = peer.transportType == "NOSTR" || peer.supportsPrivateNostrDirect()
         val relayReady = peer.supportsPrivateNostrDirect()
         val transportScope = when {
+            peer.isNearby && peer.transportType == "DEBUG_LOCAL" -> "DEBUG_LOCAL"
             peer.isNearby || route.isNotEmpty() -> "BLE"
             prefersRelayLane -> "NOSTR"
             else -> conversation.transportHint ?: peer.transportType
@@ -511,7 +512,7 @@ class DefaultMeshChatRepository internal constructor(
                         hopPeer.copy(
                             transportType = event.transportType,
                             lastSeenAtMs = nowSeenAtMs,
-                            isNearby = event.transportType == "BLE" && event.peerId in nearbyPeerIds,
+                            isNearby = event.transportType.isDirectNearbyTransport() && event.peerId in nearbyPeerIds,
                         ),
                     )
                 }
@@ -519,7 +520,7 @@ class DefaultMeshChatRepository internal constructor(
                     senderPeer.copy(
                         transportType = event.transportType,
                         lastSeenAtMs = nowSeenAtMs,
-                        isNearby = event.transportType == "BLE" &&
+                        isNearby = event.transportType.isDirectNearbyTransport() &&
                             envelope.senderId == event.peerId &&
                             event.peerId in nearbyPeerIds,
                     ),
@@ -577,7 +578,12 @@ class DefaultMeshChatRepository internal constructor(
 
     private suspend fun sendDeliveryReceipt(event: MeshTransportEvent.EnvelopeReceived) {
         val envelope = event.envelope
-        val receiptRoute = envelope.route.dropLast(1).asReversed() + envelope.senderId
+        val debugLocal = event.transportType == "DEBUG_LOCAL"
+        val receiptRoute = if (debugLocal) {
+            emptyList()
+        } else {
+            envelope.route.dropLast(1).asReversed() + envelope.senderId
+        }
         val receipt = buildSignedEnvelope(
             messageId = UUID.randomUUID().toString(),
             recipientId = envelope.senderId,
@@ -586,7 +592,7 @@ class DefaultMeshChatRepository internal constructor(
             type = MeshMessageType.DeliveryReceipt,
             threadType = "SYSTEM",
             threadKey = "delivery",
-            transportScope = "BLE",
+            transportScope = if (debugLocal) "DEBUG_LOCAL" else "BLE",
             payload = envelope.messageId.encodeToByteArray(),
             route = receiptRoute.distinct(),
         )
@@ -944,6 +950,7 @@ class DefaultMeshChatRepository internal constructor(
     private suspend fun publishTopologyAnnouncement(excludingPeerId: String) {
         val peersToShare = nearbyPeerIds.filter { it != excludingPeerId }.sorted()
         if (peersToShare.isEmpty()) return
+        val transportScope = transportScopeForPeer(peerId = excludingPeerId, fallback = "BLE")
         val announcement = buildSignedEnvelope(
             messageId = UUID.randomUUID().toString(),
             recipientId = excludingPeerId,
@@ -952,7 +959,7 @@ class DefaultMeshChatRepository internal constructor(
             type = MeshMessageType.Announcement,
             threadType = "SYSTEM",
             threadKey = "topology",
-            transportScope = "BLE",
+            transportScope = transportScope,
             payload = peersToShare.joinToString(",").encodeToByteArray(),
         )
         transportManager.send(excludingPeerId, announcement)
@@ -1017,6 +1024,7 @@ class DefaultMeshChatRepository internal constructor(
 
     private suspend fun publishProfile(peerId: String) {
         val prefs = preferencesRepository?.observePreferences()?.first() ?: return
+        val transportScope = transportScopeForPeer(peerId = peerId, fallback = "BLE")
         val envelope = buildSignedEnvelope(
             messageId = UUID.randomUUID().toString(),
             recipientId = peerId,
@@ -1025,7 +1033,7 @@ class DefaultMeshChatRepository internal constructor(
             type = MeshMessageType.Profile,
             threadType = "SYSTEM",
             threadKey = "profile",
-            transportScope = "BLE",
+            transportScope = transportScope,
             payload = buildMeshProfilePayload(
                 username = prefs.meshDisplayName,
                 locationSharingEnabled = prefs.meshLocationSharingEnabled,
@@ -1034,6 +1042,11 @@ class DefaultMeshChatRepository internal constructor(
             ),
         )
         transportManager.send(peerId, envelope)
+    }
+
+    private suspend fun transportScopeForPeer(peerId: String, fallback: String): String {
+        val peer = peerStore.get(peerId)
+        return if (peer?.isNearby == true && peer.transportType == "DEBUG_LOCAL") "DEBUG_LOCAL" else fallback
     }
 
     private suspend fun recordPathPoint(peerId: String, location: MeshLocationPayload, isLocalUser: Boolean) {
@@ -1162,6 +1175,8 @@ class DefaultMeshChatRepository internal constructor(
         }
         return route.asReversed()
     }
+
+    private fun String.isDirectNearbyTransport(): Boolean = this == "BLE" || this == "DEBUG_LOCAL"
 
     private fun connectPeers(firstPeerId: String, secondPeerId: String) {
         if (firstPeerId == secondPeerId) return

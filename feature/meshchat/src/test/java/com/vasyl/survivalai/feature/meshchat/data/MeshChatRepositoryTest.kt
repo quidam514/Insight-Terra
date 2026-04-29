@@ -57,6 +57,82 @@ class MeshChatRepositoryTest {
     }
 
     @Test
+    fun `sendMessage preserves debug local transport for nearby emulator peers`() = runBlocking {
+        val environment = repositoryEnvironment(
+            peerNearby = true,
+            peerTransportType = "DEBUG_LOCAL",
+        )
+
+        environment.repository.sendMessage(conversationId = environment.conversationId, body = "check in")
+
+        assertEquals("DEBUG_LOCAL", environment.transport.sentEnvelopes.single().transportScope)
+    }
+
+    @Test
+    fun `debug local peer observation publishes profile over debug transport`() = runBlocking {
+        val environment = repositoryEnvironment(
+            peerNearby = false,
+            peerTransportType = "DEBUG_LOCAL",
+            preferences = AppPreferences(
+                meshLocalPeerId = "local-alpha",
+                meshDisplayName = "Alpha",
+            ),
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.PeerObserved(
+                peerId = "peer-bravo",
+                transportType = "DEBUG_LOCAL",
+                displayName = "Bravo",
+            ),
+        )
+
+        val profile = environment.transport.sentEnvelopes.single { it.type == MeshMessageType.Profile }
+        assertEquals("DEBUG_LOCAL", profile.transportScope)
+    }
+
+    @Test
+    fun `incoming debug local direct text keeps sender nearby and receipts on debug transport`() = runBlocking {
+        val environment = repositoryEnvironment(
+            peerNearby = true,
+            peerTransportType = "DEBUG_LOCAL",
+        )
+        val envelope = MeshEnvelope(
+            messageId = UUID.randomUUID().toString(),
+            senderId = "peer-bravo",
+            recipientId = "local-alpha",
+            conversationId = "conv-bravo",
+            timestampMs = 77L,
+            ttl = 3,
+            type = MeshMessageType.Text,
+            transportScope = "DEBUG_LOCAL",
+            payloadBytes = "copy once".encodeToByteArray(),
+            signature = "sig-peer-bravo".encodeToByteArray(),
+        )
+
+        environment.transport.events.emit(
+            MeshTransportEvent.PeerObserved(
+                peerId = "peer-bravo",
+                transportType = "DEBUG_LOCAL",
+                displayName = "Bravo",
+            ),
+        )
+        environment.transport.sentEnvelopes.clear()
+        environment.transport.events.emit(
+            MeshTransportEvent.EnvelopeReceived(
+                peerId = "peer-bravo",
+                transportType = "DEBUG_LOCAL",
+                envelope = envelope,
+            ),
+        )
+
+        assertTrue(environment.peers.getValue("peer-bravo").isNearby)
+        assertEquals("RECEIVED", environment.messages.single().status)
+        val receipt = environment.transport.sentEnvelopes.single { it.type == MeshMessageType.DeliveryReceipt }
+        assertEquals("DEBUG_LOCAL", receipt.transportScope)
+    }
+
+    @Test
     fun `ack event marks outbound message delivered`() = runBlocking {
         val environment = repositoryEnvironment(peerNearby = true)
         environment.repository.sendMessage(conversationId = environment.conversationId, body = "ack me")
@@ -797,6 +873,7 @@ private data class RepositoryEnvironment(
 
 private fun repositoryEnvironment(
     peerNearby: Boolean,
+    peerTransportType: String = "BLE",
     sendTimeoutMs: Long = 15_000L,
     unreadCount: Int = 0,
     transportFailures: Int = 0,
@@ -810,7 +887,7 @@ private fun repositoryEnvironment(
             peerId = "peer-bravo",
             displayName = "Bravo",
             alias = null,
-            transportType = "BLE",
+            transportType = peerTransportType,
             publicKeyBytes = "sig-peer-bravo".encodeToByteArray(),
             firstSeenAtMs = 1L,
             lastSeenAtMs = 2L,
