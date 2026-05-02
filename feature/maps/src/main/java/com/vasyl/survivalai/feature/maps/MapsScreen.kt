@@ -88,8 +88,6 @@ import com.vasyl.survivalai.core.data.repository.PacksRepository
 import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentRepository
 import com.vasyl.survivalai.core.ui.components.buttons.GhostButton
 import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
-import com.vasyl.survivalai.core.ui.components.TerraScreenBackground
-import com.vasyl.survivalai.core.ui.components.TerraScreenGradient
 import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
 import com.vasyl.survivalai.core.ui.components.layout.ConsolePageHeader
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
@@ -107,7 +105,6 @@ import java.net.URLEncoder
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.floor
@@ -1921,7 +1918,6 @@ fun MapsScreen(
     fullscreen: Boolean = false,
     onEnterFullscreen: () -> Unit = {},
     onExitFullscreen: () -> Unit = {},
-    onOpenChat: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
     onOpenInsightStore: () -> Unit = {},
 ) {
@@ -1930,7 +1926,6 @@ fun MapsScreen(
         fullscreen = fullscreen,
         onEnterFullscreen = onEnterFullscreen,
         onExitFullscreen = onExitFullscreen,
-        onOpenChat = onOpenChat,
         onOpenPacks = onOpenPacks,
         onOpenInsightStore = onOpenInsightStore,
     )
@@ -2066,9 +2061,11 @@ private fun MapsScreenContent(
         }
     }
 
-    TerraScreenBackground(
-        modifier = Modifier.imePadding(),
-        gradient = TerraScreenGradient.Maps,
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(TerraBase)
+            .imePadding(),
     ) {
         OfflineMapPanel(
             telemetry = uiState.telemetry,
@@ -2118,7 +2115,6 @@ private fun MapsScreenContent(
                         bitmap = bitmap,
                         caption = buildMapSnapshotContextSummary(uiState),
                     )
-                    onOpenChat()
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -3527,13 +3523,12 @@ internal fun OfflineMapPanel(
     val mapView = remember(coordinator, context) {
         coordinator.createView(context)
     }
-    val renderStateUpdateGate = remember(mapView) { AtomicBoolean(true) }
     val streetLabels by coordinator.streetLabels.collectAsState()
     val supportingOverlayKey = remember(supportingOverlayPacks) {
         supportingOverlayPacks.supportingOverlayReloadKey()
     }
-    val activeOverlayKey = remember(activeMapPack) {
-        activeMapPack?.overlayContentFingerprint().orEmpty()
+    val activeMapPackReloadKey = remember(activeMapPack) {
+        activeMapPack?.mapPackReloadKey().orEmpty()
     }
     var manualMapCenter by remember { mutableStateOf<LatLng?>(null) }
     var lastFollowSnapshot by remember { mutableStateOf<LocationSnapshot?>(null) }
@@ -3579,7 +3574,6 @@ internal fun OfflineMapPanel(
         context.applicationContext.registerComponentCallbacks(memoryCallbacks)
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
-            renderStateUpdateGate.set(false)
             context.applicationContext.unregisterComponentCallbacks(memoryCallbacks)
             lifecycleOwner.lifecycle.removeObserver(observer)
             coordinator.onDestroy()
@@ -3613,11 +3607,7 @@ internal fun OfflineMapPanel(
     }
 
     LaunchedEffect(
-        coordinator,
-        activeMapPack?.packId,
-        activeMapPack?.resolvedStyleJson,
-        activeMapPack?.stylePath,
-        activeOverlayKey,
+        activeMapPackReloadKey,
         supportingOverlayKey,
     ) {
         coordinator.loadPack(
@@ -3628,12 +3618,10 @@ internal fun OfflineMapPanel(
         onDiagnosticsChanged(coordinator.diagnostics())
     }
 
-    LaunchedEffect(coordinator, mapView) {
+    LaunchedEffect(coordinator) {
         coordinator.renderState.collect { state ->
-            if (renderStateUpdateGate.get()) {
-                onRenderStateChanged(state)
-                onDiagnosticsChanged(coordinator.diagnostics())
-            }
+            onRenderStateChanged(state)
+            onDiagnosticsChanged(coordinator.diagnostics())
         }
     }
 
@@ -3656,10 +3644,7 @@ internal fun OfflineMapPanel(
         manualMapCenter?.latitude,
         manualMapCenter?.longitude,
         activeMapPack?.packId,
-        activeOverlayKey,
-        supportingOverlayKey,
         showGrid,
-        followUser,
         searchQuery,
         routeMode,
         mapLabelLocale,
@@ -4843,35 +4828,32 @@ private fun buildGridFeatures(
         zoom < 14.0 -> 0.16
         else -> 0.08
     }
-    val minLatitude = (centerLatitude - halfSpan).coerceIn(-85.0, 85.0)
-    val maxLatitude = (centerLatitude + halfSpan).coerceIn(-85.0, 85.0)
+    val minLatitude = centerLatitude - halfSpan
+    val maxLatitude = centerLatitude + halfSpan
     val minLongitude = centerLongitude - halfSpan
     val maxLongitude = centerLongitude + halfSpan
     val features = mutableListOf<Feature>()
 
     var latitude = floor(minLatitude / step) * step
     while (latitude <= maxLatitude + 0.0001) {
-        gridLongitudeSegments(minLongitude, maxLongitude).forEach { segment ->
-            features += Feature.fromGeometry(
-                LineString.fromLngLats(
-                    listOf(
-                        Point.fromLngLat(segment.first, latitude),
-                        Point.fromLngLat(segment.second, latitude),
-                    ),
+        features += Feature.fromGeometry(
+            LineString.fromLngLats(
+                listOf(
+                    Point.fromLngLat(minLongitude, latitude),
+                    Point.fromLngLat(maxLongitude, latitude),
                 ),
-            )
-        }
+            ),
+        )
         latitude += step
     }
 
     var longitude = floor(minLongitude / step) * step
     while (longitude <= maxLongitude + 0.0001) {
-        val normalizedLongitude = normalizeMapLongitude(longitude)
         features += Feature.fromGeometry(
             LineString.fromLngLats(
                 listOf(
-                    Point.fromLngLat(normalizedLongitude, minLatitude),
-                    Point.fromLngLat(normalizedLongitude, maxLatitude),
+                    Point.fromLngLat(longitude, minLatitude),
+                    Point.fromLngLat(longitude, maxLatitude),
                 ),
             ),
         )
@@ -5385,7 +5367,7 @@ private fun buildTrackViewport(
     val minLongitude = points.minOf(LocationSnapshot::longitude)
     val maxLongitude = points.maxOf(LocationSnapshot::longitude)
     val centerLat = (minLatitude + maxLatitude) / 2.0
-    val centerLon = centerLongitudeAcrossDateline(minLongitude, maxLongitude)
+    val centerLon = (minLongitude + maxLongitude) / 2.0
     val northSouthSpanMeters = calculateNavigationVector(
         latitudeA = minLatitude,
         longitudeA = centerLon,
@@ -5407,41 +5389,6 @@ private fun buildTrackViewport(
         pitch = 0.0,
         packId = packId,
     )
-}
-
-private fun gridLongitudeSegments(minLongitude: Double, maxLongitude: Double): List<Pair<Double, Double>> {
-    val normalizedMin = normalizeMapLongitude(minLongitude)
-    val normalizedMax = normalizeMapLongitude(maxLongitude)
-    return if (normalizedMin <= normalizedMax && maxLongitude - minLongitude <= 360.0) {
-        listOf(normalizedMin to normalizedMax)
-    } else {
-        listOf(
-            normalizedMin to 180.0,
-            -180.0 to normalizedMax,
-        )
-    }
-}
-
-private fun centerLongitudeAcrossDateline(minLongitude: Double, maxLongitude: Double): Double {
-    val west = normalizeMapLongitude(minLongitude)
-    val east = normalizeMapLongitude(maxLongitude)
-    val span = east - west
-    return if (span <= 180.0) {
-        (west + east) / 2.0
-    } else {
-        normalizeMapLongitude(((west + 360.0) + east) / 2.0)
-    }
-}
-
-private fun normalizeMapLongitude(longitude: Double): Double {
-    var normalized = longitude % 360.0
-    if (normalized <= -180.0) {
-        normalized += 360.0
-    }
-    if (normalized > 180.0) {
-        normalized -= 360.0
-    }
-    return normalized
 }
 
 private fun resolveTrackViewportZoom(spanMeters: Double, fallbackZoom: Double): Double = when {
@@ -5479,6 +5426,20 @@ internal fun List<MapSourceOptionSummary>.groupOptionsForRegionalSelector(): Lis
 internal fun List<MapSourceOptionSummary>.firstOptionIdForGroup(groupLabel: String): String? = firstOrNull {
     it.groupLabel == groupLabel
 }?.id
+
+internal fun List<MapPackRuntime>.supportingOverlayReloadKey(): String = joinToString(separator = "|") { overlayPack ->
+    overlayPack.mapPackReloadKey()
+}
+
+internal fun MapPackRuntime.mapPackReloadKey(): String = listOf(
+    packId,
+    storagePath,
+    stylePath.orEmpty(),
+    resolvedStyleJson.orEmpty().hashCode().toString(),
+    overlayPath.orEmpty(),
+    overlayGeoJson.orEmpty().hashCode().toString(),
+    overlayFeatures?.toJson().orEmpty().hashCode().toString(),
+).joinToString(":")
 
 internal fun formatCoordinates(telemetry: GpsTelemetry): String {
     val latitude = telemetry.latitude

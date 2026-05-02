@@ -3,6 +3,7 @@ package com.vasyl.survivalai.feature.maps
 import com.vasyl.survivalai.core.common.model.GeoBounds
 import com.vasyl.survivalai.core.common.model.MapRuntimeCenter
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
+import com.vasyl.survivalai.core.common.model.OfflineMapCapabilities
 import org.maplibre.geojson.FeatureCollection
 
 data class MapPackRuntime(
@@ -22,6 +23,7 @@ data class MapPackRuntime(
     val isRenderable: Boolean,
     val validationErrors: List<String>,
     val validationWarnings: List<String> = emptyList(),
+    val capabilities: OfflineMapCapabilities = OfflineMapCapabilities(),
     val resolvedStyleJson: String? = null,
     val overlayGeoJson: String? = null,
     val overlayFeatures: FeatureCollection? = null,

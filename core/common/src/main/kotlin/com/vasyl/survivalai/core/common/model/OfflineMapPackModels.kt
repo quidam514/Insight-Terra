@@ -16,6 +16,18 @@ enum class MapTileSourceType {
     UNKNOWN,
 }
 
+data class OfflineMapCapabilities(
+    val hasVectorTiles: Boolean = false,
+    val hasRasterTiles: Boolean = false,
+    val hasArchiveTiles: Boolean = false,
+    val hasTerrain: Boolean = false,
+    val hasHillshade: Boolean = false,
+    val hasContours: Boolean = false,
+    val hasLandcover: Boolean = false,
+    val hasWater: Boolean = false,
+    val hasRoads: Boolean = false,
+)
+
 data class OfflineMapValidationDescriptor(
     val stylePath: String? = null,
     val resolvedStyleJson: String? = null,
@@ -28,6 +40,7 @@ data class OfflineMapValidationDescriptor(
     val isRenderable: Boolean = false,
     val validationErrors: List<String> = emptyList(),
     val validationWarnings: List<String> = emptyList(),
+    val capabilities: OfflineMapCapabilities = OfflineMapCapabilities(),
 ) {
     val isPrimaryMapRenderable: Boolean
         get() = isRenderable && tileSourceType != MapTileSourceType.GEOJSON_OVERLAY

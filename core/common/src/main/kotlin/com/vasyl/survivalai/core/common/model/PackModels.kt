@@ -48,7 +48,7 @@ enum class PackUploadType(
     Maps(
         label = "Custom Maps",
         category = PackCategory.Maps,
-        allowedExtensions = setOf("geojson", "json", "zip"),
+        allowedExtensions = setOf("geojson", "json", "zip", "mbtiles", "pmtiles"),
         description = "Import a renderable offline map overlay or MapLibre style package for local navigation.",
     ),
 }
