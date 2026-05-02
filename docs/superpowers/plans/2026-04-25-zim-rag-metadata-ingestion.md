@@ -23,21 +23,21 @@
 - Modify: `core/data/src/main/java/com/vasyl/survivalai/core/data/repository/ZimArchiveValidator.kt`
 - Modify: `core/data/src/test/java/com/vasyl/survivalai/core/data/repository/ZimArchiveValidatorTest.kt`
 
-- [ ] **Step 1: Write failing split validation tests**
+- [x] **Step 1: Write failing split validation tests**
 
 Add tests that create `wikipedia.zimaa` and `wikipedia.zimab`, write a header whose checksum position equals aggregate archive length minus 16, and assert validation passes. Add a second test where the aggregate checksum position is wrong and assert validation fails.
 
-- [ ] **Step 2: Run the focused test**
+- [x] **Step 2: Run the focused test**
 
 Run: `./gradlew.bat :core:data:testDebugUnitTest --tests "com.vasyl.survivalai.core.data.repository.ZimArchiveValidatorTest"`
 
 Expected: split validation test fails before implementation.
 
-- [ ] **Step 3: Implement archive-set-aware validation**
+- [x] **Step 3: Implement archive-set-aware validation**
 
 Update `ZimArchiveValidator.validationErrorOrNull(file)` to resolve archive parts with `resolveInstalledZimArchiveFiles(file)`, read the header from the first part, and compare checksum position with `archiveFiles.sumOf(File::length) - 16L`.
 
-- [ ] **Step 4: Run the focused test again**
+- [x] **Step 4: Run the focused test again**
 
 Run: `./gradlew.bat :core:data:testDebugUnitTest --tests "com.vasyl.survivalai.core.data.repository.ZimArchiveValidatorTest"`
 
@@ -49,21 +49,21 @@ Expected: all `ZimArchiveValidatorTest` tests pass.
 - Modify: `core/data/src/main/java/com/vasyl/survivalai/core/data/repository/VaultRepository.kt`
 - Test: `core/data/src/test/java/com/vasyl/survivalai/core/data/repository/VaultRagContextFormattingTest.kt`
 
-- [ ] **Step 1: Add a focused formatting test seam**
+- [x] **Step 1: Add a focused formatting test seam**
 
 Extract the package-context formatting in `VaultRepository.buildRagContext` into an internal pure function such as `appendKnowledgePackageContext(builder, pack)` so it can be tested without Android `Context`, Room, or `StorageManager`.
 
-- [ ] **Step 2: Write failing wording test**
+- [x] **Step 2: Write failing wording test**
 
 Add `VaultRagContextFormattingTest` with a synthetic `PackEntity` for `wikipedia_en_all_mini_2025-12.zim`. Assert the produced context contains `Installed offline ZIM source`, contains the file name, and contains `Article-level retrieval is not implemented yet`.
 
-- [ ] **Step 3: Run the focused test**
+- [x] **Step 3: Run the focused test**
 
 Run: `./gradlew.bat :core:data:testDebugUnitTest --tests "com.vasyl.survivalai.core.data.repository.VaultRagContextFormattingTest"`
 
 Expected: formatting test fails before wording is updated.
 
-- [ ] **Step 4: Implement honest package wording**
+- [x] **Step 4: Implement honest package wording**
 
 Replace `Package retrieval is available through the knowledge vault package catalog.` with wording that says the package is installed as offline ZIM package metadata for Agent awareness, and that article-level retrieval is not implemented yet.
 
@@ -95,3 +95,7 @@ Expected: changes are limited to split-ZIM validation, Agent context wording, an
 - Spec coverage: split validation, honest Agent context wording, and focused tests are covered.
 - Placeholder scan: no TBD/TODO placeholders.
 - Type consistency: tasks use existing `PackEntity`, `ZimArchiveValidator.validationErrorOrNull`, and `VaultRepository.buildRagContext` names.
+
+## Execution Note
+
+Final verification steps are intentionally unchecked because implementation was committed before additional testing at the user's request.

@@ -3,6 +3,7 @@ package com.vasyl.survivalai.core.data.repository
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -40,6 +41,34 @@ class ZimArchiveValidatorTest {
 
         assertNotNull(validationError)
         file.delete()
+    }
+
+    @Test
+    fun `accepts split zim when checksum pointer matches aggregate archive size`() {
+        val directory = Files.createTempDirectory("split-zim-validator-").toFile()
+        val firstPart = File(directory, "wikipedia.zimaa")
+        val secondPart = File(directory, "wikipedia.zimab")
+        firstPart.writeBytes(buildHeaderFile(checksumPos = 144L))
+        secondPart.writeBytes(ByteArray(64) { 1 })
+
+        val validationError = ZimArchiveValidator.validationErrorOrNull(firstPart)
+
+        assertEquals(null, validationError)
+        directory.deleteRecursively()
+    }
+
+    @Test
+    fun `rejects split zim when checksum pointer does not match aggregate archive size`() {
+        val directory = Files.createTempDirectory("split-zim-validator-").toFile()
+        val firstPart = File(directory, "wikipedia.zimaa")
+        val secondPart = File(directory, "wikipedia.zimab")
+        firstPart.writeBytes(buildHeaderFile(checksumPos = 80L))
+        secondPart.writeBytes(ByteArray(64) { 1 })
+
+        val validationError = ZimArchiveValidator.validationErrorOrNull(firstPart)
+
+        assertNotNull(validationError)
+        directory.deleteRecursively()
     }
 
     @Test
