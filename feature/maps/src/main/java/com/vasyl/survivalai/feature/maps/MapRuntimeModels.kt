@@ -11,6 +11,8 @@ data class MapPackRuntime(
     val displayName: String,
     val version: String,
     val storagePath: String,
+    val archivePath: String? = null,
+    val archiveTileTemplate: String? = null,
     val overlayPath: String? = null,
     val stylePath: String?,
     val tileSourceType: MapTileSourceType,
@@ -28,16 +30,6 @@ data class MapPackRuntime(
     val overlayGeoJson: String? = null,
     val overlayFeatures: FeatureCollection? = null,
 )
-
-internal fun List<MapPackRuntime>.supportingOverlayReloadKey(): String = joinToString(separator = "|") { overlayPack ->
-    listOf(
-        overlayPack.packId,
-        overlayPack.storagePath,
-        overlayPack.overlayPath.orEmpty(),
-        overlayPack.overlayGeoJson.contentFingerprint(),
-        overlayPack.overlayFeatures.contentFingerprint(),
-    ).joinToString(":")
-}
 
 internal fun MapPackRuntime.overlayContentFingerprint(): String = listOf(
     overlayPath.orEmpty(),

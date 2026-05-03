@@ -17,6 +17,32 @@ data class NativeRuntimeStatus(
     val failureReason: NativeRuntimeFailureReason = NativeRuntimeFailureReason.None,
 )
 
+private const val RUNTIME_MISSING_SUMMARY =
+    "The local llama.cpp runtime was not bundled into this build. " +
+        "Install a supported APK or rebuild with the vendored native runtime."
+
+internal fun resolveNativeRuntimeStatus(
+    runtimeAvailable: Boolean,
+    runtimeCode: Int,
+    statusMessage: String,
+): NativeRuntimeStatus {
+    val failureReason = when {
+        runtimeAvailable -> NativeRuntimeFailureReason.None
+        runtimeCode == 1 -> NativeRuntimeFailureReason.RuntimeMissingFromBuild
+        else -> NativeRuntimeFailureReason.NativeLibraryLoadFailure
+    }
+
+    return NativeRuntimeStatus(
+        available = runtimeAvailable,
+        summary = when (failureReason) {
+            NativeRuntimeFailureReason.RuntimeMissingFromBuild ->
+                RUNTIME_MISSING_SUMMARY
+            else -> statusMessage
+        },
+        failureReason = failureReason,
+    )
+}
+
 /**
  * Reports whether the packaged native bridge can currently execute local llama.cpp inference.
  */
@@ -62,20 +88,10 @@ class NativeBridgeRuntimeStatusProvider @Inject constructor() : NativeRuntimeSta
                 }
             }
 
-        val failureReason = when {
-            runtimeAvailable -> NativeRuntimeFailureReason.None
-            runtimeCode == 1 -> NativeRuntimeFailureReason.RuntimeMissingFromBuild
-            else -> NativeRuntimeFailureReason.NativeLibraryLoadFailure
-        }
-
-        return NativeRuntimeStatus(
-            available = runtimeAvailable,
-            summary = when (failureReason) {
-                NativeRuntimeFailureReason.RuntimeMissingFromBuild ->
-                    "The local llama.cpp runtime was not bundled into this build. Install a supported APK or rebuild with the vendored native runtime."
-                else -> statusMessage
-            },
-            failureReason = failureReason,
+        return resolveNativeRuntimeStatus(
+            runtimeAvailable = runtimeAvailable,
+            runtimeCode = runtimeCode,
+            statusMessage = statusMessage,
         )
     }
 

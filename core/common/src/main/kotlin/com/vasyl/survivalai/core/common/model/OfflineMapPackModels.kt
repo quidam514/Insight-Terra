@@ -31,6 +31,8 @@ data class OfflineMapCapabilities(
 data class OfflineMapValidationDescriptor(
     val stylePath: String? = null,
     val resolvedStyleJson: String? = null,
+    val archivePath: String? = null,
+    val archiveTileTemplate: String? = null,
     val overlayPath: String? = null,
     val tileSourceType: MapTileSourceType = MapTileSourceType.UNKNOWN,
     val bounds: GeoBounds? = null,

@@ -76,8 +76,8 @@ class PackInstallFlowTest {
         runBlocking {
             val harness = createHarness()
             val downloadedDirectory = Files.createTempDirectory("package-store-zim").toFile()
-            File(downloadedDirectory, "water-guide.zimaa").writeBytes(buildValidZimBytes())
-            File(downloadedDirectory, "water-guide.zimab").writeBytes(buildValidZimBytes())
+            File(downloadedDirectory, "water-guide.zimaa").writeBytes(buildValidZimBytes(checksumPos = 176L))
+            File(downloadedDirectory, "water-guide.zimab").writeBytes(ByteArray(96) { 1 })
             val pack = packStoreSummary(
                 id = "store-kv-pack",
                 title = "Water Safety Manual",
@@ -178,14 +178,14 @@ class PackInstallFlowTest {
         }
     }
 
-    private fun buildValidZimBytes(): ByteArray {
+    private fun buildValidZimBytes(checksumPos: Long = 80L): ByteArray {
         val bytes = ByteArray(96)
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         buffer.putInt(0, 72_173_914)
         buffer.putShort(4, 6)
         buffer.putShort(6, 1)
         buffer.putInt(24, 1)
-        buffer.putLong(72, 80L)
+        buffer.putLong(72, checksumPos)
         return bytes
     }
 }

@@ -431,7 +431,7 @@ internal fun buildKnowledgePackageContext(pack: PackEntity): String {
         .joinToString()
 
     return buildString {
-        append("Installed offline ZIM source: ")
+        append("Knowledge package: ")
             .append(pack.title)
             .append('\n')
         append("Package file: ")
@@ -439,9 +439,6 @@ internal fun buildKnowledgePackageContext(pack: PackEntity): String {
             .append('\n')
         if (tags.isNotBlank()) {
             append("Tags: ").append(tags).append('\n')
-        }
-        if (pack.localPath.isNotBlank()) {
-            append("Local package path: ").append(pack.localPath).append('\n')
         }
         append("Agent context awareness: installed package metadata is available for offline-source awareness. ")
         append("Article-level retrieval is not implemented yet; do not claim that article contents were searched.")

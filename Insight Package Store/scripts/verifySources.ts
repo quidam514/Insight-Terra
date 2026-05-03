@@ -20,7 +20,8 @@ type GeoBoundaryCacheEntry = {
     featureCount: number;
 };
 
-const requestTimeoutMs = 30_000;
+const defaultRequestTimeoutMs = 120_000;
+const requestTimeoutMs = parseRequestTimeoutMs(process.env.SOURCE_VERIFY_TIMEOUT_MS);
 const byteRangeStatuses = new Set([200, 206]);
 const requestHeaders = {
     "user-agent": "InsightTerraSourceVerifier/1.0",
@@ -84,9 +85,8 @@ async function verifyKnowledgeVaultCatalog(): Promise<VerificationResult[]> {
         throw new Error("Wikipedia catalog source URL is missing from the manifest.");
     }
 
-    const catalogResponse = await fetch(catalogUrl, {
+    const catalogResponse = await fetchForVerification(catalogUrl, "Wikipedia catalog", {
         headers: requestHeaders,
-        signal: AbortSignal.timeout(requestTimeoutMs),
     });
     if (!catalogResponse.ok) {
         throw new Error(`Wikipedia catalog request failed with HTTP ${catalogResponse.status}.`);
@@ -101,7 +101,9 @@ async function verifyKnowledgeVaultCatalog(): Promise<VerificationResult[]> {
         detail: "Catalog HTML fetched and included Wikipedia ZIM entries.",
     });
 
-    const options = await getKnowledgeVaultSourceOptions("vault-wikipedia-catalog");
+    const options = await getKnowledgeVaultSourceOptions("vault-wikipedia-catalog", {
+        timeoutMs: requestTimeoutMs,
+    });
     if (options.length === 0) {
         throw new Error("Wikipedia knowledge-vault catalog resolved zero downloadable options.");
     }
@@ -179,12 +181,11 @@ function collectKnowledgeVaultDownloads(
 async function fetchGeoBoundaryCacheEntry(
     option: MapSourceOptionManifestEntry,
 ): Promise<GeoBoundaryCacheEntry> {
-    const metadataResponse = await fetch(option.sourceUrl, {
+    const metadataResponse = await fetchForVerification(option.sourceUrl, `geoBoundaries metadata for ${option.id}`, {
         headers: {
             ...requestHeaders,
             accept: "application/json, application/geo+json",
         },
-        signal: AbortSignal.timeout(requestTimeoutMs),
     });
     if (!metadataResponse.ok) {
         throw new Error(`geoBoundaries metadata request failed with HTTP ${metadataResponse.status} for ${option.id}.`);
@@ -199,12 +200,11 @@ async function fetchGeoBoundaryCacheEntry(
         throw new Error(`geoBoundaries metadata for ${option.id} did not publish a GeoJSON URL.`);
     }
 
-    const geometryResponse = await fetch(geometryUrl, {
+    const geometryResponse = await fetchForVerification(geometryUrl, `geoBoundaries geometry for ${option.id}`, {
         headers: {
             ...requestHeaders,
             accept: "application/geo+json, application/json",
         },
-        signal: AbortSignal.timeout(requestTimeoutMs),
     });
     if (!geometryResponse.ok) {
         throw new Error(`geoBoundaries geometry request failed with HTTP ${geometryResponse.status} for ${option.id}.`);
@@ -234,13 +234,12 @@ async function fetchGeoBoundaryCacheEntry(
 }
 
 async function verifyByteRangeDownload(url: string, label: string) {
-    const response = await fetch(url, {
+    const response = await fetchForVerification(url, label, {
         headers: {
             ...requestHeaders,
             range: "bytes=0-0",
         },
         redirect: "follow",
-        signal: AbortSignal.timeout(requestTimeoutMs),
     });
     if (!byteRangeStatuses.has(response.status)) {
         throw new Error(`${label} rejected ranged download with HTTP ${response.status}.`);
@@ -258,6 +257,30 @@ function dedupeResults(results: VerificationResult[]): VerificationResult[] {
         seen.add(key);
         return true;
     });
+}
+
+function parseRequestTimeoutMs(value: string | undefined): number {
+    const parsed = Number(value);
+    if (!value || !Number.isFinite(parsed) || parsed <= 0) {
+        return defaultRequestTimeoutMs;
+    }
+    return parsed;
+}
+
+async function fetchForVerification(
+    url: string,
+    label: string,
+    init: RequestInit,
+): Promise<Response> {
+    try {
+        return await fetch(url, {
+            ...init,
+            signal: AbortSignal.timeout(requestTimeoutMs),
+        });
+    } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new Error(`${label} request failed after ${requestTimeoutMs}ms for ${url}: ${detail}`);
+    }
 }
 
 main().catch((error) => {

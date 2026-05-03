@@ -1918,6 +1918,7 @@ fun MapsScreen(
     fullscreen: Boolean = false,
     onEnterFullscreen: () -> Unit = {},
     onExitFullscreen: () -> Unit = {},
+    onOpenChat: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
     onOpenInsightStore: () -> Unit = {},
 ) {
@@ -1926,6 +1927,7 @@ fun MapsScreen(
         fullscreen = fullscreen,
         onEnterFullscreen = onEnterFullscreen,
         onExitFullscreen = onExitFullscreen,
+        onOpenChat = onOpenChat,
         onOpenPacks = onOpenPacks,
         onOpenInsightStore = onOpenInsightStore,
     )

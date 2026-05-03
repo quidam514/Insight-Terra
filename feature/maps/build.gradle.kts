@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.google.gson)
     implementation(libs.hilt.android)
     implementation(libs.maplibre.android)
+    implementation(libs.okhttp)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit4)
     testImplementation(project(":core:storage"))

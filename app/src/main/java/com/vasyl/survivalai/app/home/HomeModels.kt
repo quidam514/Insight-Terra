@@ -401,6 +401,20 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
             action = if (mapReady || mapAvailable) HomeAction.OpenMaps else HomeAction.OpenCatalog,
         ),
         ReadinessItem(
+            id = "library",
+            icon = HomeGlyph.Book,
+            label = "Library",
+            status = if (libraryReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
+            action = HomeAction.OpenLibrary,
+        ),
+        ReadinessItem(
+            id = "vault",
+            icon = HomeGlyph.Inventory,
+            label = "Vault",
+            status = if (vaultReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
+            action = HomeAction.OpenVault,
+        ),
+        ReadinessItem(
             id = "storage",
             icon = HomeGlyph.Storage,
             label = "Storage",
@@ -432,7 +446,7 @@ internal fun buildReadinessSummary(items: List<ReadinessItem>): ReadinessSummary
     val partialCount = items.count { it.status == ReadinessStatus.PARTIAL }
     return when {
         missingCount > 0 -> ReadinessSummary(
-            label = if (missingCount == 1) "Needs setup" else "$missingCount need setup",
+            label = if (missingCount == 1) "1 critical" else "$missingCount critical",
             status = ReadinessStatus.MISSING,
         )
 

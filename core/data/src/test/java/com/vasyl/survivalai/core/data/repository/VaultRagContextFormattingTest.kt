@@ -4,6 +4,7 @@ import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackSource
 import com.vasyl.survivalai.core.common.model.PackStatus
 import com.vasyl.survivalai.core.data.db.entity.PackEntity
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,8 +29,9 @@ class VaultRagContextFormattingTest {
             ),
         )
 
-        assertTrue(context.contains("Installed offline ZIM source: Wikipedia Mini"))
+        assertTrue(context.contains("Knowledge package: Wikipedia Mini"))
         assertTrue(context.contains("Package file: wikipedia_en_all_mini_2025-12.zim"))
+        assertFalse(context.contains("/vault/wikipedia_en_all_mini_2025-12.zim"))
         assertTrue(context.contains("Article-level retrieval is not implemented yet"))
     }
 }

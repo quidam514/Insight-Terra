@@ -75,7 +75,7 @@ class OfflineMapPackInspectorTest {
         val descriptor = inspectOfflineMapTarget(bundle)
 
         assertFalse(descriptor.isRenderable)
-        assertTrue(descriptor.validationErrors.first().contains("MBTILES"))
+        assertTrue(descriptor.validationErrors.first().contains("MBTiles", ignoreCase = true))
         bundle.deleteRecursively()
     }
 
@@ -95,7 +95,7 @@ class OfflineMapPackInspectorTest {
 
         assertFalse(descriptor.isRenderable)
         assertEquals(MapTileSourceType.PMTILES, descriptor.tileSourceType)
-        assertTrue(descriptor.validationErrors.first().contains("PMTILES"))
+        assertTrue(descriptor.validationErrors.first().contains("PMTiles", ignoreCase = true))
         archive.delete()
     }
 

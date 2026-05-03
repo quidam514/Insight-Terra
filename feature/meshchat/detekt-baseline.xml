@@ -1,0 +1,183 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>ComplexCondition:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$message.direction != "OUTGOING" || message.senderId != identityManager.localPeerId || message.recipientId != envelope.senderId || message.conversationId != envelope.conversationId</ID>
+    <ID>CyclomaticComplexMethod:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun handleTransportEvent(event: MeshTransportEvent)</ID>
+    <ID>CyclomaticComplexMethod:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun persistIncomingEnvelope( event: MeshTransportEvent.EnvelopeReceived, peer: MeshPeerEntity, )</ID>
+    <ID>CyclomaticComplexMethod:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun sendDirectMessage( conversation: MeshConversationEntity, body: String, messageId: String, timestampMs: Long, ): Result&lt;Unit&gt;</ID>
+    <ID>CyclomaticComplexMethod:MeshScreens.kt$@Composable fun MeshConversationScreen( viewModel: MeshConversationViewModel = hiltViewModel(), )</ID>
+    <ID>CyclomaticComplexMethod:MeshScreens.kt$@Composable fun MeshSettingsScreen( viewModel: MeshSettingsViewModel = hiltViewModel(), )</ID>
+    <ID>CyclomaticComplexMethod:NostrMeshBridge.kt$NostrMeshBridge$fun mapIncomingEvent(event: NostrEvent): MeshTransportEvent.EnvelopeReceived?</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:NostrMeshBridge.kt$NostrMeshBridge$val (threadType, threadKey, messageType, conversationId) = when (conversationType) { "direct" -&gt; { if (recipientId != localPeerId) return null Quadruple( "DIRECT", null, MeshMessageType.Text, event.tagValue("conversation") ?: "mesh-$senderId", ) } "channel" -&gt; { val key = event.tagValue("h") ?: event.tagValue("thread") ?: return null Quadruple( "CHANNEL", key, MeshMessageType.ChannelText, event.tagValue("conversation") ?: "mesh-channel-$key", ) } "geohash" -&gt; { val key = event.tagValue("g") ?: event.tagValue("thread") ?: return null Quadruple( "GEOHASH", key, MeshMessageType.LocationText, event.tagValue("conversation") ?: "mesh-geohash-$key", ) } else -&gt; return null }</ID>
+    <ID>LargeClass:DefaultMeshChatRepository.kt$DefaultMeshChatRepository</ID>
+    <ID>LargeClass:MeshChatRepositoryTest.kt$MeshChatRepositoryTest</ID>
+    <ID>LongMethod:BleMeshTransportManager.kt$BleMeshTransportManager.&lt;no name provided&gt;$override fun onCharacteristicWriteRequest( device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray, )</ID>
+    <ID>LongMethod:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun handleTransportEvent(event: MeshTransportEvent)</ID>
+    <ID>LongMethod:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun persistIncomingEnvelope( event: MeshTransportEvent.EnvelopeReceived, peer: MeshPeerEntity, )</ID>
+    <ID>LongMethod:MeshChatRepositoryTest.kt$private fun repositoryEnvironment( peerNearby: Boolean, sendTimeoutMs: Long = 15_000L, unreadCount: Int = 0, transportFailures: Int = 0, extraConversations: List&lt;MeshConversationEntity&gt; = emptyList(), notifier: MeshMessageNotifier? = null, enforceConversationBeforeMessageInsert: Boolean = false, preferences: AppPreferences? = null, ): RepositoryEnvironment</ID>
+    <ID>LongMethod:MeshScreens.kt$@Composable fun MeshChatScreen( onOpenNearby: () -&gt; Unit, onOpenSettings: () -&gt; Unit, onOpenConversation: (String) -&gt; Unit, viewModel: MeshChatViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:MeshScreens.kt$@Composable fun MeshConversationScreen( viewModel: MeshConversationViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:MeshScreens.kt$@Composable fun MeshSettingsScreen( viewModel: MeshSettingsViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:MeshScreens.kt$@Composable fun NearbyPeersScreen( onOpenConversation: (String) -&gt; Unit, viewModel: NearbyPeersViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:MeshScreens.kt$@Composable private fun MeshAvailabilityBanner( availability: MeshTransportAvailability, onPermissionResult: () -&gt; Unit, )</ID>
+    <ID>LongMethod:MeshScreens.kt$@Composable private fun MeshThreadCard(conversation: MeshConversationSummary, onClick: () -&gt; Unit)</ID>
+    <ID>LongMethod:NostrMeshBridge.kt$NostrMeshBridge$fun mapIncomingEvent(event: NostrEvent): MeshTransportEvent.EnvelopeReceived?</ID>
+    <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( conversation: MeshConversationEntity, body: String, messageId: String, timestampMs: Long, messageType: MeshMessageType, transportScope: String, )</ID>
+    <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( conversation: MeshConversationEntity, messageId: String, recipientId: String?, body: String, timestampMs: Long, transportType: String, status: String, )</ID>
+    <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( messageId: String, recipientId: String?, conversationId: String, timestampMs: Long, type: MeshMessageType, threadType: String, threadKey: String?, transportScope: String, payload: ByteArray, route: List&lt;String&gt; = emptyList(), )</ID>
+    <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( peerStore: MeshPeerStore, conversationStore: MeshConversationStore, messageStore: MeshMessageStore, transportManager: MeshTransportManager, identityManager: MeshIdentityManager, duplicateFilter: MeshDuplicateFilter, preferencesRepository: AppPreferencesRepository, pathPointDao: MeshPathPointDao, meshNotificationManager: MeshNotificationManager, @ApplicationContext applicationContext: Context, )</ID>
+    <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( private val peerStore: MeshPeerStore, private val conversationStore: MeshConversationStore, private val messageStore: MeshMessageStore, private val transportManager: MeshTransportManager, private val identityManager: MeshIdentityManager, private val duplicateFilter: MeshDuplicateFilter, private val scope: CoroutineScope, private val sendTimeoutMs: Long, private val preferencesRepository: AppPreferencesRepository? = null, private val pathPointDao: MeshPathPointDao? = null, private val applicationContext: Context? = null, private val locationBroadcastIntervalMs: Long = 30_000L, private val meshMessageNotifier: MeshMessageNotifier? = null, )</ID>
+    <ID>LongParameterList:MeshChatRepositoryTest.kt$( peerNearby: Boolean, sendTimeoutMs: Long = 15_000L, unreadCount: Int = 0, transportFailures: Int = 0, extraConversations: List&lt;MeshConversationEntity&gt; = emptyList(), notifier: MeshMessageNotifier? = null, enforceConversationBeforeMessageInsert: Boolean = false, preferences: AppPreferences? = null, )</ID>
+    <ID>LongParameterList:MeshPresentationRepository.kt$MeshPresentationRepository$( private val peerDao: MeshPeerDao, private val pathPointDao: MeshPathPointDao, private val conversationDao: MeshConversationDao, private val messageDao: MeshMessageDao, private val preferencesRepository: AppPreferencesRepository, private val transportManager: MeshTransportManager, private val actions: DefaultMeshChatRepository, private val identityManager: MeshIdentityManager, )</ID>
+    <ID>LongParameterList:MeshScreens.kt$( contacts: List&lt;MeshContactSummary&gt;, nearbyPeers: List&lt;MeshPeerSummary&gt;, usernameInput: String, onUsernameInputChange: (String) -&gt; Unit, onAddUsername: () -&gt; Unit, onAddPeer: (String) -&gt; Unit, onShowQr: () -&gt; Unit, onScanQr: () -&gt; Unit, onOpenContact: (String) -&gt; Unit, )</ID>
+    <ID>LongParameterList:NostrInternetTransportManager.kt$NostrInternetTransportManager$( localPeerId: String, globalIdentity: NostrIdentity, relayManager: NostrRelayGateway, peerStore: MeshPeerStore, localDisplayName: String = localPeerId, geohashIdentityProvider: (String) -&gt; NostrIdentity = { globalIdentity }, privateMessageProtocol: NostrPrivateMessageProtocol = NostrPrivateMessageProtocol(localPeerId = localPeerId), )</ID>
+    <ID>LongParameterList:NostrInternetTransportManager.kt$NostrInternetTransportManager$( private val localPeerId: String, private val localDisplayNameProvider: () -&gt; String, private val globalIdentityProvider: () -&gt; NostrIdentity, private val geohashIdentityProvider: (String) -&gt; NostrIdentity, private val relayManager: NostrRelayGateway, private val peerStore: MeshPeerStore, private val privateMessageProtocol: NostrPrivateMessageProtocol, )</ID>
+    <ID>MagicNumber:BleMeshTransportManager.kt$BleMeshTransportManager.&lt;no name provided&gt;$0xFF</ID>
+    <ID>MagicNumber:BleMeshTransportManager.kt$BleMeshTransportManager.&lt;no name provided&gt;$185</ID>
+    <ID>MagicNumber:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$6</ID>
+    <ID>MagicNumber:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$7</ID>
+    <ID>MagicNumber:DefaultMeshIdentityManager.kt$DefaultMeshIdentityManager$4</ID>
+    <ID>MagicNumber:DefaultMeshIdentityManager.kt$DefaultMeshIdentityManager$8</ID>
+    <ID>MagicNumber:MeshContactPayloads.kt$60</ID>
+    <ID>MagicNumber:MeshContactPayloads.kt$80</ID>
+    <ID>MagicNumber:MeshDuplicateFilter.kt$MeshDuplicateFilter$0.75f</ID>
+    <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.Ack$0x20</ID>
+    <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.Announcement$0x04</ID>
+    <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.DeliveryReceipt$0x21</ID>
+    <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.Handshake$0x10</ID>
+    <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.LocationShare$0x06</ID>
+    <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.LocationText$0x03</ID>
+    <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.Profile$0x05</ID>
+    <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.Relay$0x30</ID>
+    <ID>MagicNumber:MeshNotificationManager.kt$MeshNotificationManager$10_000</ID>
+    <ID>MagicNumber:MeshPresentationRepository.kt$MeshPresentationRepository$4</ID>
+    <ID>MagicNumber:MeshScreens.kt$0.80f</ID>
+    <ID>MagicNumber:MeshScreens.kt$12</ID>
+    <ID>MagicNumber:MeshScreens.kt$3</ID>
+    <ID>MagicNumber:MeshScreens.kt$6</ID>
+    <ID>MagicNumber:MeshScreens.kt$720</ID>
+    <ID>MagicNumber:MeshScreens.kt$8</ID>
+    <ID>MagicNumber:MeshViewModels.kt$MeshChatViewModel$5_000</ID>
+    <ID>MagicNumber:MeshViewModels.kt$MeshConversationViewModel$5_000</ID>
+    <ID>MagicNumber:MeshViewModels.kt$MeshSettingsUiState$30</ID>
+    <ID>MagicNumber:MeshViewModels.kt$MeshSettingsViewModel$5_000</ID>
+    <ID>MagicNumber:MeshViewModels.kt$NearbyPeersViewModel$5_000</ID>
+    <ID>MagicNumber:NostrCrypto.kt$NostrCrypto$0x03</ID>
+    <ID>MagicNumber:NostrCrypto.kt$NostrCrypto$1000L</ID>
+    <ID>MagicNumber:NostrCrypto.kt$NostrCrypto$32</ID>
+    <ID>MagicNumber:NostrCrypto.kt$NostrCrypto$33</ID>
+    <ID>MagicNumber:NostrCrypto.kt$NostrCrypto$64</ID>
+    <ID>MagicNumber:NostrCrypto.kt$NostrCrypto$96</ID>
+    <ID>MagicNumber:NostrIdentityProvider.kt$NostrIdentityProvider$0xFF</ID>
+    <ID>MagicNumber:NostrIdentityProvider.kt$NostrIdentityProvider$10</ID>
+    <ID>MagicNumber:NostrIdentityProvider.kt$NostrIdentityProvider$16</ID>
+    <ID>MagicNumber:NostrIdentityProvider.kt$NostrIdentityProvider$24</ID>
+    <ID>MagicNumber:NostrIdentityProvider.kt$NostrIdentityProvider$32</ID>
+    <ID>MagicNumber:NostrIdentityProvider.kt$NostrIdentityProvider$8</ID>
+    <ID>MagicNumber:NostrInternetTransportManager.kt$NostrInternetTransportManager$200</ID>
+    <ID>MagicNumber:NostrInternetTransportManager.kt$NostrInternetTransportManager$500</ID>
+    <ID>MagicNumber:NostrInternetTransportManager.kt$NostrInternetTransportManager$6</ID>
+    <ID>MagicNumber:NostrMeshBridge.kt$NostrMeshBridge$16</ID>
+    <ID>MagicNumber:NostrMeshBridge.kt$NostrMeshBridge$200</ID>
+    <ID>MagicNumber:NostrPendingPublishQueue.kt$NostrPendingPublishQueue$0.75f</ID>
+    <ID>MagicNumber:NostrPrivateMessageProtocol.kt$NostrPrivateMessageProtocol$16</ID>
+    <ID>MagicNumber:NostrProtocolModels.kt$16</ID>
+    <ID>MagicNumber:NostrProtocolModels.kt$NostrFilter.Builder$1000L</ID>
+    <ID>MagicNumber:NostrProtocolModels.kt$NostrResponse.Companion$3</ID>
+    <ID>MagicNumber:NostrRelayManager.kt$NostrRelayManager$1000</ID>
+    <ID>MagicNumber:NostrRelayManager.kt$NostrRelayManager$30</ID>
+    <ID>MaxLineLength:BleMeshTransportManager.kt$BleMeshTransportManager.&lt;no name provided&gt;$completion.completeExceptionally(IllegalStateException("GATT disconnected before send completed."))</ID>
+    <ID>MaxLineLength:BleMeshTransportManager.kt$BleMeshTransportManager.&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:BleMeshTransportManager.kt$BleMeshTransportManager.&lt;no name provided&gt;$val result = gatt.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$if (envelope.recipientId != null || envelope.senderId == identityManager.localPeerId || envelope.ttl &lt;= 1) return false</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$lastLocationAccuracyMeters = if (canStoreLocation) location.accuracyMeters else peer.lastLocationAccuracyMeters</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$lastLocationAltitudeMeters = if (canStoreLocation) location.altitudeMeters else peer.lastLocationAltitudeMeters</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$recordSendFailure(messageId = message.messageId, errorMessage = "No transport accepted queued broadcast message.")</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$return distance &gt;= minBroadcastDistanceMeters || next.capturedAtMs - last.capturedAtMs &gt;= locationBroadcastIntervalMs</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$return envelope.signature != null &amp;&amp; identityManager.verify(signaturePayload(envelope), envelope.signature, publicKey)</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$unreadCount = if (conversation.conversationId in visibleConversationIds) 0 else conversation.unreadCount + 1</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$val canStoreLocation = prefs?.meshLocationSharingEnabled == true &amp;&amp; peer.contactState == "CONTACT" &amp;&amp; location.locationSharingEnabled</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$val color = peer.contactColor ?: pending?.contactColor ?: if (contactState == "CONTACT") meshContactColor(senderPeerId) else null</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$val</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$val hasCoarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED</ID>
+    <ID>MaxLineLength:DefaultMeshChatRepository.kt$val hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED</ID>
+    <ID>MaxLineLength:MeshChatRepositoryTest.kt$MeshChatRepositoryTest$environment.conversations[environment.conversationId]</ID>
+    <ID>MaxLineLength:MeshContactPayloadsTest.kt$MeshContactPayloadsTest$val payload = buildMeshContactQrPayload(username = "Field Lead", peerId = "mesh-abc123", publicKeyBytes = publicKey)</ID>
+    <ID>MaxLineLength:MeshPresentationRepository.kt$MeshPresentationRepository$displayLabel</ID>
+    <ID>MaxLineLength:MeshPresentationRepositoryTest.kt$MeshPresentationRepositoryTest.&lt;no name provided&gt;$override fun observeMessages(conversationId: String): Flow&lt;List&lt;MeshMessageEntity&gt;&gt;</ID>
+    <ID>MaxLineLength:MeshPresentationRepositoryTest.kt$MeshPresentationRepositoryTest.&lt;no name provided&gt;$override suspend fun broadcast(envelope: MeshEnvelope, excludingPeerIds: Set&lt;String&gt;)</ID>
+    <ID>MaxLineLength:MeshPresentationRepositoryTest.kt$MeshPresentationRepositoryTest.&lt;no name provided&gt;$override suspend fun setLlmRuntimeSettings(settings: com.vasyl.survivalai.core.common.model.LlmRuntimeSettings)</ID>
+    <ID>MaxLineLength:MeshPresentationRepositoryTest.kt$MeshPresentationRepositoryTest.&lt;no name provided&gt;$override suspend fun setSavedMapViewport(viewport: com.vasyl.survivalai.core.common.model.SavedMapViewport?)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$.</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Column</ID>
+    <ID>MaxLineLength:MeshScreens.kt$ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED</ID>
+    <ID>MaxLineLength:MeshScreens.kt$ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED</ID>
+    <ID>MaxLineLength:MeshScreens.kt$ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Icon(Icons.Outlined.Radar, contentDescription = "Nearby peers", tint = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "Insight Mesh contact QR", modifier = Modifier.size(240.dp))</ID>
+    <ID>MaxLineLength:MeshScreens.kt$MeshProtocolPill(text = friendlyTransportLabel(conversation.transportType ?: if (conversation.isNearby) "BLE" else "NOSTR"))</ID>
+    <ID>MaxLineLength:MeshScreens.kt$MeshThreadCard(conversation = conversation, onClick = { onOpenConversation(conversation.conversationId) })</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Row</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Surface</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("${peer.signalQuality} | ${peer.peerId.takeLast(8)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("Contact exchange", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("ID ${contact.peerId.takeLast(12)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("Local ID", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("Mesh activity", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = OutfitFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("Runtime", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("Scan this code from another device to add your username and mesh identity.", color = TerraTextSecondary, fontSize = 12.sp)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text(contact.displayLabel, color = TerraTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text(text = message.body, color = TerraTextPrimary, fontSize = 11.sp, fontFamily = OutfitFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text(text, color = TerraOnAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text(uiState.title, color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text(value, color = if (accent) MaterialTheme.colorScheme.primary else TerraTextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = DmMonoFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$TextButton</ID>
+    <ID>MaxLineLength:MeshScreens.kt$color = if (peer.isNearby) MaterialTheme.colorScheme.primary else TerraTextSecondary</ID>
+    <ID>MaxLineLength:MeshScreens.kt$color = if (uiState.peerNearby || uiState.conversationType != "DIRECT") MaterialTheme.colorScheme.primary else TerraTextMuted</ID>
+    <ID>MaxLineLength:MeshScreens.kt$if</ID>
+    <ID>MaxLineLength:MeshScreens.kt$is MeshTransportAvailability.PermissionRequired -&gt; "Bluetooth access is required for Insight Mesh."</ID>
+    <ID>MaxLineLength:MeshScreens.kt$is MeshTransportAvailability.Ready -&gt; "Active${if (uiState.settings.scanningEnabled) " | scanning enabled" else " | scanning paused"}"</ID>
+    <ID>MaxLineLength:MeshScreens.kt$item { Text("In reach", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily, modifier = Modifier.padding(top = 6.dp)) }</ID>
+    <ID>MaxLineLength:MeshScreens.kt$items</ID>
+    <ID>MaxLineLength:MeshScreens.kt$style = MaterialTheme.typography.labelSmall.copy(fontFamily = DmMonoFamily, fontSize = 7.sp)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$style = MaterialTheme.typography.labelSmall.copy(fontFamily = OutfitFamily, fontSize = 8.sp)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$text = "Enable notifications to receive Insight Mesh messages while the app is in the background."</ID>
+    <ID>MaxLineLength:MeshScreens.kt$val</ID>
+    <ID>MaxLineLength:MeshScreens.kt$val color = remember(contact.color) { runCatching { Color(android.graphics.Color.parseColor(contact.color)) }.getOrDefault(TerraInfo) }</ID>
+    <ID>MaxLineLength:MeshScreens.kt${ context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }</ID>
+    <ID>MaxLineLength:MeshStores.kt$InMemoryMeshPeerStore$peers.values.firstOrNull { it.contactState == "PENDING" &amp;&amp; it.displayName.equals(displayName, ignoreCase = true) }</ID>
+    <ID>MaxLineLength:NostrMeshBridge.kt$NostrMeshBridge$registeredThreads.sortedWith(compareBy(NostrThreadRegistration::conversationType, NostrThreadRegistration::threadKey))</ID>
+    <ID>MaxLineLength:NostrRelayManager.kt$NostrRelayManager$sendSubscription(socket = socket, relayUrl = relayUrl, subscription = activeSubscriptions.getValue(resolvedId))</ID>
+    <ID>MaxLineLength:RoomBackedMeshChatRepositoryTest.kt$AcceptingMeshTransportManager$override suspend fun broadcast(envelope: MeshEnvelope, excludingPeerIds: Set&lt;String&gt;): Result&lt;Unit&gt;</ID>
+    <ID>MaxLineLength:RoomBackedMeshChatRepositoryTest.kt$AcceptingMeshTransportManager$override val availability = MutableStateFlow&lt;MeshTransportAvailability&gt;(MeshTransportAvailability.Ready(isScanning = true))</ID>
+    <ID>ReturnCount:BleMeshPeerAdvertisementCodec.kt$BleMeshPeerAdvertisementCodec$fun decodePeerId(payload: ByteArray): String</ID>
+    <ID>ReturnCount:BleMeshTransportManager.kt$BleMeshTransportManager.&lt;no name provided&gt;$override fun onCharacteristicWriteRequest( device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray, )</ID>
+    <ID>ReturnCount:BleMeshTransportManager.kt$BleMeshTransportManager.&lt;no name provided&gt;$override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int)</ID>
+    <ID>ReturnCount:DefaultMeshChatRepository.kt$@SuppressLint("MissingPermission") private fun Context.latestMeshLocationOrNull( username: String, locationSharingEnabled: Boolean, pathTrackingEnabled: Boolean, ): MeshLocationPayload?</ID>
+    <ID>ReturnCount:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private fun resolveRoute(destinationPeerId: String): List&lt;String&gt;</ID>
+    <ID>ReturnCount:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private fun verifyIncomingEnvelope(envelope: MeshEnvelope, peer: MeshPeerEntity): Boolean</ID>
+    <ID>ReturnCount:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun handleLocationRuntimeTick(preferences: AppPreferences)</ID>
+    <ID>ReturnCount:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun handleTransportEvent(event: MeshTransportEvent)</ID>
+    <ID>ReturnCount:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun sendDirectMessage( conversation: MeshConversationEntity, body: String, messageId: String, timestampMs: Long, ): Result&lt;Unit&gt;</ID>
+    <ID>ReturnCount:MeshForegroundServiceStarter.kt$MeshForegroundServiceStarter$fun startIfAllowed(context: Context): Boolean</ID>
+    <ID>ReturnCount:NostrInternetTransportManager.kt$NostrInternetTransportManager$private suspend fun handleIncomingEvent(event: NostrEvent)</ID>
+    <ID>ReturnCount:NostrMeshBridge.kt$NostrMeshBridge$fun mapIncomingEvent(event: NostrEvent): MeshTransportEvent.EnvelopeReceived?</ID>
+    <ID>ReturnCount:NostrProtocolModels.kt$NostrEvent$fun isValidSignature(): Boolean</ID>
+    <ID>ReturnCount:NostrProtocolModels.kt$NostrFilter$fun matches(event: NostrEvent): Boolean</ID>
+    <ID>ReturnCount:NostrRelayManager.kt$NostrRelayManager.&lt;no name provided&gt;$override fun onMessage(webSocket: WebSocket, text: String)</ID>
+    <ID>TooGenericExceptionCaught:NostrCrypto.kt$NostrCrypto$error: Throwable</ID>
+    <ID>TooManyFunctions:BleMeshTransportManager.kt$BleMeshTransportManager : MeshTransportManagerDefaultLifecycleObserver</ID>
+    <ID>TooManyFunctions:DefaultMeshChatRepository.kt$DefaultMeshChatRepository</ID>
+    <ID>TooManyFunctions:MeshPresentationRepository.kt$MeshPresentationRepository</ID>
+    <ID>TooManyFunctions:MeshScreens.kt$com.vasyl.survivalai.feature.meshchat.ui.MeshScreens.kt</ID>
+    <ID>TooManyFunctions:MeshViewModels.kt$MeshChatViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:NostrCrypto.kt$NostrCrypto</ID>
+    <ID>TooManyFunctions:NostrInternetTransportManager.kt$NostrInternetTransportManager : MeshTransportManager</ID>
+    <ID>TopLevelPropertyNaming:MeshContactPayloads.kt$private const val meshQrMarker = "insight-terra.mesh.contact"</ID>
+    <ID>TopLevelPropertyNaming:MeshContactPayloads.kt$private const val meshQrVersion = 1</ID>
+    <ID>TopLevelPropertyNaming:MeshRoutes.kt$const val meshChatNearbyRoute = MeshRoutes.nearby</ID>
+    <ID>TopLevelPropertyNaming:MeshRoutes.kt$const val meshChatRoute = MeshRoutes.root</ID>
+    <ID>TopLevelPropertyNaming:MeshRoutes.kt$const val meshChatSettingsRoute = MeshRoutes.settings</ID>
+  </CurrentIssues>
+</SmellBaseline>

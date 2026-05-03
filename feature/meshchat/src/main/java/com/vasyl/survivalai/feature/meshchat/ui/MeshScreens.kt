@@ -408,13 +408,7 @@ private fun MeshContactCard(contact: MeshContactSummary, onOpenContact: () -> Un
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(contact.displayLabel, color = TerraTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)
                 Text(
-                    listOf(
-                        if (contact.isPending) "pending" else if (contact.isNearby) "in reach" else "not nearby",
-                        "signal ${contact.signalQuality}",
-                        if (contact.locationSharingEnabled) "location on" else "location off",
-                        if (contact.pathTrackingEnabled) "path on" else "path off",
-                        contact.addedVia?.lowercase() ?: "saved",
-                    ).joinToString(" | "),
+                    contactStatusChips(contact).joinToString(" | ", transform = MeshStatusChipModel::label),
                     color = if (contact.isNearby) MaterialTheme.colorScheme.primary else TerraTextMuted,
                     fontSize = 8.sp,
                     fontFamily = DmMonoFamily,

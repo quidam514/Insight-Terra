@@ -65,14 +65,10 @@ class ModelSmokeTestService @Inject constructor(
             } ?: false
         } catch (throwable: CancellationException) {
             throw throwable
-        } catch (throwable: Throwable) {
-            return@withContext ModelSmokeTestResult(
-                success = false,
-                summary = sanitizeDiagnosticMessage(
-                    throwable.message ?: "Smoke test failed while probing the local model runtime.",
-                ),
-                responsePreview = responsePreview(responseBuilder),
-            )
+        } catch (exception: IllegalArgumentException) {
+            return@withContext smokeTestFailure(exception, responseBuilder)
+        } catch (exception: IllegalStateException) {
+            return@withContext smokeTestFailure(exception, responseBuilder)
         } finally {
             withContext(NonCancellable) {
                 runCatching { llamaEngine.cancelGeneration() }
@@ -122,6 +118,18 @@ private fun responsePreview(responseBuilder: StringBuilder): String =
     responseBuilder.toString().trim()
         .replace('\n', ' ')
         .take(RESPONSE_PREVIEW_LIMIT)
+
+private fun smokeTestFailure(
+    exception: RuntimeException,
+    responseBuilder: StringBuilder,
+): ModelSmokeTestResult =
+    ModelSmokeTestResult(
+        success = false,
+        summary = sanitizeDiagnosticMessage(
+            exception.message ?: "Smoke test failed while probing the local model runtime.",
+        ),
+        responsePreview = responsePreview(responseBuilder),
+    )
 
 private fun sanitizeDiagnosticMessage(message: String): String = message
     .replace(Regex("[A-Za-z]:[\\\\/][^\\s]+"), "[local file]")
