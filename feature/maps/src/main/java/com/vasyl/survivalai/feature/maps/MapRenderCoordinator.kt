@@ -925,7 +925,7 @@ class MapRenderCoordinator(
                     ),
             )
         }.onFailure {
-            Log.d(TAG, "Skipping building extrusion layer: ${it.message}")
+            Log.i(TAG, "Skipping building extrusion layer: ${it.message}")
         }
     }
 
@@ -937,7 +937,7 @@ class MapRenderCoordinator(
                     mapLabelLocale = currentMapLabelLocale,
                 )
             }.onFailure { throwable ->
-                Log.d(TAG, "Skipping label localization for ${layer.id}: ${throwable.message}")
+                Log.i(TAG, "Skipping label localization for ${layer.id}: ${throwable.message}")
             }
         }
     }

@@ -3,66 +3,36 @@
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:AgentSettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AgentSettingsScreen( viewModel: SettingsViewModel, onBack: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:PackageStoreScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PackageStoreScreen( settingsViewModel: SettingsViewModel, onBack: () -&gt; Unit, packsViewModel: PacksViewModel = hiltViewModel(), )</ID>
+    <ID>CyclomaticComplexMethod:MainSettingsScreen.kt$@Composable fun MainSettingsScreen( viewModel: SettingsViewModel, onOpenAgent: () -&gt; Unit, onOpenMaps: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsViewModel.kt$SettingsViewModel$private fun parseLlmRuntimeSettings( temperatureInput: String, topKInput: String, topPInput: String, minPInput: String, repetitionPenaltyInput: String, maxOutputTokensInput: String, contextSizeOverrideInput: String, threadCountInput: String, chatTemplateOverride: String, useMmap: Boolean, useMlock: Boolean, ): LlmRuntimeSettings?</ID>
     <ID>LongMethod:AgentSettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AgentSettingsScreen( viewModel: SettingsViewModel, onBack: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, )</ID>
     <ID>LongMethod:MainSettingsScreen.kt$@Composable fun MainSettingsScreen( viewModel: SettingsViewModel, onOpenAgent: () -&gt; Unit, onOpenMaps: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, )</ID>
     <ID>LongMethod:MapsSettingsScreen.kt$@Composable fun MapsSettingsScreen( viewModel: SettingsViewModel, onBack: () -&gt; Unit, )</ID>
-    <ID>LongMethod:PackageStoreScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun PackageStoreScreen( settingsViewModel: SettingsViewModel, onBack: () -&gt; Unit, packsViewModel: PacksViewModel = hiltViewModel(), )</ID>
-    <ID>LongMethod:PackageStoreScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ModelLibraryBottomSheet( title: String, hardwareProfile: HardwareProfile?, allModels: List&lt;CompatibleModelSummary&gt;, progressByPackId: Map&lt;String, Float&gt;, onDismiss: () -&gt; Unit, onDownload: (CompatibleModelSummary) -&gt; Unit, )</ID>
+    <ID>LongMethod:SettingsPalette.kt$@Composable internal fun SettingsHeaderBar( title: String, onBack: (() -&gt; Unit)? = null, onHome: (() -&gt; Unit)? = null, )</ID>
     <ID>LongMethod:SettingsScreenLogicTest.kt$SettingsScreenLogicTest$@Test fun `diagnostics report includes session defaults and runtime details`()</ID>
-    <ID>LongParameterList:PackageStoreScreen.kt$( title: String, hardwareProfile: HardwareProfile?, allModels: List&lt;CompatibleModelSummary&gt;, progressByPackId: Map&lt;String, Float&gt;, onDismiss: () -&gt; Unit, onDownload: (CompatibleModelSummary) -&gt; Unit, )</ID>
-    <ID>LongParameterList:SettingsViewModel.kt$( releaseVersion: String, preferences: AppPreferences, agents: List&lt;AgentSummary&gt;, allPacks: List&lt;PackSummary&gt;, vaultDocuments: List&lt;VaultDocumentEntity&gt; = emptyList(), supportPacks: List&lt;PackSummary&gt;, mapCatalog: OfflineMapCatalogState, selectedAgentId: String?, agentName: String, personaPreset: AgentPersonaPreset, personaDetails: String, customInstructions: String, plantAssetDescriptor: PlantFeatureAssetDescriptor?, plantInstallProgress: Float, plantInstallLabel: String?, activeModelPreflight: ModelPreflightReport?, checkingActiveModel: Boolean, activeModelSmokeTest: ModelSmokeTestResult?, runningModelSmokeTest: Boolean, message: String?, )</ID>
-    <ID>LongParameterList:SettingsViewModel.kt$SettingsViewModel$( @ApplicationContext private val context: Context, private val preferencesRepository: AppPreferencesRepository, private val packsRepository: PacksRepository, private val vaultRepository: VaultRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val agentRepository: AgentRepository, private val plantIdAssetManager: PlantIdAssetManager, private val modelPreflightService: ModelPreflightService, private val modelSmokeTestService: ModelSmokeTestService, private val storageManager: StorageManager, )</ID>
-    <ID>MagicNumber:AgentSettingsScreen.kt$0x0DFFFFFF</ID>
-    <ID>MagicNumber:AgentSettingsScreen.kt$0xFF0D1117</ID>
-    <ID>MagicNumber:AgentSettingsScreen.kt$0xFF1D9E75</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$1024</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$16</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$16384</ID>
+    <ID>MagicNumber:AgentSettingsScreen.kt$32</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$4</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$4096</ID>
-    <ID>MagicNumber:MainSettingsScreen.kt$0x0DFFFFFF</ID>
-    <ID>MagicNumber:MainSettingsScreen.kt$0xFF0D1117</ID>
-    <ID>MagicNumber:MainSettingsScreen.kt$0xFF1D9E75</ID>
-    <ID>MagicNumber:MainSettingsScreen.kt$0xFF23B6B1</ID>
-    <ID>MagicNumber:MainSettingsScreen.kt$0xFF8B6DFF</ID>
-    <ID>MagicNumber:MainSettingsScreen.kt$0xFFFFB547</ID>
-    <ID>MagicNumber:MainSettingsScreen.kt$3</ID>
-    <ID>MagicNumber:MapsSettingsScreen.kt$0x0DFFFFFF</ID>
-    <ID>MagicNumber:MapsSettingsScreen.kt$0xFF0D1117</ID>
-    <ID>MagicNumber:MapsSettingsScreen.kt$0xFF1D9E75</ID>
-    <ID>MagicNumber:MapsSettingsScreen.kt$0xFFFFB547</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$0x0DFFFFFF</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$0xFF0D1117</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$0xFF1D9E75</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$0xFF8B6DFF</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$0xFFFFB547</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$120</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$200</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$300</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$400</ID>
-    <ID>MagicNumber:PackageStoreScreen.kt$8.0</ID>
+    <ID>MagicNumber:AgentSettingsScreen.kt$512</ID>
     <ID>MagicNumber:SettingsViewModel.kt$100f</ID>
     <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$5_000</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$"${estimateParamsLabel(modelPack.fileName)} | ${modelPack.sizeBytes.toReadableSize()}"</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$Icon(if (showAdvanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$IconButton</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Field Analyst", AgentPersonaPreset.Scout, "Fast reconnaissance, navigation, and observation-focused responses.")</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("General", AgentPersonaPreset.Survivalist, "Balanced field guidance with practical, grounded advice.")</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Navigator", AgentPersonaPreset.Engineer, "Structured troubleshooting, systems thinking, and route planning guidance.")</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Researcher", AgentPersonaPreset.Strategist, "Planning-oriented analysis with evidence-focused explanations.")</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$Row</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$var additionalInstructions by rememberSaveable(state.customInstructions) { mutableStateOf(state.customInstructions) }</ID>
-    <ID>MaxLineLength:MainSettingsScreen.kt$Text(text = title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:MainSettingsScreen.kt$subtitle = "M ${summary.packageCounts.models} | Map ${summary.packageCounts.maps} | K ${summary.packageCounts.knowledgePacks}"</ID>
     <ID>MaxLineLength:MapsSettingsScreen.kt$?:</ID>
     <ID>MaxLineLength:MapsSettingsScreen.kt$text = "$unavailableMapCount map package(s) are overlay-only or invalid and cannot be selected as the active base map."</ID>
     <ID>MaxLineLength:MapsSettingsScreen.kt$var backtrackingEnabled by rememberSaveable(state.preferences.backtrackEnabled) { mutableStateOf(state.preferences.backtrackEnabled) }</ID>
     <ID>MaxLineLength:MapsSettingsScreen.kt$var locationContextEnabled by rememberSaveable(state.preferences.locationContextEnabled) { mutableStateOf(state.preferences.locationContextEnabled) }</ID>
     <ID>MaxLineLength:MapsSettingsScreen.kt$var selectedMapId by rememberSaveable(state.mapCatalog.selectedPackId) { mutableStateOf(state.mapCatalog.selectedPackId) }</ID>
-    <ID>MaxLineLength:PackageStoreScreen.kt$Row</ID>
-    <ID>MaxLineLength:PackageStoreScreen.kt$Text("Local packages", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:PackageStoreScreen.kt$val quantization = model.compatibleFiles.firstOrNull()?.quantization.orEmpty().ifBlank { "Unknown quant" }</ID>
+    <ID>MaxLineLength:SettingsSubscreenLogicTest.kt$SettingsSubscreenLogicTest$assertEquals(SettingsPackageUploadTarget.KnowledgeAsset, actions.first { it.type == PackUploadType.KnowledgeVault }.target)</ID>
     <ID>MaxLineLength:SettingsViewModel.kt$SettingsViewModel$knowledgePacks = state.allPacks.count { it.category == PackCategory.KnowledgeVault } + state.vaultDocuments.size</ID>
     <ID>MaxLineLength:SettingsViewModel.kt$appendLine(" Effective context window: ${describeRuntimeContextWindow(state.preferences.llmRuntime, state.activeModelPreflight)}")</ID>
     <ID>MaxLineLength:SettingsViewModel.kt$appendLine(" Template source: ${describeRuntimeTemplateSource(state.preferences.llmRuntime, state.activeModelPreflight)}")</ID>

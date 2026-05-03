@@ -5,6 +5,15 @@
     <ID>MagicNumber:DisplayFormat.kt$1024.0</ID>
     <ID>MagicNumber:GeoMath.kt$360.0</ID>
     <ID>MagicNumber:GeoMath.kt$6_371_000.0</ID>
+    <ID>MagicNumber:LlmRuntimeSettings.kt$32</ID>
+    <ID>MagicNumber:LlmRuntimeSettings.kt$4096</ID>
+    <ID>MagicNumber:LlmRuntimeSettings.kt$512</ID>
+    <ID>MagicNumber:LocationModels.kt$180.0</ID>
+    <ID>MagicNumber:LocationModels.kt$90.0</ID>
+    <ID>MagicNumber:MapViewportModels.kt$180.0</ID>
+    <ID>MagicNumber:MapViewportModels.kt$360.0</ID>
+    <ID>MagicNumber:MapViewportModels.kt$GeoBounds$180.0</ID>
+    <ID>MagicNumber:MapViewportModels.kt$GeoBounds$360.0</ID>
     <ID>MagicNumber:RemoteModelSupport.kt$0.5</ID>
     <ID>MagicNumber:RemoteModelSupport.kt$1.75</ID>
     <ID>MagicNumber:RemoteModelSupport.kt$10.0</ID>
@@ -18,7 +27,11 @@
     <ID>ReturnCount:LocationModels.kt$fun GpsTelemetry.toLocationSnapshotOrNull(): LocationSnapshot?</ID>
     <ID>ReturnCount:ZimArchiveSetResolver.kt$fun resolveInstalledZimArchiveFiles(localFile: File): List&lt;File&gt;</ID>
     <ID>ReturnCount:ZimArchiveSetResolver.kt$fun resolveSingleArchiveSetFromDirectory(directory: File): List&lt;File&gt;</ID>
+    <ID>TopLevelPropertyNaming:LlmRuntimeSettings.kt$const val defaultLlmMaxOutputTokens = 512</ID>
     <ID>TopLevelPropertyNaming:LlmRuntimeSettings.kt$const val defaultLlmMinP = 0.05f</ID>
+    <ID>TopLevelPropertyNaming:LlmRuntimeSettings.kt$const val defaultLlmRepetitionPenalty = 1.0f</ID>
     <ID>TopLevelPropertyNaming:LlmRuntimeSettings.kt$const val defaultLlmTemperature = 0.3f</ID>
+    <ID>TopLevelPropertyNaming:LlmRuntimeSettings.kt$const val defaultLlmTopK = 40</ID>
+    <ID>TopLevelPropertyNaming:LlmRuntimeSettings.kt$const val defaultLlmTopP = 0.95f</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -6,34 +6,73 @@
     <ID>LongMethod:ConsolePageHeader.kt$@Composable fun ConsolePageHeader( title: String, summary: String, modifier: Modifier = Modifier, eyebrow: String = "", badges: List&lt;String&gt; = emptyList(), telemetry: List&lt;Pair&lt;String, String&gt;&gt; = emptyList(), accentColor: Color = MaterialTheme.colorScheme.primary, showLogo: Boolean = false, showTitle: Boolean = true, prioritizeLogo: Boolean = false, )</ID>
     <ID>LongMethod:ConsolePageHeader.kt$@Composable private fun ConsolePageHeaderMainContent( eyebrow: String, title: String, summary: String, badges: List&lt;String&gt;, accentColor: Color, compactLayout: Boolean, showLogo: Boolean, showTitle: Boolean, prioritizeLogo: Boolean, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:ConsoleToolTile.kt$@Composable fun ConsoleToolTile( label: String, status: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, active: Boolean = false, enabled: Boolean = true, )</ID>
-    <ID>LongMethod:FeatureCard.kt$@Composable fun FeatureCard( title: String, summary: String, modifier: Modifier = Modifier, content: @Composable (() -&gt; Unit)? = null, )</ID>
     <ID>LongMethod:PrimaryButton.kt$@Composable fun PrimaryButton( text: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, )</ID>
     <ID>LongParameterList:AppTextField.kt$( value: String, onValueChange: (String) -&gt; Unit, label: String, modifier: Modifier = Modifier, singleLine: Boolean = false, enabled: Boolean = true, placeholder: String = "", minLines: Int = 1, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, )</ID>
     <ID>LongParameterList:ConsolePageHeader.kt$( eyebrow: String, title: String, summary: String, badges: List&lt;String&gt;, accentColor: Color, compactLayout: Boolean, showLogo: Boolean, showTitle: Boolean, prioritizeLogo: Boolean, modifier: Modifier = Modifier, )</ID>
     <ID>LongParameterList:ConsolePageHeader.kt$( title: String, summary: String, modifier: Modifier = Modifier, eyebrow: String = "", badges: List&lt;String&gt; = emptyList(), telemetry: List&lt;Pair&lt;String, String&gt;&gt; = emptyList(), accentColor: Color = MaterialTheme.colorScheme.primary, showLogo: Boolean = false, showTitle: Boolean = true, prioritizeLogo: Boolean = false, )</ID>
     <ID>LongParameterList:ConsoleToolTile.kt$( label: String, status: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, active: Boolean = false, enabled: Boolean = true, )</ID>
-    <ID>MagicNumber:Color.kt$0x1A00E5C8</ID>
-    <ID>MagicNumber:Color.kt$0x1A2ECC8F</ID>
-    <ID>MagicNumber:Color.kt$0x1AEF4444</ID>
-    <ID>MagicNumber:Color.kt$0x1AF59E0B</ID>
-    <ID>MagicNumber:Color.kt$0x3000E5C8</ID>
-    <ID>MagicNumber:Color.kt$0x4000E5C8</ID>
-    <ID>MagicNumber:Color.kt$0xFF00E5C8</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$0xFF000000</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$10.45f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$10.84f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$12f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$13.16f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$13.6f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$14.1f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$14.65f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$14.8f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$15.9f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$16.2f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$16.56f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$16.8f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$18.5f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$20.25f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$3.75f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$5.5f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$7.2f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$7.44f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$7.8f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$8.1f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$9.2f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$9.35f</ID>
+    <ID>MagicNumber:AppIcons.kt$AppIcons$9.9f</ID>
+    <ID>MagicNumber:Color.kt$0x0FFFFFFF</ID>
+    <ID>MagicNumber:Color.kt$0x17FFFFFF</ID>
+    <ID>MagicNumber:Color.kt$0x1FE8C56A</ID>
+    <ID>MagicNumber:Color.kt$0x21FF4D6D</ID>
+    <ID>MagicNumber:Color.kt$0x2600E5A0</ID>
+    <ID>MagicNumber:Color.kt$0x263B9EFF</ID>
+    <ID>MagicNumber:Color.kt$0x269B6DFF</ID>
+    <ID>MagicNumber:Color.kt$0x26F5A623</ID>
+    <ID>MagicNumber:Color.kt$0x2E00E5A0</ID>
+    <ID>MagicNumber:Color.kt$0x403B9EFF</ID>
+    <ID>MagicNumber:Color.kt$0x409B6DFF</ID>
+    <ID>MagicNumber:Color.kt$0x40E8C56A</ID>
+    <ID>MagicNumber:Color.kt$0x40F5A623</ID>
+    <ID>MagicNumber:Color.kt$0x4D00E5A0</ID>
+    <ID>MagicNumber:Color.kt$0x4DFF4D6D</ID>
+    <ID>MagicNumber:Color.kt$0xFF001A12</ID>
+    <ID>MagicNumber:Color.kt$0xFF00B07A</ID>
+    <ID>MagicNumber:Color.kt$0xFF00C4B4</ID>
+    <ID>MagicNumber:Color.kt$0xFF00E5A0</ID>
     <ID>MagicNumber:Color.kt$0xFF0A1A17</ID>
-    <ID>MagicNumber:Color.kt$0xFF0B0F18</ID>
     <ID>MagicNumber:Color.kt$0xFF0D131A</ID>
-    <ID>MagicNumber:Color.kt$0xFF0E1E2C</ID>
+    <ID>MagicNumber:Color.kt$0xFF0D1420</ID>
+    <ID>MagicNumber:Color.kt$0xFF0E1A18</ID>
     <ID>MagicNumber:Color.kt$0xFF10261B</ID>
-    <ID>MagicNumber:Color.kt$0xFF131926</ID>
-    <ID>MagicNumber:Color.kt$0xFF1C2435</ID>
-    <ID>MagicNumber:Color.kt$0xFF1E2A3C</ID>
-    <ID>MagicNumber:Color.kt$0xFF2ECC8F</ID>
-    <ID>MagicNumber:Color.kt$0xFF4A5468</ID>
-    <ID>MagicNumber:Color.kt$0xFF8B95A5</ID>
-    <ID>MagicNumber:Color.kt$0xFFE8EAED</ID>
-    <ID>MagicNumber:Color.kt$0xFFEF4444</ID>
-    <ID>MagicNumber:Color.kt$0xFFF59E0B</ID>
+    <ID>MagicNumber:Color.kt$0xFF13161C</ID>
+    <ID>MagicNumber:Color.kt$0xFF181C25</ID>
+    <ID>MagicNumber:Color.kt$0xFF1E2330</ID>
+    <ID>MagicNumber:Color.kt$0xFF232A3A</ID>
+    <ID>MagicNumber:Color.kt$0xFF3B9EFF</ID>
+    <ID>MagicNumber:Color.kt$0xFF4E5770</ID>
+    <ID>MagicNumber:Color.kt$0xFF8A94A8</ID>
+    <ID>MagicNumber:Color.kt$0xFF9B6DFF</ID>
+    <ID>MagicNumber:Color.kt$0xFFE8C56A</ID>
+    <ID>MagicNumber:Color.kt$0xFFE8EDF5</ID>
+    <ID>MagicNumber:Color.kt$0xFFF5A623</ID>
+    <ID>MagicNumber:Color.kt$0xFFFF4D6D</ID>
     <ID>MagicNumber:ConsoleToolTile.kt$4</ID>
+    <ID>MagicNumber:PrimaryButton.kt$0.97f</ID>
     <ID>MaxLineLength:ConsolePageHeader.kt$style = if (compactLayout) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge</ID>
   </CurrentIssues>
 </SmellBaseline>

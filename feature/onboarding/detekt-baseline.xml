@@ -3,18 +3,11 @@
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:OnboardingLogic.kt$internal fun resolveMapPackRecommendations( options: List&lt;MapSourceOptionSummary&gt;, fix: LocationFix?, fallbackRegion: String?, ): List&lt;PackStoreSummary&gt;</ID>
-    <ID>CyclomaticComplexMethod:OnboardingScreen.kt$@Composable private fun DownloadRow( item: ProvisioningItemUiModel, onRetryItem: (ProvisioningItemId) -&gt; Unit, )</ID>
-    <ID>LongMethod:OnboardingScreen.kt$@Composable fun OnboardingScreen( uiState: OnboardingUiState, onRetryItem: (ProvisioningItemId) -&gt; Unit, onContinue: () -&gt; Unit, )</ID>
+    <ID>LongMethod:OnboardingScreen.kt$@Composable fun OnboardingScreen( uiState: OnboardingUiState, permissionRows: List&lt;OnboardingPermissionRow&gt; = emptyList(), onGrantPermissions: () -&gt; Unit = {}, onPermissionRowAction: (OnboardingPermissionRow) -&gt; Unit = {}, onRetryItem: (ProvisioningItemId) -&gt; Unit, onContinue: () -&gt; Unit, )</ID>
     <ID>LongMethod:OnboardingScreen.kt$@Composable private fun DeviceCapabilityCard( deviceInfo: DeviceInfo?, modifier: Modifier = Modifier, )</ID>
-    <ID>LongMethod:OnboardingScreen.kt$@Composable private fun DownloadRow( item: ProvisioningItemUiModel, onRetryItem: (ProvisioningItemId) -&gt; Unit, )</ID>
-    <ID>LongMethod:OnboardingScreen.kt$@Composable private fun HeroHeaderCard( downloads: List&lt;ProvisioningItemUiModel&gt;, modifier: Modifier = Modifier, )</ID>
-    <ID>LongParameterList:OnboardingViewModel.kt$OnboardingViewModel$( id: ProvisioningItemId, defaultTitle: String, override: ProvisioningOverride?, assignedPack: PackStoreSummary?, completeCheck: (PackStoreSummary) -&gt; Boolean, completeMessage: String, )</ID>
-    <ID>MagicNumber:ArcGaugeView.kt$ArcGaugeView$0.12f</ID>
-    <ID>MagicNumber:ArcGaugeView.kt$ArcGaugeView$150f</ID>
-    <ID>MagicNumber:ArcGaugeView.kt$ArcGaugeView$240L</ID>
-    <ID>MagicNumber:ArcGaugeView.kt$ArcGaugeView$240f</ID>
-    <ID>MagicNumber:ArcGaugeView.kt$ArcGaugeView$6f</ID>
-    <ID>MagicNumber:ArcGaugeView.kt$ArcGaugeView$800L</ID>
+    <ID>LongParameterList:OnboardingScreen.kt$( uiState: OnboardingUiState, permissionRows: List&lt;OnboardingPermissionRow&gt; = emptyList(), onGrantPermissions: () -&gt; Unit = {}, onPermissionRowAction: (OnboardingPermissionRow) -&gt; Unit = {}, onRetryItem: (ProvisioningItemId) -&gt; Unit, onContinue: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:OnboardingViewModel.kt$OnboardingViewModel$( @ApplicationContext private val appContext: Context, private val preferencesRepository: AppPreferencesRepository, private val packsRepository: PacksRepository, private val agentRepository: AgentRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val packageStoreRepository: PackageStoreRepository, private val deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer, )</ID>
+    <ID>LongParameterList:OnboardingViewModel.kt$OnboardingViewModel$( id: ProvisioningItemId, defaultTitle: String, override: ProvisioningOverride?, assignedPack: PackStoreSummary?, completeCheck: (PackStoreSummary) -&gt; Boolean, completeMessage: String, isRequired: Boolean = true, )</ID>
     <ID>MagicNumber:OnboardingLogic.kt$125.0</ID>
     <ID>MagicNumber:OnboardingLogic.kt$129.0</ID>
     <ID>MagicNumber:OnboardingLogic.kt$141.5</ID>
@@ -40,36 +33,19 @@
     <ID>MagicNumber:OnboardingLogic.kt$9.8</ID>
     <ID>MagicNumber:OnboardingModels.kt$PackProvisionSnapshot$0.97f</ID>
     <ID>MagicNumber:OnboardingModels.kt$PackProvisionSnapshot$0.9f</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0.58f</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0x1A00E5C8</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF00E5C8</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF0A1A17</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF0D1117</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF161B27</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF1E2535</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF232B3A</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF2A2A3A</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF2A2E3A</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF2ECC8F</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF4E5768</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF555C6E</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFF8B95A5</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFFE8EAED</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFFEF4444</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$0xFFF59E0B</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$100f</ID>
-    <ID>MagicNumber:OnboardingScreen.kt$4</ID>
     <ID>MagicNumber:OnboardingViewModel.kt$1024.0</ID>
     <ID>MagicNumber:OnboardingViewModel.kt$OnboardingViewModel$1_250L</ID>
     <ID>MagicNumber:OnboardingViewModel.kt$OnboardingViewModel$750</ID>
-    <ID>MaxLineLength:OnboardingScreen.kt$if</ID>
+    <ID>MaxLineLength:OnboardingPermissionLogicTest.kt$OnboardingPermissionLogicTest$assertEquals(listOf("Location", "Camera", "Notifications", "Nearby devices", "Offline content"), rows.map { it.label })</ID>
+    <ID>MaxLineLength:OnboardingPermissionLogicTest.kt$OnboardingPermissionLogicTest$assertTrue(rows.filter { it.runtimePermissions.isNotEmpty() }.all { it.status == OnboardingPermissionStatus.Ready })</ID>
+    <ID>MaxLineLength:OnboardingScreen.kt$enabled = rows.any { it.status != OnboardingPermissionStatus.Ready &amp;&amp; it.runtimePermissions.isNotEmpty() }</ID>
     <ID>MaxLineLength:OnboardingViewModel.kt$OnboardingViewModel$private</ID>
     <ID>ReturnCount:OnboardingLogic.kt$internal fun selectRecommendedModelPack( hardwareProfile: HardwareProfile?, storePacks: List&lt;PackStoreSummary&gt;, ): PackStoreSummary?</ID>
     <ID>ReturnCount:OnboardingLogic.kt$internal fun selectVisionSupportPack( hardwareProfile: HardwareProfile?, storePacks: List&lt;PackStoreSummary&gt;, ): PackStoreSummary?</ID>
     <ID>ReturnCount:OnboardingLogic.kt$private fun packMatchesRecommendedModel( pack: PackStoreSummary, normalizedPreferredTitle: String, ): Boolean</ID>
     <ID>ReturnCount:OnboardingPackProvisionWorker.kt$OnboardingPackProvisionWorker$override suspend fun doWork(): Result</ID>
-    <ID>ReturnCount:OnboardingViewModel.kt$OnboardingViewModel$private fun buildDownloadItem( id: ProvisioningItemId, defaultTitle: String, override: ProvisioningOverride?, assignedPack: PackStoreSummary?, completeCheck: (PackStoreSummary) -&gt; Boolean, completeMessage: String, ): ProvisioningItemUiModel</ID>
-    <ID>ReturnCount:OnboardingViewModel.kt$OnboardingViewModel$private suspend fun configureMapProvisioning(force: Boolean)</ID>
+    <ID>ReturnCount:OnboardingViewModel.kt$OnboardingViewModel$private fun buildDownloadItem( id: ProvisioningItemId, defaultTitle: String, override: ProvisioningOverride?, assignedPack: PackStoreSummary?, completeCheck: (PackStoreSummary) -&gt; Boolean, completeMessage: String, isRequired: Boolean = true, ): ProvisioningItemUiModel</ID>
+    <ID>ReturnCount:OnboardingViewModel.kt$OnboardingViewModel$private fun resolveDefaultMapFallbackRegion(): String?</ID>
     <ID>TooManyFunctions:OnboardingLogic.kt$com.vasyl.survivalai.feature.onboarding.OnboardingLogic.kt</ID>
     <ID>TooManyFunctions:OnboardingScreen.kt$com.vasyl.survivalai.feature.onboarding.OnboardingScreen.kt</ID>
     <ID>TooManyFunctions:OnboardingViewModel.kt$OnboardingViewModel : ViewModel</ID>

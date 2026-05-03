@@ -6,16 +6,17 @@
     <ID>CyclomaticComplexMethod:HomeModels.kt$internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$private fun iconForGlyph(glyph: HomeGlyph): ImageVector</ID>
     <ID>LongMethod:HomeModels.kt$internal fun buildReadinessItems(snapshot: HomeSnapshot): List&lt;ReadinessItem&gt;</ID>
+    <ID>LongMethod:HomeScreen.kt$@Composable private fun AssistantStatusCard( uiState: HomeUiState, onAction: (HomeAction) -&gt; Unit, )</ID>
+    <ID>LongMethod:HomeScreen.kt$@Composable private fun ContinueContextCard( uiState: HomeUiState, onAction: (HomeAction) -&gt; Unit, )</ID>
     <ID>LongMethod:HomeScreen.kt$@Composable private fun CurrentLocationCard( location: HomeLocationUi, onAction: (HomeAction) -&gt; Unit, )</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable private fun HeroAgentCard(uiState: HomeUiState)</ID>
+    <ID>LongMethod:HomeScreen.kt$@Composable private fun DashboardCard( modifier: Modifier = Modifier, backgroundColor: Color = HomeSurface, contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp), accentStrip: Boolean = false, glossy: Boolean = false, content: @Composable ColumnScope.() -&gt; Unit, )</ID>
     <ID>LongMethod:HomeScreen.kt$@Composable private fun KnowledgeCard( knowledge: HomeKnowledgeUi, onAction: (HomeAction) -&gt; Unit, )</ID>
+    <ID>LongMethod:HomeScreen.kt$@Composable private fun ReadinessRow( item: ReadinessItem, onClick: () -&gt; Unit, )</ID>
     <ID>LongMethod:HomeScreen.kt$@Composable private fun StatusBarCard(uiState: HomeUiState)</ID>
     <ID>LongMethod:HomeScreen.kt$private fun previewReadyHomeState(): HomeUiState</ID>
     <ID>LongMethod:MainActivity.kt$@Composable fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel())</ID>
     <ID>LongMethod:MainActivity.kt$@Composable private fun InsightTerraTopBar( currentRoute: String?, canNavigateBack: Boolean, onNavigateBack: () -&gt; Unit, onNavigateHome: () -&gt; Unit, )</ID>
-    <ID>LongMethod:MainActivity.kt$@Composable private fun SurvivalBottomBar( navController: NavHostController, destinations: List&lt;BottomDestination&gt;, )</ID>
-    <ID>LongParameterList:HomeScreen.kt$( text: String, background: Color, contentColor: Color, icon: HomeGlyph? = null, fontSize: androidx.compose.ui.unit.TextUnit = 11.sp, cornerRadius: Dp = 6.dp, horizontalPadding: Dp = 8.dp, verticalPadding: Dp = 4.dp, iconSize: Dp = 14.dp, )</ID>
-    <ID>LongParameterList:HomeScreen.kt$( text: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, fontSize: androidx.compose.ui.unit.TextUnit = 13.sp, )</ID>
+    <ID>LongParameterList:HomeScreen.kt$( modifier: Modifier = Modifier, backgroundColor: Color = HomeSurface, contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp), accentStrip: Boolean = false, glossy: Boolean = false, content: @Composable ColumnScope.() -&gt; Unit, )</ID>
     <ID>LongParameterList:HomeScreen.kt$( viewModel: HomeViewModel = hiltViewModel(), onOpenChat: () -&gt; Unit = {}, onOpenMaps: () -&gt; Unit = {}, onOpenLibrary: () -&gt; Unit = {}, onOpenCatalog: () -&gt; Unit = {}, onOpenSettings: () -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:HomeScreen.kt$HomeViewModel$( private val chatEntryRequestRepository: ChatEntryRequestRepository, private val chatRepository: ChatRepository, private val agentRepository: AgentRepository, private val vaultRepository: VaultRepository, private val packsRepository: PacksRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val mapsRepository: MapsRepository, private val preferencesRepository: AppPreferencesRepository, private val gpsTracker: OfflineGpsTracker, private val plantIdAssetManager: PlantIdAssetManager, private val batteryStatusMonitor: BatteryStatusMonitor, private val storageMonitor: StorageMonitor, private val modelPreflightService: ModelPreflightService, )</ID>
     <ID>MagicNumber:HomeModels.kt$0.35</ID>
@@ -32,56 +33,17 @@
     <ID>MagicNumber:HomeModels.kt$600_000L</ID>
     <ID>MagicNumber:HomeModels.kt$60L</ID>
     <ID>MagicNumber:HomeModels.kt$60_000L</ID>
-    <ID>MagicNumber:HomeScreen.kt$0.06f</ID>
-    <ID>MagicNumber:HomeScreen.kt$0.25f</ID>
-    <ID>MagicNumber:HomeScreen.kt$0.4f</ID>
-    <ID>MagicNumber:HomeScreen.kt$0.5f</ID>
-    <ID>MagicNumber:HomeScreen.kt$0.6f</ID>
-    <ID>MagicNumber:HomeScreen.kt$0.86f</ID>
-    <ID>MagicNumber:HomeScreen.kt$0.8f</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFF0A1A17</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFF1A0F05</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFF243047</ID>
-    <ID>MagicNumber:HomeScreen.kt$1.5f</ID>
-    <ID>MagicNumber:HomeScreen.kt$100</ID>
-    <ID>MagicNumber:HomeScreen.kt$100f</ID>
-    <ID>MagicNumber:HomeScreen.kt$10L</ID>
-    <ID>MagicNumber:HomeScreen.kt$16</ID>
-    <ID>MagicNumber:HomeScreen.kt$20</ID>
-    <ID>MagicNumber:HomeScreen.kt$28</ID>
-    <ID>MagicNumber:HomeScreen.kt$3</ID>
-    <ID>MagicNumber:HomeScreen.kt$30</ID>
-    <ID>MagicNumber:HomeScreen.kt$30_000L</ID>
-    <ID>MagicNumber:HomeScreen.kt$32</ID>
-    <ID>MagicNumber:HomeScreen.kt$34</ID>
-    <ID>MagicNumber:HomeScreen.kt$36</ID>
-    <ID>MagicNumber:HomeScreen.kt$360f</ID>
-    <ID>MagicNumber:HomeScreen.kt$3_500L</ID>
-    <ID>MagicNumber:HomeScreen.kt$3f</ID>
-    <ID>MagicNumber:HomeScreen.kt$40</ID>
-    <ID>MagicNumber:HomeScreen.kt$40L</ID>
-    <ID>MagicNumber:HomeScreen.kt$50</ID>
-    <ID>MagicNumber:HomeScreen.kt$500L</ID>
-    <ID>MagicNumber:HomeScreen.kt$6</ID>
-    <ID>MagicNumber:HomeScreen.kt$70</ID>
-    <ID>MagicNumber:HomeScreen.kt$84</ID>
-    <ID>MagicNumber:HomeScreen.kt$85</ID>
-    <ID>MagicNumber:HomeScreen.kt$86</ID>
-    <ID>MagicNumber:HomeScreen.kt$87</ID>
-    <ID>MagicNumber:HomeScreen.kt$88</ID>
-    <ID>MagicNumber:HomeScreen.kt$BatteryStatusMonitor$100</ID>
-    <ID>MagicNumber:HomeScreen.kt$BatteryStatusMonitor$100f</ID>
-    <ID>MagicNumber:HomeScreen.kt$HomeViewModel$5_000</ID>
-    <ID>MagicNumber:HomeScreen.kt$HomeViewModel$6</ID>
     <ID>MagicNumber:MainActivity.kt$MainViewModel$5_000</ID>
-    <ID>MaxLineLength:HomeModels.kt$snapshot.visionSupportConfigured &amp;&amp; snapshot.plantAssetStatus.installState == PlantAssetInstallState.Ready -&gt; ReadinessStatus.READY</ID>
+    <ID>MaxLineLength:HomeDashboardLogicTest.kt$HomeDashboardLogicTest$listOf("mission", "field session", "provisioning", "tactical", "command", "operation", "deployment", "runtime", "inference", "engine", "backend", "diagnostics")</ID>
+    <ID>MaxLineLength:HomeDashboardLogicTest.kt$HomeDashboardLogicTest$packs = listOf(activeMapPack().copy(pack = activeMapPack().pack.copy(title = "Toronto Street Detail")))</ID>
     <ID>MaxLineLength:HomeScreen.kt$HomeViewModel$visionSupportConfigured = model.supportsVision || content.preferences.selectedVisionSupportPackId.isNotBlank()</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val knowledgeTone = if (uiState.knowledgeSourceCount == 0) HomeTone.Attention else HomeTone.Ready</ID>
-    <ID>MaxLineLength:MainActivity.kt$border = BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))</ID>
-    <ID>MaxLineLength:MainActivity.kt$color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.66f)</ID>
     <ID>TooManyFunctions:HomeModels.kt$com.vasyl.survivalai.app.home.HomeModels.kt</ID>
     <ID>TooManyFunctions:HomeScreen.kt$com.vasyl.survivalai.app.home.HomeScreen.kt</ID>
+    <ID>TooManyFunctions:MainActivity.kt$com.vasyl.survivalai.app.MainActivity.kt</ID>
     <ID>TopLevelPropertyNaming:HomeModels.kt$const val homeRoute = "home"</ID>
+    <ID>UnusedPrivateMember:HomeScreen.kt$@Composable private fun ContinueSessionCard( session: SessionSummary, onAction: (HomeAction) -&gt; Unit, )</ID>
+    <ID>UnusedPrivateMember:HomeScreen.kt$@Composable private fun CurrentLocationCard( location: HomeLocationUi, onAction: (HomeAction) -&gt; Unit, )</ID>
+    <ID>UnusedPrivateMember:HomeScreen.kt$@Composable private fun KnowledgeCard( knowledge: HomeKnowledgeUi, onAction: (HomeAction) -&gt; Unit, )</ID>
     <ID>UnusedPrivateMember:HomeScreen.kt$@Preview(showBackground = true, backgroundColor = 0xFF0B0F18) @Composable private fun HomeScreenReadyPreview()</ID>
     <ID>UnusedPrivateMember:HomeScreen.kt$@Preview(showBackground = true, backgroundColor = 0xFF0B0F18) @Composable private fun HomeScreenSetupPreview()</ID>
   </CurrentIssues>

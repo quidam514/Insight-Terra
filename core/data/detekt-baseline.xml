@@ -6,7 +6,9 @@
     <ID>CyclomaticComplexMethod:DataStoreAppPreferencesRepository.kt$DataStoreAppPreferencesRepository$override fun observePreferences(): Flow&lt;AppPreferences&gt;</ID>
     <ID>CyclomaticComplexMethod:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$private fun resolveModality(candidate: MappedHuggingFaceModelCandidate): ModelModality?</ID>
     <ID>CyclomaticComplexMethod:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$internal fun applyRecommendation( candidate: CompatibilityPrunedModel, hardwareProfile: HardwareProfile, ): CompatibleModelSummary?</ID>
-    <ID>CyclomaticComplexMethod:OfflineMapPackInspector.kt$private fun isGeoJsonObject(reader: JsonReader): Boolean</ID>
+    <ID>CyclomaticComplexMethod:MeshMapRepository.kt$MeshMapRepository$fun observeOverlayState(): Flow&lt;MeshMapOverlayState&gt;</ID>
+    <ID>CyclomaticComplexMethod:OfflineMapPackInspector.kt$private fun inspectStyleFile( styleFile: File, tileSourceType: MapTileSourceType, bounds: GeoBounds? = null, center: MapRuntimeCenter? = null, minZoom: Double? = null, maxZoom: Double? = null, warnings: List&lt;String&gt; = emptyList(), overlayFile: File? = null, ): OfflineMapValidationDescriptor</ID>
+    <ID>CyclomaticComplexMethod:OfflineMapPackInspector.kt$private fun readGeoJsonObject(reader: JsonReader): Boolean</ID>
     <ID>CyclomaticComplexMethod:OfflineMapPackInspector.kt$private fun resolveLocalReference( originalValue: String, rootDirectory: File, errors: MutableList&lt;String&gt;, label: String, ): String</ID>
     <ID>CyclomaticComplexMethod:PacksRepository.kt$PacksRepository$private fun installPackLocallyFromFile( uploadType: PackUploadType, sourceFile: File, fileName: String, destinationDirectory: File, extension: String, ): File?</ID>
     <ID>CyclomaticComplexMethod:PacksRepository.kt$PacksRepository$suspend fun importPack(uploadType: PackUploadType, uri: Uri): PackInstallResult</ID>
@@ -14,10 +16,14 @@
     <ID>LargeClass:PacksRepository.kt$PacksRepository</ID>
     <ID>LongMethod:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$internal fun compatibleModelOrNull( candidate: MappedHuggingFaceModelCandidate, buildDownloadUrl: (String) -&gt; String, ): CompatibilityPrunedModel?</ID>
     <ID>LongMethod:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$internal fun applyRecommendation( candidate: CompatibilityPrunedModel, hardwareProfile: HardwareProfile, ): CompatibleModelSummary?</ID>
+    <ID>LongMethod:MeshMapRepository.kt$MeshMapRepository$fun observeOverlayState(): Flow&lt;MeshMapOverlayState&gt;</ID>
+    <ID>LongMethod:OfflineMapPackInspector.kt$private fun inspectStyleFile( styleFile: File, tileSourceType: MapTileSourceType, bounds: GeoBounds? = null, center: MapRuntimeCenter? = null, minZoom: Double? = null, maxZoom: Double? = null, warnings: List&lt;String&gt; = emptyList(), overlayFile: File? = null, ): OfflineMapValidationDescriptor</ID>
     <ID>LongMethod:PacksRepository.kt$PacksRepository$suspend fun importPack(uploadType: PackUploadType, uri: Uri): PackInstallResult</ID>
     <ID>LongMethod:PacksRepository.kt$PacksRepository$suspend fun installPackageStorePack( pack: PackStoreSummary, downloadedFile: File, source: PackSource = PackSource.PackageStore, remoteRepoId: String = "", modality: ModelModality? = null, fitTier: ModelFitTier? = null, recommendationReason: String = "", sourceRevision: String = "", modelFamily: String = "", quantization: String = "", benchmarkRecommended: Boolean = false, ): PackInstallResult</ID>
     <ID>LongMethod:PlantIdAssetManager.kt$PlantIdAssetManager$suspend fun installBundledAssets( onProgress: (Float, String) -&gt; Unit = { _, _ -&gt; }, ): String</ID>
+    <ID>LongMethod:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$override fun migrate(db: SupportSQLiteDatabase)</ID>
     <ID>LongParameterList:AppPreferencesRepository.kt$AppPreferencesRepository$( installState: PlantAssetInstallState, assetVersion: String, checksum: String, sourceChannel: String, installedAt: Long?, lastVerifiedAt: Long?, )</ID>
+    <ID>LongParameterList:AppPreferencesRepository.kt$AppPreferencesRepository$( localPeerId: String? = null, displayName: String? = null, scanningEnabled: Boolean? = null, discoverableEnabled: Boolean? = null, locationSharingEnabled: Boolean? = null, pathTrackingEnabled: Boolean? = null, retentionDays: Int? = null, )</ID>
     <ID>LongParameterList:HuggingFaceModelMapper.kt$HuggingFaceModelMapper$( repoId: String, author: String, displayName: String, summary: String, modelFamily: String, architecture: String, tags: List&lt;String&gt;, pipelineTag: String, license: String, lastUpdatedTimestamp: String, downloads: Long, likes: Long, gated: Boolean, privateRepo: Boolean, usageNotes: String, curatedModalityHint: com.vasyl.survivalai.core.common.model.ModelModality?, files: List&lt;HuggingFaceRepoFileDto&gt;, )</ID>
     <ID>LongParameterList:MapsRepository.kt$MapsRepository$( title: String, note: String, category: String = "", latitude: Double, longitude: Double, capturedAtEpochMillis: Long = System.currentTimeMillis(), )</ID>
     <ID>LongParameterList:OfflineMapPackInspector.kt$( file: File, tileSourceType: MapTileSourceType = MapTileSourceType.GEOJSON_OVERLAY, bounds: GeoBounds? = null, center: MapRuntimeCenter? = null, minZoom: Double? = null, maxZoom: Double? = null, warnings: List&lt;String&gt; = listOf("This pack renders as an offline overlay on top of the fallback base style."), )</ID>
@@ -31,6 +37,7 @@
     <ID>MagicNumber:GgufArchiveValidator.kt$GgufArchiveValidator$4</ID>
     <ID>MagicNumber:GgufArchiveValidator.kt$GgufArchiveValidator$8</ID>
     <ID>MagicNumber:GgufArchiveValidator.kt$GgufArchiveValidator$8L</ID>
+    <ID>MagicNumber:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$3</ID>
     <ID>MagicNumber:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$1.2</ID>
     <ID>MagicNumber:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$1.35</ID>
     <ID>MagicNumber:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$1.5</ID>
@@ -41,9 +48,14 @@
     <ID>MagicNumber:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$3.0</ID>
     <ID>MagicNumber:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$500.0</ID>
     <ID>MagicNumber:MapsRepository.kt$MapsRepository$5</ID>
+    <ID>MagicNumber:MeshProfilePolicy.kt$4</ID>
+    <ID>MagicNumber:OfflineMapPackInspector.kt$3</ID>
     <ID>MagicNumber:PacksRepository.kt$3</ID>
     <ID>MagicNumber:PacksRepository.kt$4</ID>
     <ID>MagicNumber:SharedContextAttachmentRepository.kt$SharedContextAttachmentRepository$100</ID>
+    <ID>MagicNumber:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$10</ID>
+    <ID>MagicNumber:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$11</ID>
+    <ID>MagicNumber:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$12</ID>
     <ID>MagicNumber:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$7</ID>
     <ID>MagicNumber:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$8</ID>
     <ID>MagicNumber:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$9</ID>
@@ -62,10 +74,11 @@
     <ID>MagicNumber:ZimArchiveValidator.kt$ZimArchiveValidator$5</ID>
     <ID>MagicNumber:ZimArchiveValidator.kt$ZimArchiveValidator$6</ID>
     <ID>MagicNumber:ZimArchiveValidator.kt$ZimArchiveValidator$72</ID>
-    <ID>MaxLineLength:AgentRepository.kt$AgentRepository$.</ID>
     <ID>MaxLineLength:AppPreferencesRepository.kt$AppPreferences$val agentPersona: String = "Field-ready offline survival intelligence agent focused on grounded, practical guidance."</ID>
     <ID>MaxLineLength:ChatRepository.kt$ChatRepository$suspend</ID>
-    <ID>MaxLineLength:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$totalDownloadSizeBytes = file.sizeBytes + auxiliaryParts.sumOf(CompatibleModelDownloadPart::sizeBytes)</ID>
+    <ID>MaxLineLength:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$.</ID>
+    <ID>MaxLineLength:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$private</ID>
+    <ID>MaxLineLength:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$totalDownloadSizeBytes = primaryFile.sizeBytes + allAuxiliaryParts.sumOf(CompatibleModelDownloadPart::sizeBytes)</ID>
     <ID>MaxLineLength:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$val</ID>
     <ID>MaxLineLength:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$ModelFitTier.GoodFit</ID>
     <ID>MaxLineLength:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$fitTier == ModelFitTier.BestFit &amp;&amp; candidate.modality == com.vasyl.survivalai.core.common.model.ModelModality.Vision</ID>
@@ -76,7 +89,19 @@
     <ID>MaxLineLength:MapPackLifecycleManager.kt$DefaultMapPackLifecycleManager$message = "The selected offline map is unavailable. The tactical grid is active until you choose another map."</ID>
     <ID>MaxLineLength:MapPackLifecycleManager.kt$DefaultMapPackLifecycleManager$pack.id == selectedPackId &amp;&amp; !descriptor.isPrimaryMapRenderable -&gt; OfflineMapPackLifecycleStatus.InvalidSelected</ID>
     <ID>MaxLineLength:MapPackLifecycleManager.kt$packState.descriptor.tileSourceType == com.vasyl.survivalai.core.common.model.MapTileSourceType.GEOJSON_OVERLAY</ID>
+    <ID>MaxLineLength:MapsRepositorySavedLocationsTest.kt$MapsRepositorySavedLocationsTest$repository.saveLocation("Bad latitude", "", latitude = Double.NaN, longitude = -123.1207, capturedAtEpochMillis = 1_000L)</ID>
+    <ID>MaxLineLength:MapsRepositorySavedLocationsTest.kt$MapsRepositorySavedLocationsTest$repository.saveLocation("Bad longitude", "", latitude = 49.2827, longitude = 181.0, capturedAtEpochMillis = 1_000L)</ID>
+    <ID>MaxLineLength:MapsRepositorySavedLocationsTest.kt$MapsRepositorySavedLocationsTest$repository.saveLocation("Bad time", "", latitude = 49.2827, longitude = -123.1207, capturedAtEpochMillis = 0L)</ID>
+    <ID>MaxLineLength:MeshConversationDao.kt$MeshConversationDao$"SELECT * FROM mesh_conversations WHERE conversationType = :conversationType AND threadKey = :threadKey LIMIT 1"</ID>
+    <ID>MaxLineLength:MeshMapRepository.kt$MeshMapRepository$.</ID>
+    <ID>MaxLineLength:MeshMapRepositoryTest.kt$MeshMapRepositoryTest$pathPoint(peerId = "local", latitude = 43.0, longitude = -79.0, capturedAtMs = 1_000L, isLocalUser = true)</ID>
+    <ID>MaxLineLength:MeshMapRepositoryTest.kt$MeshMapRepositoryTest$pathPoint(peerId = "local", latitude = 43.1, longitude = -79.1, capturedAtMs = 2_000L, isLocalUser = true)</ID>
+    <ID>MaxLineLength:MeshMessageDao.kt$MeshMessageDao$"UPDATE mesh_messages SET retryCount = :retryCount, status = :status, errorMessage = :error WHERE messageId = :messageId"</ID>
+    <ID>MaxLineLength:MeshPeerDao.kt$MeshPeerDao$@Query("SELECT * FROM mesh_peers WHERE contactState = 'PENDING' AND lower(displayName) = lower(:displayName) LIMIT 1")</ID>
+    <ID>MaxLineLength:MeshPeerDao.kt$MeshPeerDao$@Query("SELECT * FROM mesh_peers WHERE lower(displayName) = lower(:displayName) ORDER BY isNearby DESC, lastSeenAtMs DESC")</ID>
     <ID>MaxLineLength:OfflineMapPackInspector.kt$OfflineMapPackInspector$"Offline map validation passed for ${pack.id} (${pack.title}) with ${descriptor.validationWarnings.size} warning(s)"</ID>
+    <ID>MaxLineLength:OfflineMapPackInspector.kt$error = "${tileSourceType.archiveLabel()} archives are not renderable until a MapLibre archive resource pipeline is available."</ID>
+    <ID>MaxLineLength:OfflineMapPackInspector.kt$error = "${tileSourceType.name} archives are not renderable until a MapLibre archive resource pipeline is available."</ID>
     <ID>MaxLineLength:OfflineMapPackInspector.kt$tileArchive.endsWith(".mbtiles") || directory.walkTopDown().any { it.name.endsWith(".mbtiles", ignoreCase = true) }</ID>
     <ID>MaxLineLength:OfflineMapPackInspector.kt$tileArchive.endsWith(".pmtiles") || directory.walkTopDown().any { it.name.endsWith(".pmtiles", ignoreCase = true) }</ID>
     <ID>MaxLineLength:PacksRepository.kt$PacksRepository$"User-provided vision support model copied into local app storage and routed by the active instruct agent."</ID>
@@ -85,19 +110,33 @@
     <ID>MaxLineLength:PacksRepository.kt$PacksRepository$PackUploadType.Maps -&gt; "User-provided offline map package copied into local app storage for the local MapLibre navigation stack."</ID>
     <ID>MaxLineLength:PacksRepository.kt$PacksRepository$if</ID>
     <ID>MaxLineLength:PlantIdAssetManager.kt$PlantIdAssetManager$if</ID>
+    <ID>MaxLineLength:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$db.execSQL("CREATE INDEX IF NOT EXISTS `index_mesh_messages_conversationId` ON `mesh_messages` (`conversationId`)")</ID>
+    <ID>MaxLineLength:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$db.execSQL("CREATE INDEX IF NOT EXISTS `index_mesh_path_points_peerId` ON `mesh_path_points` (`peerId`)")</ID>
+    <ID>MaxLineLength:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_mesh_messages_messageId` ON `mesh_messages` (`messageId`)")</ID>
+    <ID>MaxLineLength:SurvivalDatabaseMigrations.kt$SurvivalDatabaseMigrations.&lt;no name provided&gt;$db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_mesh_path_points_peerId_capturedAtMs` ON `mesh_path_points` (`peerId`, `capturedAtMs`)")</ID>
     <ID>MaxLineLength:VaultRepository.kt$VaultRepository$return@withContext "Supported document imports: pdf, docx, txt, md. Use Package Manager for .zim knowledge packages."</ID>
     <ID>MaxLineLength:VaultRepository.kt$VaultRepository.Companion$val StopWords = setOf("the", "and", "for", "with", "from", "into", "about", "that", "this", "when", "where", "what")</ID>
     <ID>NestedBlockDepth:PacksRepository.kt$PacksRepository$private fun extractZipFileToDirectory(sourceFile: File, destinationDirectory: File): Boolean</ID>
     <ID>NestedBlockDepth:PacksRepository.kt$PacksRepository$private fun extractZipToDirectory(uri: Uri, destinationDirectory: File): Boolean</ID>
     <ID>NestedBlockDepth:VaultRepository.kt$VaultRepository$private fun readDocxText(file: File): String</ID>
+    <ID>ReturnCount:AgentRepository.kt$AgentRepository$private fun isVisionCapablePack(pack: PackEntity): Boolean</ID>
     <ID>ReturnCount:ChatRepository.kt$private fun summarizeSessionPreview(content: String, maxLength: Int = 96): String</ID>
     <ID>ReturnCount:DataStoreAppPreferencesRepository.kt$DataStoreAppPreferencesRepository$private fun buildSavedMapViewport( prefs: androidx.datastore.preferences.core.Preferences, ): SavedMapViewport?</ID>
     <ID>ReturnCount:GgufArchiveValidator.kt$GgufArchiveValidator$fun validationErrorOrNull(file: File): String?</ID>
     <ID>ReturnCount:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$internal fun compatibleModelOrNull( candidate: MappedHuggingFaceModelCandidate, buildDownloadUrl: (String) -&gt; String, ): CompatibilityPrunedModel?</ID>
+    <ID>ReturnCount:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$private fun com.vasyl.survivalai.core.network.huggingface.HuggingFaceRepoFileDto.shardIdentityOrNull(): ShardIdentity?</ID>
     <ID>ReturnCount:HuggingFaceRecommendationEngine.kt$HuggingFaceRecommendationEngine$internal fun applyRecommendation( candidate: CompatibilityPrunedModel, hardwareProfile: HardwareProfile, ): CompatibleModelSummary?</ID>
     <ID>ReturnCount:MapsRepository.kt$MapsRepository$private fun shouldRecordBacktrackPoint( last: LocationSnapshot?, candidate: LocationSnapshot, ): Boolean</ID>
+    <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JSONArray.allNestedPositionArrays(depth: Int): Boolean</ID>
+    <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JSONArray.allObjects(predicate: (JSONObject) -&gt; Boolean): Boolean</ID>
+    <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JSONArray.allPositions(): Boolean</ID>
+    <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JSONArray.isPosition(): Boolean</ID>
     <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JSONObject.toGeoBounds(): GeoBounds?</ID>
     <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JSONObject.toRuntimeCenter(): MapRuntimeCenter?</ID>
+    <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JsonReader.readFeatureArray(): Boolean</ID>
+    <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JsonReader.readGeometryArray(): Boolean</ID>
+    <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JsonReader.readNestedPositionArray(depth: Int): Boolean</ID>
+    <ID>ReturnCount:OfflineMapPackInspector.kt$private fun JsonReader.readPositionArray(): Boolean</ID>
     <ID>ReturnCount:OfflineMapPackInspector.kt$private fun inspectDirectory(directory: File): OfflineMapValidationDescriptor</ID>
     <ID>ReturnCount:OfflineMapPackInspector.kt$private fun inspectStyleFile( styleFile: File, tileSourceType: MapTileSourceType, bounds: GeoBounds? = null, center: MapRuntimeCenter? = null, minZoom: Double? = null, maxZoom: Double? = null, warnings: List&lt;String&gt; = emptyList(), overlayFile: File? = null, ): OfflineMapValidationDescriptor</ID>
     <ID>ReturnCount:OfflineMapPackInspector.kt$private fun resolveLocalReference( originalValue: String, rootDirectory: File, errors: MutableList&lt;String&gt;, label: String, ): String</ID>
@@ -122,11 +161,13 @@
     <ID>TooManyFunctions:MapPackLifecycleManager.kt$DefaultMapPackLifecycleManager : MapPackLifecycleManager</ID>
     <ID>TooManyFunctions:MapsRepository.kt$MapsRepository</ID>
     <ID>TooManyFunctions:MapsRepository.kt$com.vasyl.survivalai.core.data.repository.MapsRepository.kt</ID>
+    <ID>TooManyFunctions:MeshPeerDao.kt$MeshPeerDao</ID>
     <ID>TooManyFunctions:OfflineMapPackInspector.kt$com.vasyl.survivalai.core.data.repository.OfflineMapPackInspector.kt</ID>
     <ID>TooManyFunctions:PacksRepository.kt$PacksRepository</ID>
     <ID>TooManyFunctions:PacksRepository.kt$com.vasyl.survivalai.core.data.repository.PacksRepository.kt</ID>
     <ID>TooManyFunctions:SharedContextAttachmentRepository.kt$SharedContextAttachmentRepository</ID>
     <ID>TooManyFunctions:VaultRepository.kt$VaultRepository</ID>
+    <ID>TopLevelPropertyNaming:MeshProfilePolicy.kt$const val maxMeshUsernameLength = 24</ID>
     <ID>VariableNaming:PacksRepository.kt$PacksRepository$private val VisionSupportKeywords = listOf("smolvlm", "vision", "vlm", "multimodal", "mmproj")</ID>
   </CurrentIssues>
 </SmellBaseline>

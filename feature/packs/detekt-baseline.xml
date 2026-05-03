@@ -19,7 +19,6 @@
     <ID>LongParameterList:PacksScreen.kt$( title: String, subtitle: String, metadata: String, footer: String? = null, progress: Float? = null, actionText: String? = null, actionEnabled: Boolean = true, onAction: (() -&gt; Unit)? = null, )</ID>
     <ID>LongParameterList:PacksScreen.kt$PacksViewModel$( pack: PackStoreSummary, source: PackSource = PackSource.PackageStore, remoteRepoId: String = "", modality: ModelModality? = null, fitTier: com.vasyl.survivalai.core.common.model.ModelFitTier? = null, recommendationReason: String = "", sourceRevision: String = "", modelFamily: String = "", quantization: String = "", benchmarkRecommended: Boolean = false, onInstalled: suspend () -&gt; String, )</ID>
     <ID>LongParameterList:PacksScreen.kt$PacksViewModel$( private val packsRepository: PacksRepository, private val agentRepository: AgentRepository, private val preferencesRepository: AppPreferencesRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val packageStoreRepository: PackageStoreRepository, private val huggingFaceModelRepository: HuggingFaceModelRepository, private val deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer, )</ID>
-    <ID>MagicNumber:PacksScreen.kt$0xFF0F1B27</ID>
     <ID>MagicNumber:PacksScreen.kt$100f</ID>
     <ID>MagicNumber:PacksScreen.kt$2_200_000_000L</ID>
     <ID>MagicNumber:PacksScreen.kt$2_200_000_001L</ID>
@@ -96,6 +95,7 @@
     <ID>TopLevelPropertyNaming:PacksScreen.kt$const val insightStoreRoute = "insight-store"</ID>
     <ID>TopLevelPropertyNaming:PacksScreen.kt$const val packsRoute = "packs"</ID>
     <ID>TopLevelPropertyNaming:PacksScreen.kt$internal const val indeterminateDownloadProgress = -1f</ID>
+    <ID>TopLevelPropertyNaming:PacksScreen.kt$private const val packsViewModelTag = "PacksViewModel"</ID>
     <ID>UnusedPrivateMember:PacksScreen.kt$@Composable private fun KnowledgeVaultSourceOptionCard( option: KnowledgeVaultSourceOptionSummary, selected: Boolean, onClick: () -&gt; Unit, )</ID>
     <ID>UnusedPrivateMember:PacksScreen.kt$@Composable private fun MapSourceGroupCard( label: String, summary: String, selected: Boolean, onClick: () -&gt; Unit, )</ID>
     <ID>UnusedPrivateMember:PacksScreen.kt$@Composable private fun MapSourceOptionCard( option: MapSourceOptionSummary, selected: Boolean, onClick: () -&gt; Unit, )</ID>

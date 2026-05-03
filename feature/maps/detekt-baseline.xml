@@ -4,10 +4,9 @@
   <CurrentIssues>
     <ID>ComplexCondition:LocationContextProvider.kt$DefaultLocationContextProvider$current == null &amp;&amp; nearest == null &amp;&amp; activeTargetContext == null &amp;&amp; backtrackTrail.isEmpty() &amp;&amp; savedTracks.isEmpty()</ID>
     <ID>ComplexCondition:MapsBottomSheet.kt$state.selectedPlace != null || state.activeNavigationPlace != null || state.routePreview != null || state.nativeRouteGuidance != null || state.navigationReplayUi != null</ID>
-    <ID>ComplexCondition:OfflineMapPackResolver.kt$BoundsAccumulator$!north.isFinite() || !south.isFinite() || !east.isFinite() || !west.isFinite()</ID>
+    <ID>ComplexCondition:OfflineTileReaders.kt$PmtilesTileReader$offset &lt; 0L || length &lt;= 0L || length &gt; MAX_DIRECTORY_BYTES || offset + length &gt; archive.length()</ID>
     <ID>CyclomaticComplexMethod:GeoJsonPreviewExtractor.kt$private fun parsePreviewGeoJson( reader: JsonReader, fallbackLabel: String?, ): FeatureCollection?</ID>
     <ID>CyclomaticComplexMethod:GeoJsonPreviewExtractor.kt$private fun parsePreviewProperties( reader: JsonReader, fallbackLabel: String?, ): JsonObject?</ID>
-    <ID>CyclomaticComplexMethod:LocationContextProvider.kt$DefaultLocationContextProvider$override suspend fun buildLocationBlock(): LocationContextBlock?</ID>
     <ID>CyclomaticComplexMethod:MapLabelLocalization.kt$MapLabelLocale.Companion$fun fromLocale(locale: Locale): MapLabelLocale</ID>
     <ID>CyclomaticComplexMethod:MapNavigationCoordinator.kt$internal fun buildRuntimeRouteSnapshot( telemetry: GpsTelemetry, target: MapPlaceSelection?, routeMode: MapRouteMode, navigationOrigin: LocationSnapshot? = null, waypoints: List&lt;MapPlaceSelection&gt; = emptyList(), selectedAlternativeIndex: Int = 0, ): RuntimeRouteSnapshot</ID>
     <ID>CyclomaticComplexMethod:MapRenderCoordinator.kt$MapRenderCoordinator$override suspend fun loadPack( pack: MapPackRuntime?, supportingOverlays: List&lt;MapPackRuntime&gt;, )</ID>
@@ -17,8 +16,8 @@
     <ID>CyclomaticComplexMethod:MapsBottomSheet.kt$internal fun buildMapsBottomSheetUi( state: MapsUiState, pipelineStatus: MapPipelineStatusUi, activeMapLabel: String = resolveActiveMapLabel( activePack = state.activePack, supportingOverlayPacks = state.supportingOverlayPacks, ), navigationVector: NavigationVector? = null, ): MapsBottomSheetUi</ID>
     <ID>CyclomaticComplexMethod:MapsInterchangeRepository.kt$private fun parseGpxPlaces(content: String): List&lt;ImportedMapPlace&gt;</ID>
     <ID>CyclomaticComplexMethod:MapsInterchangeRepository.kt$private fun parseGpxTrack(content: String): List&lt;LocationSnapshot&gt;</ID>
-    <ID>CyclomaticComplexMethod:MapsNavigationScreenContent.kt$@Composable internal fun MapsNavigationScreenContent( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:MapsScreen.kt$@Composable internal fun OfflineMapPanel( telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, activeMapPack: MapPackRuntime?, supportingOverlayPacks: List&lt;MapPackRuntime&gt;, activeNavigationTarget: MapPlaceSelection?, navigationOrigin: LocationSnapshot?, navigationWaypoints: List&lt;MapPlaceSelection&gt;, selectedRouteAlternativeIndex: Int, selectedPlace: MapPlaceSelection?, followUser: Boolean, headingUp: Boolean, currentViewport: SavedMapViewport?, showGrid: Boolean, mapLabelLocale: MapLabelLocale, searchQuery: String, routeMode: MapRouteMode, snapshotRequestId: Int, zoomInRequestId: Int, zoomOutRequestId: Int, overviewRouteRequestId: Int, resetNorthUpRequestId: Int, togglePerspectiveRequestId: Int, onMapLongPress: (Double, Double) -&gt; Unit, onPlaceSelectionChanged: (MapPlaceSelection?) -&gt; Unit, onSearchResultsChanged: (List&lt;MapSearchResultUi&gt;) -&gt; Unit, onRouteGuidanceChanged: (NativeRouteGuidanceUi?) -&gt; Unit, onPersistViewport: (SavedMapViewport?) -&gt; Unit, onRenderStateChanged: (MapRenderState) -&gt; Unit, onDiagnosticsChanged: (MapDiagnosticsUi?) -&gt; Unit, onFollowPausedByGesture: () -&gt; Unit, onSnapshotCaptured: (Bitmap?) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:MapsNavigationScreenContent.kt$@Composable internal fun MapsNavigationScreenContent( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenChat: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:MapsScreen.kt$@Composable internal fun OfflineMapPanel( telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, meshOverlay: MeshMapOverlayState, activeMapPack: MapPackRuntime?, supportingOverlayPacks: List&lt;MapPackRuntime&gt;, activeNavigationTarget: MapPlaceSelection?, navigationOrigin: LocationSnapshot?, navigationWaypoints: List&lt;MapPlaceSelection&gt;, selectedRouteAlternativeIndex: Int, selectedPlace: MapPlaceSelection?, followUser: Boolean, headingUp: Boolean, currentViewport: SavedMapViewport?, showGrid: Boolean, mapLabelLocale: MapLabelLocale, searchQuery: String, routeMode: MapRouteMode, snapshotRequestId: Int, zoomInRequestId: Int, zoomOutRequestId: Int, overviewRouteRequestId: Int, resetNorthUpRequestId: Int, togglePerspectiveRequestId: Int, onMapLongPress: (Double, Double) -&gt; Unit, onPlaceSelectionChanged: (MapPlaceSelection?) -&gt; Unit, onSearchResultsChanged: (List&lt;MapSearchResultUi&gt;) -&gt; Unit, onRouteGuidanceChanged: (NativeRouteGuidanceUi?) -&gt; Unit, onPersistViewport: (SavedMapViewport?) -&gt; Unit, onRenderStateChanged: (MapRenderState) -&gt; Unit, onDiagnosticsChanged: (MapDiagnosticsUi?) -&gt; Unit, onFollowPausedByGesture: () -&gt; Unit, onSnapshotCaptured: (Bitmap?) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>CyclomaticComplexMethod:MapsScreen.kt$@Composable private fun MapsScreenContent( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenChat: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:MapsScreen.kt$internal fun buildMapPipelineStatus(uiState: MapsUiState): MapPipelineStatusUi</ID>
     <ID>CyclomaticComplexMethod:MapsScreen.kt$internal fun buildTacticalSectorSummary( telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, activeNavigationTarget: MapPlaceSelection?, manualCenter: LatLng?, ): TacticalSectorSummary</ID>
@@ -31,42 +30,42 @@
     <ID>LargeClass:MapsScreen.kt$MapsViewModel : ViewModel</ID>
     <ID>LargeClass:MapsViewModelLifecycleIntegrationTest.kt$MapsViewModelLifecycleIntegrationTest</ID>
     <ID>LongMethod:CompassWidget.kt$@Composable internal fun CompassWidget( headingDegrees: Float, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -&gt; Unit = {}, )</ID>
-    <ID>LongMethod:LocationContextProvider.kt$DefaultLocationContextProvider$override suspend fun buildLocationBlock(): LocationContextBlock?</ID>
     <ID>LongMethod:MapExperienceModels.kt$internal fun buildSearchResults( query: String, savedLocations: List&lt;SavedLocationSummary&gt;, telemetry: GpsTelemetry, ): List&lt;MapSearchResultUi&gt;</ID>
     <ID>LongMethod:MapNavigationCoordinator.kt$internal fun buildRuntimeRouteSnapshot( telemetry: GpsTelemetry, target: MapPlaceSelection?, routeMode: MapRouteMode, navigationOrigin: LocationSnapshot? = null, waypoints: List&lt;MapPlaceSelection&gt; = emptyList(), selectedAlternativeIndex: Int = 0, ): RuntimeRouteSnapshot</ID>
     <ID>LongMethod:MapNavigationReplay.kt$internal fun advanceNavigationReplay( state: NavigationReplayState, intervalMillis: Long = NAVIGATION_REPLAY_STEP_INTERVAL_MS, updatedAtEpochMillis: Long = System.currentTimeMillis(), ): NavigationReplayState</ID>
     <ID>LongMethod:MapRenderCoordinator.kt$MapRenderCoordinator$override suspend fun loadPack( pack: MapPackRuntime?, supportingOverlays: List&lt;MapPackRuntime&gt;, )</ID>
-    <ID>LongMethod:MapsBottomSheet.kt$@Composable internal fun MapsBottomSheet( ui: MapsBottomSheetUi, expanded: Boolean, onToggleExpanded: () -&gt; Unit, onNavigate: () -&gt; Unit, onSaveLocation: () -&gt; Unit, onOpenOfflineMaps: () -&gt; Unit, onToggleGrid: () -&gt; Unit, onOpenPackages: () -&gt; Unit, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MapsBottomSheet.kt$@Composable internal fun MapsBottomSheet( ui: MapsBottomSheetUi, expanded: Boolean, onToggleExpanded: () -&gt; Unit, onNavigate: () -&gt; Unit, onSaveLocation: () -&gt; Unit, onOpenOfflineMaps: () -&gt; Unit, onAttachToChat: () -&gt; Unit, onToggleGrid: () -&gt; Unit, onOpenPackages: () -&gt; Unit, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:MapsBottomSheet.kt$@Composable private fun NavigationSummaryCard( navigation: MapsBottomSheetNavigationUi, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, )</ID>
     <ID>LongMethod:MapsBottomSheet.kt$internal fun buildMapsBottomSheetUi( state: MapsUiState, pipelineStatus: MapPipelineStatusUi, activeMapLabel: String = resolveActiveMapLabel( activePack = state.activePack, supportingOverlayPacks = state.supportingOverlayPacks, ), navigationVector: NavigationVector? = null, ): MapsBottomSheetUi</ID>
-    <ID>LongMethod:MapsNavigationScreenContent.kt$@Composable internal fun MapsNavigationScreenContent( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
+    <ID>LongMethod:MapsNavigationScreenContent.kt$@Composable internal fun MapsNavigationScreenContent( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenChat: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
     <ID>LongMethod:MapsNavigationScreenContent.kt$@Composable private fun MapFloatingSearchBar( query: String, expanded: Boolean, onQueryChange: (String) -&gt; Unit, onExpandedChange: (Boolean) -&gt; Unit, onClearQuery: () -&gt; Unit, )</ID>
     <ID>LongMethod:MapsNavigationScreenContent.kt$@Composable private fun SearchResultDropdown( query: String, results: List&lt;MapSearchResultUi&gt;, onSelectResult: (MapPlaceSelection) -&gt; Unit, onClearRecent: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:MapsOverlayLogicTest.kt$MapsOverlayLogicTest$@Test fun `overlay only follow mode preserves overview after subsequent gps updates`()</ID>
     <ID>LongMethod:MapsOverlayLogicTest.kt$MapsOverlayLogicTest$@Test fun `overlay only follow mode preserves overview on first load`()</ID>
     <ID>LongMethod:MapsOverlayLogicTest.kt$MapsOverlayLogicTest$@Test fun `pipeline status differentiates validation activation and render stages`()</ID>
     <ID>LongMethod:MapsScreen.kt$@Composable internal fun MapStateOverlay( uiState: MapsUiState, selectableMapPacks: List&lt;PackSummary&gt;, onSelectPack: (String) -&gt; Unit, onRetryValidation: () -&gt; Unit, onClearInvalidSelection: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>LongMethod:MapsScreen.kt$@Composable internal fun OfflineMapPanel( telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, activeMapPack: MapPackRuntime?, supportingOverlayPacks: List&lt;MapPackRuntime&gt;, activeNavigationTarget: MapPlaceSelection?, navigationOrigin: LocationSnapshot?, navigationWaypoints: List&lt;MapPlaceSelection&gt;, selectedRouteAlternativeIndex: Int, selectedPlace: MapPlaceSelection?, followUser: Boolean, headingUp: Boolean, currentViewport: SavedMapViewport?, showGrid: Boolean, mapLabelLocale: MapLabelLocale, searchQuery: String, routeMode: MapRouteMode, snapshotRequestId: Int, zoomInRequestId: Int, zoomOutRequestId: Int, overviewRouteRequestId: Int, resetNorthUpRequestId: Int, togglePerspectiveRequestId: Int, onMapLongPress: (Double, Double) -&gt; Unit, onPlaceSelectionChanged: (MapPlaceSelection?) -&gt; Unit, onSearchResultsChanged: (List&lt;MapSearchResultUi&gt;) -&gt; Unit, onRouteGuidanceChanged: (NativeRouteGuidanceUi?) -&gt; Unit, onPersistViewport: (SavedMapViewport?) -&gt; Unit, onRenderStateChanged: (MapRenderState) -&gt; Unit, onDiagnosticsChanged: (MapDiagnosticsUi?) -&gt; Unit, onFollowPausedByGesture: () -&gt; Unit, onSnapshotCaptured: (Bitmap?) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MapsScreen.kt$@Composable internal fun OfflineMapPanel( telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, meshOverlay: MeshMapOverlayState, activeMapPack: MapPackRuntime?, supportingOverlayPacks: List&lt;MapPackRuntime&gt;, activeNavigationTarget: MapPlaceSelection?, navigationOrigin: LocationSnapshot?, navigationWaypoints: List&lt;MapPlaceSelection&gt;, selectedRouteAlternativeIndex: Int, selectedPlace: MapPlaceSelection?, followUser: Boolean, headingUp: Boolean, currentViewport: SavedMapViewport?, showGrid: Boolean, mapLabelLocale: MapLabelLocale, searchQuery: String, routeMode: MapRouteMode, snapshotRequestId: Int, zoomInRequestId: Int, zoomOutRequestId: Int, overviewRouteRequestId: Int, resetNorthUpRequestId: Int, togglePerspectiveRequestId: Int, onMapLongPress: (Double, Double) -&gt; Unit, onPlaceSelectionChanged: (MapPlaceSelection?) -&gt; Unit, onSearchResultsChanged: (List&lt;MapSearchResultUi&gt;) -&gt; Unit, onRouteGuidanceChanged: (NativeRouteGuidanceUi?) -&gt; Unit, onPersistViewport: (SavedMapViewport?) -&gt; Unit, onRenderStateChanged: (MapRenderState) -&gt; Unit, onDiagnosticsChanged: (MapDiagnosticsUi?) -&gt; Unit, onFollowPausedByGesture: () -&gt; Unit, onSnapshotCaptured: (Bitmap?) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:MapsScreen.kt$@Composable private fun MapsScreenContent( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenChat: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
     <ID>LongMethod:MapsScreen.kt$internal fun buildTacticalSectorSummary( telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, activeNavigationTarget: MapPlaceSelection?, manualCenter: LatLng?, ): TacticalSectorSummary</ID>
     <ID>LongMethod:MapsScreen.kt$internal fun ensureOfflineLayers(style: Style)</ID>
-    <ID>LongMethod:MapsScreen.kt$internal fun updateOfflineSources( style: Style, telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, activeNavigationTarget: MapPlaceSelection?, selectedPlace: MapPlaceSelection?, activeOverlay: FeatureCollection?, activeOverlayPath: String? = null, activeOverlayGeoJson: String? = null, refreshActiveOverlay: Boolean = true, showGrid: Boolean, currentZoom: Double?, manualCenter: LatLng? = null, navigationRoute: FeatureCollection = emptyFeatureCollection(), alternativeNavigationRoutes: FeatureCollection = emptyFeatureCollection(), maneuverArrow: FeatureCollection = emptyFeatureCollection(), )</ID>
+    <ID>LongMethod:MapsScreen.kt$internal fun updateOfflineSources( style: Style, telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, meshOverlay: MeshMapOverlayState, activeNavigationTarget: MapPlaceSelection?, selectedPlace: MapPlaceSelection?, activeOverlay: FeatureCollection?, activeOverlayPath: String? = null, activeOverlayGeoJson: String? = null, refreshActiveOverlay: Boolean = true, showGrid: Boolean, currentZoom: Double?, manualCenter: LatLng? = null, navigationRoute: FeatureCollection = emptyFeatureCollection(), alternativeNavigationRoutes: FeatureCollection = emptyFeatureCollection(), maneuverArrow: FeatureCollection = emptyFeatureCollection(), )</ID>
     <ID>LongMethod:MapsViewModelLifecycleIntegrationTest.kt$MapsViewModelLifecycleIntegrationTest$@Test fun `multi track import loads the primary trail and archives every track`()</ID>
     <ID>LongMethod:OfflineMapPackResolver.kt$OfflineMapPackResolver$override suspend fun resolvePack(packState: OfflineMapPackState): MapPackRuntime</ID>
+    <ID>LongParameterList:LocationContextProvider.kt$( telemetry: com.vasyl.survivalai.core.common.model.GpsTelemetry, current: com.vasyl.survivalai.core.common.model.LocationSnapshot?, nearest: com.vasyl.survivalai.core.common.model.SavedLocationSummary?, activeTargetContext: NavigationContextTarget?, backtrackTrail: List&lt;com.vasyl.survivalai.core.common.model.LocationSnapshot&gt;, savedTracks: List&lt;com.vasyl.survivalai.core.common.model.SavedMapTrackSummary&gt;, backtrackEnabled: Boolean, nowEpochMillis: Long, )</ID>
     <ID>LongParameterList:MapNavigationCoordinator.kt$( destination: MapPlaceSelection, waypoints: List&lt;MapPlaceSelection&gt;, snappedPoint: Point?, offRouteDistanceMeters: Double?, destinationDistanceMeters: Double, maneuvers: List&lt;NativeRouteManeuverUi&gt;, )</ID>
     <ID>LongParameterList:MapNavigationCoordinator.kt$( telemetry: GpsTelemetry, routeMode: MapRouteMode, snappedPoint: Point?, isOffRoute: Boolean, offRouteDistanceMeters: Double?, remainingDistanceMeters: Double, routeDistanceMeters: Double, headingDegrees: Double, )</ID>
     <ID>LongParameterList:MapNavigationCoordinator.kt$( telemetry: GpsTelemetry, target: MapPlaceSelection?, routeMode: MapRouteMode, navigationOrigin: LocationSnapshot? = null, waypoints: List&lt;MapPlaceSelection&gt; = emptyList(), selectedAlternativeIndex: Int = 0, )</ID>
     <ID>LongParameterList:MapsBottomSheet.kt$( label: String, icon: @Composable () -&gt; Unit, onClick: () -&gt; Unit, highlighted: Boolean = false, enabled: Boolean = true, badgeCount: Int = 0, )</ID>
     <ID>LongParameterList:MapsBottomSheet.kt$( navigation: MapsBottomSheetNavigationUi, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, )</ID>
-    <ID>LongParameterList:MapsBottomSheet.kt$( ui: MapsBottomSheetUi, expanded: Boolean, onToggleExpanded: () -&gt; Unit, onNavigate: () -&gt; Unit, onSaveLocation: () -&gt; Unit, onOpenOfflineMaps: () -&gt; Unit, onToggleGrid: () -&gt; Unit, onOpenPackages: () -&gt; Unit, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>LongParameterList:MapsNavigationScreenContent.kt$( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
-    <ID>LongParameterList:MapsScreen.kt$( style: Style, telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, activeNavigationTarget: MapPlaceSelection?, selectedPlace: MapPlaceSelection?, activeOverlay: FeatureCollection?, activeOverlayPath: String? = null, activeOverlayGeoJson: String? = null, refreshActiveOverlay: Boolean = true, showGrid: Boolean, currentZoom: Double?, manualCenter: LatLng? = null, navigationRoute: FeatureCollection = emptyFeatureCollection(), alternativeNavigationRoutes: FeatureCollection = emptyFeatureCollection(), maneuverArrow: FeatureCollection = emptyFeatureCollection(), )</ID>
+    <ID>LongParameterList:MapsBottomSheet.kt$( ui: MapsBottomSheetUi, expanded: Boolean, onToggleExpanded: () -&gt; Unit, onNavigate: () -&gt; Unit, onSaveLocation: () -&gt; Unit, onOpenOfflineMaps: () -&gt; Unit, onAttachToChat: () -&gt; Unit, onToggleGrid: () -&gt; Unit, onOpenPackages: () -&gt; Unit, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MapsNavigationScreenContent.kt$( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenChat: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:MapsScreen.kt$( style: Style, telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, meshOverlay: MeshMapOverlayState, activeNavigationTarget: MapPlaceSelection?, selectedPlace: MapPlaceSelection?, activeOverlay: FeatureCollection?, activeOverlayPath: String? = null, activeOverlayGeoJson: String? = null, refreshActiveOverlay: Boolean = true, showGrid: Boolean, currentZoom: Double?, manualCenter: LatLng? = null, navigationRoute: FeatureCollection = emptyFeatureCollection(), alternativeNavigationRoutes: FeatureCollection = emptyFeatureCollection(), maneuverArrow: FeatureCollection = emptyFeatureCollection(), )</ID>
     <ID>LongParameterList:MapsScreen.kt$( target: MapPlaceSelection, telemetry: GpsTelemetry, currentFix: LocationSnapshot?, backtrackTrail: List&lt;LocationSnapshot&gt;, activeMapLabel: String, routeGuidance: NativeRouteGuidanceUi? = null, )</ID>
-    <ID>LongParameterList:MapsScreen.kt$( telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, activeMapPack: MapPackRuntime?, supportingOverlayPacks: List&lt;MapPackRuntime&gt;, activeNavigationTarget: MapPlaceSelection?, navigationOrigin: LocationSnapshot?, navigationWaypoints: List&lt;MapPlaceSelection&gt;, selectedRouteAlternativeIndex: Int, selectedPlace: MapPlaceSelection?, followUser: Boolean, headingUp: Boolean, currentViewport: SavedMapViewport?, showGrid: Boolean, mapLabelLocale: MapLabelLocale, searchQuery: String, routeMode: MapRouteMode, snapshotRequestId: Int, zoomInRequestId: Int, zoomOutRequestId: Int, overviewRouteRequestId: Int, resetNorthUpRequestId: Int, togglePerspectiveRequestId: Int, onMapLongPress: (Double, Double) -&gt; Unit, onPlaceSelectionChanged: (MapPlaceSelection?) -&gt; Unit, onSearchResultsChanged: (List&lt;MapSearchResultUi&gt;) -&gt; Unit, onRouteGuidanceChanged: (NativeRouteGuidanceUi?) -&gt; Unit, onPersistViewport: (SavedMapViewport?) -&gt; Unit, onRenderStateChanged: (MapRenderState) -&gt; Unit, onDiagnosticsChanged: (MapDiagnosticsUi?) -&gt; Unit, onFollowPausedByGesture: () -&gt; Unit, onSnapshotCaptured: (Bitmap?) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MapsScreen.kt$( telemetry: GpsTelemetry, savedLocations: List&lt;SavedLocationSummary&gt;, backtrackTrail: List&lt;LocationSnapshot&gt;, meshOverlay: MeshMapOverlayState, activeMapPack: MapPackRuntime?, supportingOverlayPacks: List&lt;MapPackRuntime&gt;, activeNavigationTarget: MapPlaceSelection?, navigationOrigin: LocationSnapshot?, navigationWaypoints: List&lt;MapPlaceSelection&gt;, selectedRouteAlternativeIndex: Int, selectedPlace: MapPlaceSelection?, followUser: Boolean, headingUp: Boolean, currentViewport: SavedMapViewport?, showGrid: Boolean, mapLabelLocale: MapLabelLocale, searchQuery: String, routeMode: MapRouteMode, snapshotRequestId: Int, zoomInRequestId: Int, zoomOutRequestId: Int, overviewRouteRequestId: Int, resetNorthUpRequestId: Int, togglePerspectiveRequestId: Int, onMapLongPress: (Double, Double) -&gt; Unit, onPlaceSelectionChanged: (MapPlaceSelection?) -&gt; Unit, onSearchResultsChanged: (List&lt;MapSearchResultUi&gt;) -&gt; Unit, onRouteGuidanceChanged: (NativeRouteGuidanceUi?) -&gt; Unit, onPersistViewport: (SavedMapViewport?) -&gt; Unit, onRenderStateChanged: (MapRenderState) -&gt; Unit, onDiagnosticsChanged: (MapDiagnosticsUi?) -&gt; Unit, onFollowPausedByGesture: () -&gt; Unit, onSnapshotCaptured: (Bitmap?) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongParameterList:MapsScreen.kt$( uiState: MapsUiState, selectableMapPacks: List&lt;PackSummary&gt;, onSelectPack: (String) -&gt; Unit, onRetryValidation: () -&gt; Unit, onClearInvalidSelection: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>LongParameterList:MapsScreen.kt$( viewModel: MapsViewModel = hiltViewModel(), fullscreen: Boolean = false, onEnterFullscreen: () -&gt; Unit = {}, onExitFullscreen: () -&gt; Unit = {}, onOpenPacks: () -&gt; Unit = {}, onOpenInsightStore: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:MapsScreen.kt$( viewModel: MapsViewModel = hiltViewModel(), fullscreen: Boolean = false, onEnterFullscreen: () -&gt; Unit = {}, onExitFullscreen: () -&gt; Unit = {}, onOpenChat: () -&gt; Unit = {}, onOpenPacks: () -&gt; Unit = {}, onOpenInsightStore: () -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:MapsScreen.kt$( viewModel: MapsViewModel, fullscreen: Boolean, onEnterFullscreen: () -&gt; Unit, onExitFullscreen: () -&gt; Unit, onOpenChat: () -&gt; Unit, onOpenPacks: () -&gt; Unit, onOpenInsightStore: () -&gt; Unit, )</ID>
-    <ID>LongParameterList:MapsScreen.kt$MapsViewModel$( private val mapsRepository: MapsRepository, private val mapsInterchangeRepository: MapsInterchangeRepository, private val mapsRegionalCatalogRepository: MapsRegionalCatalogRepository, private val packsRepository: PacksRepository, private val gpsTracker: OfflineGpsTracker, private val preferencesRepository: AppPreferencesRepository, private val sharedContextAttachmentRepository: SharedContextAttachmentRepository, private val locationContextProvider: LocationContextProvider, private val mapPackLifecycleManager: MapPackLifecycleManager, private val mapPackResolver: MapPackResolver, )</ID>
+    <ID>LongParameterList:MapsScreen.kt$MapsViewModel$( private val mapsRepository: MapsRepository, private val meshMapRepository: MeshMapRepository? = null, private val mapsInterchangeRepository: MapsInterchangeRepository, private val mapsRegionalCatalogRepository: MapsRegionalCatalogRepository, private val packsRepository: PacksRepository, private val gpsTracker: OfflineGpsTracker, private val preferencesRepository: AppPreferencesRepository, private val sharedContextAttachmentRepository: SharedContextAttachmentRepository, private val locationContextProvider: LocationContextProvider, private val mapPackLifecycleManager: MapPackLifecycleManager, private val mapPackResolver: MapPackResolver, )</ID>
     <ID>LoopWithTooManyJumpStatements:MapRenderCoordinator.kt$MapRenderCoordinator$while</ID>
     <ID>LoopWithTooManyJumpStatements:MapsScreen.kt$MapsViewModel$while</ID>
     <ID>MagicNumber:CompassWidget.kt$0.52f</ID>
@@ -74,18 +73,6 @@
     <ID>MagicNumber:CompassWidget.kt$0.74f</ID>
     <ID>MagicNumber:CompassWidget.kt$0.7f</ID>
     <ID>MagicNumber:CompassWidget.kt$0.82f</ID>
-    <ID>MagicNumber:CompassWidget.kt$0x14141C24</ID>
-    <ID>MagicNumber:CompassWidget.kt$0x21FFFFFF</ID>
-    <ID>MagicNumber:CompassWidget.kt$0x22FFFFFF</ID>
-    <ID>MagicNumber:CompassWidget.kt$0x59FFFFFF</ID>
-    <ID>MagicNumber:CompassWidget.kt$0x66D4E1E8</ID>
-    <ID>MagicNumber:CompassWidget.kt$0xAAEDF3F7</ID>
-    <ID>MagicNumber:CompassWidget.kt$0xCFF4FBFF</ID>
-    <ID>MagicNumber:CompassWidget.kt$0xE60C1018</ID>
-    <ID>MagicNumber:CompassWidget.kt$0xFF0C1018</ID>
-    <ID>MagicNumber:CompassWidget.kt$0xFF8D98A2</ID>
-    <ID>MagicNumber:CompassWidget.kt$0xFFD84B4B</ID>
-    <ID>MagicNumber:CompassWidget.kt$0xFFF4FBFF</ID>
     <ID>MagicNumber:CompassWidget.kt$1.2f</ID>
     <ID>MagicNumber:CompassWidget.kt$12</ID>
     <ID>MagicNumber:CompassWidget.kt$3</ID>
@@ -93,7 +80,9 @@
     <ID>MagicNumber:CompassWidget.kt$90.0</ID>
     <ID>MagicNumber:GeoJsonPreviewExtractor.kt$4</ID>
     <ID>MagicNumber:GeoJsonPreviewExtractor.kt$PreviewPointSampler$3</ID>
+    <ID>MagicNumber:MapExperienceModels.kt$180.0</ID>
     <ID>MagicNumber:MapExperienceModels.kt$1_000.0</ID>
+    <ID>MagicNumber:MapExperienceModels.kt$360.0</ID>
     <ID>MagicNumber:MapExperienceModels.kt$60.0</ID>
     <ID>MagicNumber:MapLibreHostView.kt$MapLibreHostView$16</ID>
     <ID>MagicNumber:MapLibreHostView.kt$MapScaleBarView$0.22</ID>
@@ -182,32 +171,10 @@
     <ID>MagicNumber:MapRenderCoordinator.kt$MapRenderCoordinator$84</ID>
     <ID>MagicNumber:MapRenderCoordinator.kt$MapRenderCoordinator$8f</ID>
     <ID>MagicNumber:MapRenderCoordinator.kt$MapRenderCoordinator$9.6</ID>
+    <ID>MagicNumber:MapRenderCoordinator.kt$MapRenderCoordinator$96</ID>
     <ID>MagicNumber:MapsBottomSheet.kt$0.0001</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0x21FFFFFF</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0x52FFFFFF</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0x6FF4FBFF</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0xBFF4FBFF</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0xDFF4FBFF</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0xE60C1018</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0xEA0C1018</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0xFF161C25</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0xFF63D2A3</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0xFFD84B4B</ID>
-    <ID>MagicNumber:MapsBottomSheet.kt$0xFFFF9080</ID>
     <ID>MagicNumber:MapsBottomSheet.kt$1_000.0</ID>
     <ID>MagicNumber:MapsBottomSheet.kt$3</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0x1FFFFFFF</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0x70161C25</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0x80F2C15C</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0x8FF4FBFF</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0x99F4FBFF</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0xBFF4FBFF</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0xDFF4FBFF</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0xE60C1018</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0xF20C1018</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0xFF050B12</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0xFF63D2A3</ID>
-    <ID>MagicNumber:MapsNavigationScreenContent.kt$0xFFF2C15C</ID>
     <ID>MagicNumber:MapsNavigationScreenContent.kt$4</ID>
     <ID>MagicNumber:MapsNavigationScreenContent.kt$5</ID>
     <ID>MagicNumber:MapsScreen.kt$0.000001</ID>
@@ -223,6 +190,7 @@
     <ID>MagicNumber:MapsScreen.kt$0.3</ID>
     <ID>MagicNumber:MapsScreen.kt$0.30f</ID>
     <ID>MagicNumber:MapsScreen.kt$0.35f</ID>
+    <ID>MagicNumber:MapsScreen.kt$0.42f</ID>
     <ID>MagicNumber:MapsScreen.kt$0.6</ID>
     <ID>MagicNumber:MapsScreen.kt$0.62f</ID>
     <ID>MagicNumber:MapsScreen.kt$0.74f</ID>
@@ -233,24 +201,18 @@
     <ID>MagicNumber:MapsScreen.kt$0.96f</ID>
     <ID>MagicNumber:MapsScreen.kt$0.98f</ID>
     <ID>MagicNumber:MapsScreen.kt$0.9f</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xCC07131B</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xCC102B3A</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xCC2D2410</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xCC4D3821</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xFF0C1822</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xFFF4FBFF</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xFFF6FCFF</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xFFF7F1D5</ID>
-    <ID>MagicNumber:MapsScreen.kt$0xFFFFF3C8</ID>
+    <ID>MagicNumber:MapsScreen.kt$1.2f</ID>
     <ID>MagicNumber:MapsScreen.kt$1.35f</ID>
     <ID>MagicNumber:MapsScreen.kt$1.4f</ID>
     <ID>MagicNumber:MapsScreen.kt$1.5</ID>
+    <ID>MagicNumber:MapsScreen.kt$1.6f</ID>
     <ID>MagicNumber:MapsScreen.kt$1.8f</ID>
     <ID>MagicNumber:MapsScreen.kt$10.0</ID>
     <ID>MagicNumber:MapsScreen.kt$10.5</ID>
     <ID>MagicNumber:MapsScreen.kt$100</ID>
     <ID>MagicNumber:MapsScreen.kt$10_000.0</ID>
     <ID>MagicNumber:MapsScreen.kt$11.5</ID>
+    <ID>MagicNumber:MapsScreen.kt$11f</ID>
     <ID>MagicNumber:MapsScreen.kt$12.5</ID>
     <ID>MagicNumber:MapsScreen.kt$128</ID>
     <ID>MagicNumber:MapsScreen.kt$12f</ID>
@@ -286,6 +248,7 @@
     <ID>MagicNumber:MapsScreen.kt$5.5f</ID>
     <ID>MagicNumber:MapsScreen.kt$6</ID>
     <ID>MagicNumber:MapsScreen.kt$6.0</ID>
+    <ID>MagicNumber:MapsScreen.kt$6.0f</ID>
     <ID>MagicNumber:MapsScreen.kt$6.5</ID>
     <ID>MagicNumber:MapsScreen.kt$7.0</ID>
     <ID>MagicNumber:MapsScreen.kt$7.0f</ID>
@@ -297,16 +260,30 @@
     <ID>MagicNumber:MapsScreen.kt$80_000.0</ID>
     <ID>MagicNumber:MapsScreen.kt$90.0</ID>
     <ID>MagicNumber:MapsScreen.kt$MapsViewModel$5_000</ID>
+    <ID>MagicNumber:OfflineArchiveTileProvider.kt$OfflineArchiveTileProvider.ArchiveTileInterceptor$200</ID>
+    <ID>MagicNumber:OfflineArchiveTileProvider.kt$OfflineArchiveTileProvider.ArchiveTileInterceptor$3</ID>
+    <ID>MagicNumber:OfflineArchiveTileProvider.kt$OfflineArchiveTileProvider.ArchiveTileInterceptor$4</ID>
+    <ID>MagicNumber:OfflineArchiveTileProvider.kt$OfflineArchiveTileProvider.ArchiveTileInterceptor$404</ID>
+    <ID>MagicNumber:OfflineArchiveTileProvider.kt$OfflineArchiveTileProvider.ArchiveTileInterceptor$5</ID>
+    <ID>MagicNumber:OfflineMapPackResolver.kt$180.0</ID>
+    <ID>MagicNumber:OfflineMapPackResolver.kt$360.0</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$0x47</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$0x4E</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$0x50</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$3</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$3L</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$PmtilesTileReader$0xFF</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$PmtilesTileReader$16</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$PmtilesTileReader$40</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$PmtilesTileReader$56</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$PmtilesTileReader$8</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$VarintCursor$0x7F</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$VarintCursor$0x80</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$VarintCursor$0xFF</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$VarintCursor$63</ID>
+    <ID>MagicNumber:OfflineTileReaders.kt$VarintCursor$7</ID>
     <ID>MagicNumber:StatusPillRow.kt$0.18f</ID>
     <ID>MagicNumber:StatusPillRow.kt$0.35f</ID>
-    <ID>MagicNumber:StatusPillRow.kt$0x1FFFFFFF</ID>
-    <ID>MagicNumber:StatusPillRow.kt$0x40FFFFFF</ID>
-    <ID>MagicNumber:StatusPillRow.kt$0xBFF4FBFF</ID>
-    <ID>MagicNumber:StatusPillRow.kt$0xDFF4FBFF</ID>
-    <ID>MagicNumber:StatusPillRow.kt$0xE60C1018</ID>
-    <ID>MagicNumber:StatusPillRow.kt$0xFF57D39B</ID>
-    <ID>MagicNumber:StatusPillRow.kt$0xFF9CE5C4</ID>
-    <ID>MagicNumber:StatusPillRow.kt$0xFFF2C15C</ID>
     <ID>MagicNumber:StatusPillRow.kt$20f</ID>
     <ID>MagicNumber:StatusPillRow.kt$3</ID>
     <ID>MagicNumber:StatusPillRow.kt$4</ID>
@@ -335,6 +312,7 @@
     <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$"Imported ${archivedTracks.size} track(s) from ${result.sourceLabel}. Loaded ${primaryTrackTitle ?: "the primary track"} into the backtrack trail."</ID>
     <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$"Imported ${primaryTrack.points.size} track point(s) into the backtrack trail and archived ${archivedTracks.single().title}."</ID>
     <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$"Waypoint ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(snapshot.capturedAtEpochMillis))}"</ID>
+    <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$)</ID>
     <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$zoom = uiState.value.currentViewport?.zoom ?: uiState.value.activePack?.center?.zoom ?: DEFAULT_MANUAL_SEARCH_ZOOM</ID>
     <ID>MaxLineLength:MapsScreen.kt$Text(text = group.label, style = MaterialTheme.typography.labelLarge)</ID>
     <ID>MaxLineLength:MapsScreen.kt$Text(text = option.title, style = MaterialTheme.typography.labelLarge)</ID>
@@ -351,6 +329,7 @@
     <ID>MaxLineLength:MapsScreen.kt$modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)</ID>
     <ID>MaxLineLength:MapsScreen.kt$onClick = { viewModel.queueSavedTrackForChat(track.id, onOpenChat) }</ID>
     <ID>MaxLineLength:MapsScreen.kt$onClick = { viewModel.queueWaypointForChat(location.id, onOpenChat) }</ID>
+    <ID>MaxLineLength:MapsScreen.kt$private</ID>
     <ID>MaxLineLength:MapsScreen.kt$selector.selectedGroupLabel == null || option.groupLabel == selector.selectedGroupLabel</ID>
     <ID>MaxLineLength:MapsScreen.kt$text = "${option.regionLabel} | ${option.sizeBytes.toReadableSize()} | ${option.providerLabel}"</ID>
     <ID>MaxLineLength:MapsScreen.kt$text = "${pipelineStatus.installLabel} | ${pipelineStatus.activationLabel} | ${pipelineStatus.renderLabel}"</ID>
@@ -361,15 +340,19 @@
     <ID>MaxLineLength:MapsScreen.kt$text = if (selector.downloadingOptionId != null) "Cancel" else "Open Packs"</ID>
     <ID>MaxLineLength:MapsScreen.kt$text = if (selector.downloadingOptionId != null) "Downloading..." else "Download Region"</ID>
     <ID>MaxLineLength:MapsScreen.kt$trailExportLauncher.launch(suggestedTrackExportFileName(track))</ID>
+    <ID>MaxLineLength:MapsScreen.kt$val</ID>
     <ID>MaxLineLength:MapsScreen.kt$value = "${pipelineStatus.validationLabel} | ${pipelineStatus.activationLabel} | ${pipelineStatus.renderLabel}"</ID>
     <ID>MaxLineLength:MapsScreen.kt$viewModel.showMessage("Viewport moved to ${formatCoordinates(coordinates.latitude, coordinates.longitude)}.")</ID>
+    <ID>MaxLineLength:MapsViewModelLifecycleIntegrationTest.kt$MapsViewModelLifecycleIntegrationTest$assertEquals("Current coordinates attached. Opening Agent for a location-aware prompt.", queuedState.message)</ID>
     <ID>MaxLineLength:MapsViewModelLifecycleIntegrationTest.kt$MapsViewModelLifecycleIntegrationTest$regionalOption(id = "ca-bc", groupLabel = "Canada", regionLabel = "British Columbia", description = "Available")</ID>
     <ID>MaxLineLength:MapsViewModelLifecycleIntegrationTest.kt$MapsViewModelLifecycleIntegrationTest$regionalOption(id = "ca-on", groupLabel = "Canada", regionLabel = "Ontario", description = "Available")</ID>
     <ID>MaxLineLength:MapsViewModelLifecycleIntegrationTest.kt$MapsViewModelLifecycleIntegrationTest.&lt;no name provided&gt;$override suspend</ID>
+    <ID>MaxLineLength:OfflineGpsTracker.kt$)</ID>
     <ID>MaxLineLength:OfflineMapPackResolver.kt$OfflineMapPackResolver$"Offline map runtime resolved for ${packState.pack.id} overlayFeatures=${overlayFeatures?.features().orEmpty().size} overlayBytes=${overlayFile?.length() ?: 0L}"</ID>
     <ID>MaxLineLength:OfflineMapPackResolver.kt$OfflineMapPackResolver$Log.w(TAG, "Offline map runtime resolution failed for ${packState.pack.id}: ${runtimeErrors.joinToString()}")</ID>
     <ID>MaxLineLength:OfflineMapPackResolver.kt$OfflineMapPackResolver$isActive = packState.lifecycleStatus == com.vasyl.survivalai.core.common.model.OfflineMapPackLifecycleStatus.Active</ID>
     <ID>MaxLineLength:OfflineMapPackResolverTest.kt$OfflineMapPackResolverTest$"[[[$offset,$offset],[${offset + 0.01},$offset],[${offset + 0.01},${offset + 0.01}],[$offset,${offset + 0.01}],[$offset,$offset]]],"</ID>
+    <ID>MaxLineLength:OfflineMapPackResolverTest.kt$OfflineMapPackResolverTest$assertTrue(runtime.validationErrors.contains("The resolved style bundle is not a valid MapLibre style JSON at runtime."))</ID>
     <ID>NestedBlockDepth:GeoJsonPreviewExtractor.kt$private fun parsePreviewMultiPolygon(reader: JsonReader): Geometry?</ID>
     <ID>NestedBlockDepth:MapExperienceModels.kt$internal fun buildSearchResults( query: String, savedLocations: List&lt;SavedLocationSummary&gt;, telemetry: GpsTelemetry, ): List&lt;MapSearchResultUi&gt;</ID>
     <ID>NestedBlockDepth:MapsInterchangeRepository.kt$private fun parseGpxPlaces(content: String): List&lt;ImportedMapPlace&gt;</ID>
@@ -402,6 +385,7 @@
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$private fun extractStreetLabelAnchors(pack: MapPackRuntime?): List&lt;StreetLabelAnchor&gt;</ID>
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$private fun refreshOverlayAnnotations(forceRefresh: Boolean = false)</ID>
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$private fun updateProjectedStreetLabels()</ID>
+    <ID>ReturnCount:MapRenderCoordinator.kt$internal fun recoverRenderStateAfterSuccessfulIdle( current: MapRenderState, activePack: MapPackRuntime?, styleLoaded: Boolean, fallbackWhenNoRenderablePack: MapRenderState?, ): MapRenderState</ID>
     <ID>ReturnCount:MapRenderCoordinator.kt$private fun resolveOverlayAnnotationAnchor( runtimes: List&lt;MapPackRuntime&gt;, overlayFeatures: FeatureCollection?, ): LatLng?</ID>
     <ID>ReturnCount:MapsInterchangeRepository.kt$private fun parseGeoJsonFeature(feature: JSONObject?): ImportedMapPlace?</ID>
     <ID>ReturnCount:MapsInterchangeRepository.kt$private fun parseGeoJsonLineString( geometry: JSONObject?, fallbackStartEpochMillis: Long, ): List&lt;LocationSnapshot&gt;</ID>
@@ -419,19 +403,29 @@
     <ID>ReturnCount:MapsScreen.kt$internal fun shouldSeedManualViewportFromLiveFix( liveFix: LocationSnapshot?, currentViewport: SavedMapViewport?, activePack: MapPackRuntime?, ): Boolean</ID>
     <ID>ReturnCount:MapsScreen.kt$internal fun smoothFollowViewportBearing( previousBearing: Double?, targetBearing: Double?, ): Double?</ID>
     <ID>ReturnCount:MapsScreen.kt$private fun buildNavigationFeatureCollection( telemetry: GpsTelemetry, activeNavigationTarget: MapPlaceSelection?, ): FeatureCollection</ID>
+    <ID>ReturnCount:OfflineArchiveTileProvider.kt$OfflineArchiveTileProvider$fun register(runtime: MapPackRuntime?)</ID>
+    <ID>ReturnCount:OfflineArchiveTileProvider.kt$OfflineArchiveTileProvider.ArchiveTileInterceptor$override fun intercept(chain: Interceptor.Chain): Response</ID>
     <ID>ReturnCount:OfflineGpsTracker.kt$OfflineGpsTracker$@SuppressLint("MissingPermission") fun startTracking()</ID>
+    <ID>ReturnCount:OfflineGpsTracker.kt$OfflineGpsTracker$fun currentSnapshotOrLastKnown(): LocationSnapshot?</ID>
+    <ID>ReturnCount:OfflineMapPackResolver.kt$private fun deriveLongitudeBounds(longitudes: List&lt;Double&gt;): Pair&lt;Double, Double&gt;</ID>
+    <ID>ReturnCount:OfflineTileReaders.kt$MbtilesTileReader$override fun tile(z: Int, x: Int, y: Int): OfflineTile?</ID>
+    <ID>ReturnCount:OfflineTileReaders.kt$MbtilesTileReader$private fun queryTile(z: Int, x: Int, y: Int): ByteArray?</ID>
+    <ID>ReturnCount:OfflineTileReaders.kt$PmtilesTileReader$override fun tile(z: Int, x: Int, y: Int): OfflineTile?</ID>
+    <ID>ReturnCount:OfflineTileReaders.kt$PmtilesTileReader$private fun readDirectory(offset: Long, length: Long): List&lt;PmtilesDirectoryEntry&gt;</ID>
     <ID>ReturnCount:StatusPillRow.kt$private fun GpsTelemetry.coordinateLabel(): String</ID>
     <ID>SpreadOperator:MapRenderCoordinator.kt$MapRenderCoordinator$(screenPoint, *ACTIVE_PACK_RENDER_LAYER_IDS)</ID>
     <ID>TooManyFunctions:GeoJsonPreviewExtractor.kt$com.vasyl.survivalai.feature.maps.GeoJsonPreviewExtractor.kt</ID>
     <ID>TooManyFunctions:MapExperienceModels.kt$com.vasyl.survivalai.feature.maps.MapExperienceModels.kt</ID>
     <ID>TooManyFunctions:MapNavigationCoordinator.kt$com.vasyl.survivalai.feature.maps.MapNavigationCoordinator.kt</ID>
     <ID>TooManyFunctions:MapRenderCoordinator.kt$MapRenderCoordinator : MapsRuntimeEngine</ID>
+    <ID>TooManyFunctions:MapRenderCoordinator.kt$com.vasyl.survivalai.feature.maps.MapRenderCoordinator.kt</ID>
     <ID>TooManyFunctions:MapsBottomSheet.kt$com.vasyl.survivalai.feature.maps.MapsBottomSheet.kt</ID>
     <ID>TooManyFunctions:MapsInterchangeRepository.kt$com.vasyl.survivalai.feature.maps.MapsInterchangeRepository.kt</ID>
     <ID>TooManyFunctions:MapsRuntimeEngine.kt$MapsRuntimeEngine</ID>
     <ID>TooManyFunctions:MapsScreen.kt$MapsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:MapsScreen.kt$com.vasyl.survivalai.feature.maps.MapsScreen.kt</ID>
     <ID>TooManyFunctions:OfflineGpsTracker.kt$OfflineGpsTracker</ID>
+    <ID>TooManyFunctions:OfflineTileReaders.kt$com.vasyl.survivalai.feature.maps.OfflineTileReaders.kt</ID>
     <ID>TopLevelPropertyNaming:MapsScreen.kt$const val mapsFullscreenRoute = "maps/fullscreen"</ID>
     <ID>TopLevelPropertyNaming:MapsScreen.kt$const val mapsRoute = "maps"</ID>
     <ID>UnusedPrivateMember:MapsAttachmentSummaryTest.kt$MapsAttachmentSummaryTest$private fun mapPack(id: String): PackSummary</ID>
