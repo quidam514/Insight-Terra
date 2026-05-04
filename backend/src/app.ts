@@ -6,6 +6,7 @@ import { registerBackendCors } from "./plugins/cors.js";
 import { registerBackendErrorHandling } from "./plugins/errors.js";
 import { registerCatalogRoutes } from "./routes/catalog.js";
 import { registerHealthRoutes } from "./routes/health.js";
+import { registerApiSecurityHeaders } from "../../shared/package-store/securityHeaders.mjs";
 
 type BuildBackendAppOverrides = {
     fetchImpl?: typeof fetch;
@@ -19,12 +20,13 @@ export function buildBackendApp(
     const env = loadBackendEnv(environment);
     const app = Fastify({ logger: true });
 
-    void registerBackendCors(app, {
+    registerBackendCors(app, {
         allowedOrigins: env.corsAllowedOrigins,
     });
-    void registerBackendErrorHandling(app);
-    void registerHealthRoutes(app);
-    void registerCatalogRoutes(app, {
+    registerApiSecurityHeaders(app);
+    registerBackendErrorHandling(app);
+    registerHealthRoutes(app);
+    registerCatalogRoutes(app, {
         packsDirectory: env.packsDirectory,
         publicBaseUrl: env.publicBaseUrl,
         fetchImpl: overrides.fetchImpl,

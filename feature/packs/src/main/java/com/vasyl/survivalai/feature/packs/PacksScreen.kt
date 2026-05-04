@@ -1724,7 +1724,6 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                     downloading = isDirectDownload && storePack.id in uiState.downloadingPackIds,
                     downloadProgress = if (isDirectDownload) uiState.downloadProgressByPackId[storePack.id] else null,
                     actionText = when {
-                        storePack.deliveryMode == PackStoreDeliveryMode.Placeholder -> "Coming Soon"
                         storePack.deliveryMode == PackStoreDeliveryMode.ExternalCatalog &&
                             storePack.category == PackCategory.Maps -> "Build Download Job"
                         storePack.deliveryMode == PackStoreDeliveryMode.ExternalCatalog &&
@@ -1737,7 +1736,6 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                         PackStoreDeliveryMode.DirectDownload ->
                             storePack.id !in uiState.downloadingPackIds && uiState.packs.none { it.id == storePack.id }
                         PackStoreDeliveryMode.ExternalCatalog -> true
-                        PackStoreDeliveryMode.Placeholder -> false
                     },
                     onPrimaryAction = {
                         when (storePack.deliveryMode) {
@@ -1747,7 +1745,6 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                                 PackCategory.KnowledgeVault -> viewModel.openKnowledgeVaultSourceSelector(storePack.id)
                                 PackCategory.Llm -> Unit
                             }
-                            PackStoreDeliveryMode.Placeholder -> Unit
                         }
                     },
                 )

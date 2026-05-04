@@ -45,7 +45,7 @@ const wikipediaFileNamePattern =
     /^(wikipedia_en_.+)_((?:19|20)\d{2}-\d{2})\.(zim(?:[a-z]{2})?)$/;
 
 const wikipediaArchiveWarning =
-    "ZIM knowledge-vault archive from Wikimedia dumps. The current Android client installs it into local vault storage and treats it as a packaged knowledge source; article-level ZIM browsing is not implemented yet.";
+    "ZIM knowledge-vault archive from Wikimedia dumps. The current Android client installs it into local vault storage and treats it as a packaged knowledge source without article-level ZIM browsing.";
 
 export async function getKnowledgeVaultSourceOptions(
     packId: string,

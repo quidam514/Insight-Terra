@@ -629,10 +629,18 @@ internal fun HomeScreenContent(
     uiState: HomeUiState,
     onAction: (HomeAction) -> Unit,
 ) {
-    val sections = remember(uiState.agentSetupRequired, uiState.activeMapName, uiState.recentSession) {
+    val sections = remember(
+        uiState.agentSetupRequired,
+        uiState.activeMapName,
+        uiState.recentSession,
+        uiState.quickActions,
+    ) {
         buildList {
             add(HomeSection.Status)
             add(HomeSection.Continue)
+            if (uiState.quickActions.isNotEmpty()) {
+                add(HomeSection.QuickActions)
+            }
             add(HomeSection.Assistant)
             add(HomeSection.Readiness)
             if (uiState.recentSession != null && uiState.activeMapName != null) {
@@ -655,6 +663,10 @@ internal fun HomeScreenContent(
                     when (section) {
                         HomeSection.Status -> StatusBarCard(uiState = uiState)
                         HomeSection.Continue -> ContinueContextCard(uiState = uiState, onAction = onAction)
+                        HomeSection.QuickActions -> QuickActionsCard(
+                            actions = uiState.quickActions,
+                            onAction = onAction,
+                        )
                         HomeSection.Assistant -> AssistantStatusCard(uiState = uiState, onAction = onAction)
                         HomeSection.Readiness -> AppReadinessCard(uiState = uiState, onAction = onAction)
                         HomeSection.RecentActivity -> RecentActivityCard(
@@ -671,6 +683,7 @@ internal fun HomeScreenContent(
 private enum class HomeSection {
     Status,
     Continue,
+    QuickActions,
     Assistant,
     Readiness,
     RecentActivity,
@@ -787,7 +800,9 @@ private fun StatusBarCard(uiState: HomeUiState) {
         formatSummaryCoordinateLines(uiState.gpsState.latitude, uiState.gpsState.longitude)
     }
     DashboardCard(
-        modifier = Modifier.heightIn(min = 132.dp),
+        modifier = Modifier
+            .heightIn(min = 132.dp)
+            .testTag("home_dashboard_header"),
         backgroundColor = HomeHeaderSurface,
         contentPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp),
         glossy = true,
@@ -931,6 +946,80 @@ private fun StatusBarCard(uiState: HomeUiState) {
                     fontFamily = DmMonoFamily,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionsCard(
+    actions: List<QuickActionChip>,
+    onAction: (HomeAction) -> Unit,
+) {
+    DashboardCard(
+        backgroundColor = HomeSurface,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions.forEach { action ->
+                QuickActionButton(
+                    action = action,
+                    onClick = { onAction(action.action) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionButton(
+    action: QuickActionChip,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = if (action.active) {
+        pillColorsForTone(HomeTone.Ready)
+    } else {
+        PillColors(HomeNeutralChip, TerraInfoRing, TextSecondary)
+    }
+    Surface(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .testTag("home_chip_${action.action.name}"),
+        color = colors.background,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, colors.border),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = iconForGlyph(action.icon),
+                contentDescription = null,
+                tint = colors.content,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = action.label,
+                color = colors.content,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = OutfitFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

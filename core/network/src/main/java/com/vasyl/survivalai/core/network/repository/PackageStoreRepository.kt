@@ -634,7 +634,6 @@ class PackageStoreRepository @Inject constructor(
     private fun String.toDeliveryModeOrNull(): PackStoreDeliveryMode? = when (trim().lowercase()) {
         "direct_download", "direct-download", "download" -> PackStoreDeliveryMode.DirectDownload
         "external_catalog", "external-catalog", "external" -> PackStoreDeliveryMode.ExternalCatalog
-        "placeholder", "coming_soon", "coming-soon" -> PackStoreDeliveryMode.Placeholder
         else -> null
     }
 
@@ -681,7 +680,6 @@ internal fun PackManifestDto.toPackStoreSummaryOrNull(): PackStoreSummary? {
     val deliveryMode = when (deliveryMode.trim().lowercase()) {
         "direct_download", "direct-download", "download" -> PackStoreDeliveryMode.DirectDownload
         "external_catalog", "external-catalog", "external" -> PackStoreDeliveryMode.ExternalCatalog
-        "placeholder", "coming_soon", "coming-soon" -> PackStoreDeliveryMode.Placeholder
         else -> return null
     }
     return PackStoreSummary(

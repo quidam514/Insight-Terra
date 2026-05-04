@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
-export async function registerHealthRoutes(app: FastifyInstance) {
+export function registerHealthRoutes(app: FastifyInstance) {
     const healthPayload = {
         status: "ok",
         service: "insight-terra-backend",

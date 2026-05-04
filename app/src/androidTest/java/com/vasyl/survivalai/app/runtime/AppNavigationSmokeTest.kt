@@ -7,20 +7,20 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vasyl.survivalai.app.MainActivity
 import org.junit.Assert.assertTrue
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
@@ -29,20 +29,24 @@ class AppNavigationSmokeTest {
         const val CHAT_COMPOSER_TAG = "chat_composer"
     }
 
-    @get:Rule
-    val composeRule = createEmptyComposeRule()
-
-    private var scenario: ActivityScenario<MainActivity>? = null
-
-    @After
-    fun tearDown() {
-        scenario?.close()
-        scenario = null
+    private val preferencesResetRule = object : ExternalResource() {
+        override fun before() {
+            clearPreferences()
+        }
     }
+
+    private val activityRule = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val ruleChain: RuleChain = RuleChain
+        .outerRule(preferencesResetRule)
+        .around(activityRule)
+
+    private val composeRule get() = activityRule
 
     @Test
     fun onboardingRouteRendersWhenSetupIsIncomplete() {
-        launchApp(completeOnboarding = false)
+        waitForAppEntry()
 
         composeRule.waitUntil(timeoutMillis = 20_000) {
             hasText("Launch System")
@@ -52,7 +56,7 @@ class AppNavigationSmokeTest {
 
     @Test
     fun onboardingRouteDrawsVisibleContentWhenSetupIsIncomplete() {
-        launchApp(completeOnboarding = false)
+        waitForAppEntry()
         composeRule.waitUntil(timeoutMillis = 20_000) {
             hasText("Launch System")
         }
@@ -70,7 +74,7 @@ class AppNavigationSmokeTest {
 
     @Test
     fun settingsCanOpenPackageStoreFromMainShell() {
-        launchApp(completeOnboarding = true)
+        completeOnboardingIfShown()
 
         composeRule.onNodeWithContentDescription("Settings").performClick()
         composeRule.onNodeWithText("Packages").performClick()
@@ -81,7 +85,7 @@ class AppNavigationSmokeTest {
 
     @Test
     fun chatTabShowsComposerSurface() {
-        launchApp(completeOnboarding = true)
+        completeOnboardingIfShown()
 
         composeRule.onNodeWithContentDescription("Agent").performClick()
         composeRule.onNodeWithTag(CHAT_COMPOSER_TAG).assertIsDisplayed()
@@ -89,7 +93,7 @@ class AppNavigationSmokeTest {
 
     @Test
     fun mapsTabRendersSearchAndOverlayChrome() {
-        launchApp(completeOnboarding = true)
+        completeOnboardingIfShown()
 
         composeRule.onNodeWithContentDescription("Maps").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
@@ -98,32 +102,37 @@ class AppNavigationSmokeTest {
         composeRule.onNodeWithText("Search places or coordinates").assertIsDisplayed()
     }
 
-    private fun launchApp(completeOnboarding: Boolean) {
+    private fun clearPreferences() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val datastoreDir = context.filesDir.parentFile?.resolve("datastore")
         datastoreDir?.resolve("survival_preferences.preferences_pb")?.delete()
         datastoreDir?.resolve("survival_preferences.preferences_pb.preferences_pb")?.delete()
-        scenario = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    private fun waitForAppEntry() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasTag("home_header_logo") || hasText("Launch System")
+            hasTag("home_dashboard_header") || hasText("Launch System")
         }
-        if (!completeOnboarding) {
-            return
-        }
+    }
+
+    private fun completeOnboardingIfShown() {
+        waitForAppEntry()
 
         if (hasText("Launch System")) {
             composeRule.onNodeWithText("Launch System", useUnmergedTree = true).performClick()
             composeRule.waitUntil(timeoutMillis = 20_000) {
-                hasTag("home_header_logo")
+                hasTag("home_dashboard_header")
             }
         }
     }
 
-    private fun hasTag(tag: String): Boolean =
+    private fun hasTag(tag: String): Boolean = runCatching {
         composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    }.getOrDefault(false)
 
-    private fun hasText(text: String): Boolean =
+    private fun hasText(text: String): Boolean = runCatching {
         composeRule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    }.getOrDefault(false)
 
     private fun countPixelsDifferentFrom(backgroundArgb: Int): Int {
         val pixelMap = composeRule.onRoot().captureToImage().toPixelMap()

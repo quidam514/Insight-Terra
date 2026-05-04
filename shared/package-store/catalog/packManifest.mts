@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { resolvePackageStoreChildPath } from "../pathSafety.mjs";
 
-export type PackageStoreDeliveryMode = "direct_download" | "external_catalog" | "placeholder";
+export type PackageStoreDeliveryMode = "direct_download" | "external_catalog";
 
 export type PackageStoreManifestDownloadPart = {
     fileName: string;

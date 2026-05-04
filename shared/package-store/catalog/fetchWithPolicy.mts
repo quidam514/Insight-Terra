@@ -13,6 +13,18 @@ type FetchPolicyOptions = {
 };
 
 const defaultTimeoutMs = 15_000;
+const defaultMaxAttempts = 2;
+const retryDelayMs = 150;
+
+class FetchAttemptError extends Error {
+    readonly retryable: boolean;
+
+    constructor(message: string, retryable: boolean, options?: { cause?: unknown }) {
+        super(message, options);
+        this.name = "FetchAttemptError";
+        this.retryable = retryable;
+    }
+}
 
 export async function fetchJsonWithPolicy<T>(
     url: string,
@@ -46,25 +58,51 @@ async function fetchWithPolicy(
 ): Promise<Response> {
     const fetchImpl = options.fetchImpl ?? fetch;
     const timeoutMs = options.timeoutMs ?? defaultTimeoutMs;
+    let lastError: unknown;
 
-    try {
-        const response = await fetchImpl(url, {
-            headers: {
-                accept: options.accept,
-            },
-            signal: AbortSignal.timeout(timeoutMs),
-        });
-        if (!response.ok) {
-            throw upstreamUnavailable(options.failureMessage);
+    for (let attempt = 1; attempt <= defaultMaxAttempts; attempt += 1) {
+        try {
+            const response = await fetchImpl(url, {
+                headers: {
+                    accept: options.accept,
+                },
+                signal: AbortSignal.timeout(timeoutMs),
+            });
+            if (!response.ok) {
+                await response.body?.cancel();
+                throw new FetchAttemptError(
+                    `Upstream request failed with HTTP ${response.status}.`,
+                    response.status === 429 || response.status >= 500,
+                );
+            }
+            return response;
+        } catch (error) {
+            if (error instanceof PackageStoreHttpError) {
+                throw error;
+            }
+
+            lastError = error;
+            const retryable = isRetryableFetchError(error);
+            if (!retryable || attempt === defaultMaxAttempts) {
+                break;
+            }
+            await delay(retryDelayMs * attempt);
         }
-        return response;
-    } catch (error) {
-        if (error instanceof PackageStoreHttpError) {
-            throw error;
-        }
-        if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
-            throw upstreamUnavailable(options.failureMessage, error);
-        }
-        throw upstreamUnavailable(options.failureMessage, error);
     }
+
+    throw upstreamUnavailable(options.failureMessage, lastError);
+}
+
+function isRetryableFetchError(error: unknown): boolean {
+    if (error instanceof FetchAttemptError) {
+        return error.retryable;
+    }
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+        return true;
+    }
+    return true;
+}
+
+function delay(milliseconds: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }

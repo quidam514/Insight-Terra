@@ -21,7 +21,11 @@ type GeoBoundaryCacheEntry = {
 };
 
 const defaultRequestTimeoutMs = 120_000;
+const defaultRequestAttempts = 3;
+const defaultRetryDelayMs = 750;
 const requestTimeoutMs = parseRequestTimeoutMs(process.env.SOURCE_VERIFY_TIMEOUT_MS);
+const requestAttempts = parsePositiveInteger(process.env.SOURCE_VERIFY_ATTEMPTS, defaultRequestAttempts);
+const retryDelayMs = parsePositiveInteger(process.env.SOURCE_VERIFY_RETRY_DELAY_MS, defaultRetryDelayMs);
 const byteRangeStatuses = new Set([200, 206]);
 const requestHeaders = {
     "user-agent": "InsightTerraSourceVerifier/1.0",
@@ -260,11 +264,15 @@ function dedupeResults(results: VerificationResult[]): VerificationResult[] {
 }
 
 function parseRequestTimeoutMs(value: string | undefined): number {
+    return parsePositiveInteger(value, defaultRequestTimeoutMs);
+}
+
+function parsePositiveInteger(value: string | undefined, fallback: number): number {
     const parsed = Number(value);
     if (!value || !Number.isFinite(parsed) || parsed <= 0) {
-        return defaultRequestTimeoutMs;
+        return fallback;
     }
-    return parsed;
+    return Math.floor(parsed);
 }
 
 async function fetchForVerification(
@@ -272,15 +280,50 @@ async function fetchForVerification(
     label: string,
     init: RequestInit,
 ): Promise<Response> {
-    try {
-        return await fetch(url, {
-            ...init,
-            signal: AbortSignal.timeout(requestTimeoutMs),
-        });
-    } catch (error) {
-        const detail = error instanceof Error ? error.message : String(error);
-        throw new Error(`${label} request failed after ${requestTimeoutMs}ms for ${url}: ${detail}`);
+    let lastError: unknown;
+
+    for (let attempt = 1; attempt <= requestAttempts; attempt += 1) {
+        try {
+            const response = await fetch(url, {
+                ...init,
+                signal: AbortSignal.timeout(requestTimeoutMs),
+            });
+
+            if (attempt < requestAttempts && isRetryableStatus(response.status)) {
+                await response.body?.cancel();
+                await delay(retryDelayMs * attempt);
+                continue;
+            }
+
+            return response;
+        } catch (error) {
+            lastError = error;
+            if (attempt === requestAttempts || !isRetryableFetchError(error)) {
+                break;
+            }
+            await delay(retryDelayMs * attempt);
+        }
     }
+
+    const detail = lastError instanceof Error ? lastError.message : String(lastError);
+    throw new Error(
+        `${label} request failed after ${requestAttempts} attempt(s) of ${requestTimeoutMs}ms for ${url}: ${detail}`,
+    );
+}
+
+function isRetryableStatus(status: number): boolean {
+    return status === 408 || status === 429 || status >= 500;
+}
+
+function isRetryableFetchError(error: unknown): boolean {
+    if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
+        return true;
+    }
+    return true;
+}
+
+function delay(milliseconds: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 main().catch((error) => {

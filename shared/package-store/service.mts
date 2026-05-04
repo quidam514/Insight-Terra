@@ -4,6 +4,7 @@ import {
     invalidRequest,
     notFound,
     unsupportedOperation,
+    tooManyRequests,
     upstreamUnavailable,
     type PackageStoreHttpError,
 } from "./http.mjs";
@@ -40,6 +41,29 @@ type ReplyLike = {
     send: (payload: unknown) => unknown;
 };
 
+type RequestLike = {
+    body?: unknown;
+    headers?: Record<string, unknown>;
+    ip?: string;
+    params?: unknown;
+};
+
+type DeviceCapability = {
+    ramGb: number;
+    storageGb: number;
+    abi: string;
+};
+
+const downloadUrlTtlSeconds = 3600;
+const identifierPattern = /^[A-Za-z0-9._-]+$/;
+const maxIdentifierLength = 160;
+const maxDeviceRamGb = 2_048;
+const maxDeviceStorageGb = 1_000_000;
+const maxDeviceAbiLength = 64;
+const mutationRateLimitWindowMs = 60_000;
+const mutationRateLimitMaxRequests = 120;
+const mutationRateLimitBuckets = new Map<string, { count: number; resetAt: number }>();
+
 function normalizeRoutePrefixes(routePrefixes: readonly string[] | undefined): readonly string[] {
     const candidates = routePrefixes?.length ? routePrefixes : [""];
     return Array.from(new Set(
@@ -64,7 +88,7 @@ function registerRoute(
     }
 }
 
-export async function registerPackageCatalogRoutes(
+export function registerPackageCatalogRoutes(
     app: AppLike,
     options: PackageCatalogRouteOptions,
 ) {
@@ -82,18 +106,19 @@ export async function registerPackageCatalogRoutes(
             .reduce((total, item) => total + getRenderableMapSourceOptions(item.id, options.publicBaseUrl).length, 0),
         knowledgeVaultCatalogs: packManifest.filter((item) => item.category === "knowledge_vault").length,
     });
-    const getMapSourceOptionsRoute = async (request: { params: unknown }) => {
+    const getMapSourceOptionsRoute = async (request: RequestLike) => {
         const params = parseStringParams(request.params, ["packId"]);
         return getRenderableMapSourceOptions(params.packId, options.publicBaseUrl);
     };
-    const getKnowledgeVaultSourceOptionsRoute = async (request: { params: unknown }) => {
+    const getKnowledgeVaultSourceOptionsRoute = async (request: RequestLike) => {
         const params = parseStringParams(request.params, ["packId"]);
         return getKnowledgeVaultSourceOptions(params.packId, {
             fetchImpl,
             timeoutMs: outboundHttpTimeoutMs,
         });
     };
-    const getDownloadUrl = async (request: { body: unknown }) => {
+    const getDownloadUrl = async (request: RequestLike) => {
+        enforceMutationRateLimit(request, "packs-download-url");
         const body = parseStringParams(request.body, ["packId"]);
         const pack = packManifest.find((item) => item.id === body.packId);
         if (!pack) {
@@ -106,16 +131,16 @@ export async function registerPackageCatalogRoutes(
         if (pack.sourceUrl) {
             return {
                 url: pack.sourceUrl,
-                expiresInSeconds: 3600,
+                expiresInSeconds: downloadUrlTtlSeconds,
             };
         }
 
         return {
-            url: `${options.publicBaseUrl}/downloads/${body.packId}`,
-            expiresInSeconds: 3600,
+            url: buildServiceUrl(options.publicBaseUrl, `/downloads/${encodeURIComponent(body.packId)}`),
+            expiresInSeconds: downloadUrlTtlSeconds,
         };
     };
-    const downloadPackage = async (request: { params: unknown }, reply: ReplyLike) => {
+    const downloadPackage = async (request: RequestLike, reply: ReplyLike) => {
         const params = parseStringParams(request.params, ["packId"]);
         const pack = packManifest.find((item) => item.id === params.packId);
         if (!pack || pack.deliveryMode !== "direct_download") {
@@ -133,12 +158,12 @@ export async function registerPackageCatalogRoutes(
             );
         }
 
-        reply.header("Content-Disposition", `attachment; filename="${pack.fileName}"`);
+        reply.header("Content-Disposition", attachmentDisposition(pack.fileName));
         reply.type("application/octet-stream");
         return reply.send(createReadStream(filePath));
     };
     const downloadGeneratedMapOverlay = async (
-        request: { params: unknown },
+        request: RequestLike,
         reply: ReplyLike,
     ) => {
         const params = parseStringParams(request.params, ["optionId"]);
@@ -155,7 +180,7 @@ export async function registerPackageCatalogRoutes(
                     timeoutMs: outboundHttpTimeoutMs,
                 },
             );
-            reply.header("Content-Disposition", `attachment; filename="${overlay.fileName}"`);
+            reply.header("Content-Disposition", attachmentDisposition(overlay.fileName));
             reply.type("application/geo+json");
             return reply.send(createReadStream(overlay.filePath));
         } catch (error) {
@@ -165,11 +190,11 @@ export async function registerPackageCatalogRoutes(
             throw upstreamUnavailable("Map overlay generation is temporarily unavailable.", error);
         }
     };
-    const submitDeviceCapability = async (request: { body: unknown }, reply: { code: (statusCode: number) => void }) => {
-        parseDeviceCapability(request.body);
+    const submitDeviceCapability = async (request: RequestLike) => {
+        enforceMutationRateLimit(request, "device-capability");
+        const capability = parseDeviceCapability(request.body);
 
-        reply.code(204);
-        return null;
+        return buildDeviceCapabilityResponse(capability);
     };
 
     registerRoute(app, "get", routePrefixes, "/packs", listPacks);
@@ -204,10 +229,14 @@ function parseStringParams<TKeys extends string>(
     const result = {} as Record<TKeys, string>;
     for (const key of keys) {
         const raw = (value as Record<string, unknown>)[key];
-        if (typeof raw != "string" || raw.trim() == "") {
+        const normalized = typeof raw == "string" ? raw.trim() : "";
+        if (normalized == "") {
             throw invalidRequest(`Request field ${key} must be a non-empty string.`);
         }
-        result[key] = raw;
+        if (normalized.length > maxIdentifierLength || !identifierPattern.test(normalized)) {
+            throw invalidRequest(`Request field ${key} contains unsupported characters.`);
+        }
+        result[key] = normalized;
     }
     return result;
 }
@@ -215,26 +244,154 @@ function parseStringParams<TKeys extends string>(
 function parsePositiveIntegerField(
     value: Record<string, unknown>,
     key: string,
+    maxValue: number,
 ): number {
     const raw = value[key];
     if (typeof raw != "number" || !Number.isInteger(raw) || raw <= 0) {
         throw invalidRequest(`Request field ${key} must be a positive integer.`);
     }
+    if (raw > maxValue) {
+        throw invalidRequest(`Request field ${key} is outside the supported range.`);
+    }
     return raw;
 }
 
-function parseDeviceCapability(value: unknown) {
+function parseDeviceCapability(value: unknown): DeviceCapability {
     if (value == null || typeof value != "object") {
         throw invalidRequest("Request payload must be an object.");
     }
 
     const fields = value as Record<string, unknown>;
-    parsePositiveIntegerField(fields, "ramGb");
-    parsePositiveIntegerField(fields, "storageGb");
+    const ramGb = parsePositiveIntegerField(fields, "ramGb", maxDeviceRamGb);
+    const storageGb = parsePositiveIntegerField(fields, "storageGb", maxDeviceStorageGb);
     const abi = fields.abi;
-    if (typeof abi != "string" || abi.trim() == "") {
+    const normalizedAbi = typeof abi == "string" ? abi.trim() : "";
+    if (normalizedAbi == "") {
         throw invalidRequest("Request field abi must be a non-empty string.");
     }
+    if (normalizedAbi.length > maxDeviceAbiLength || !identifierPattern.test(normalizedAbi)) {
+        throw invalidRequest("Request field abi contains unsupported characters.");
+    }
+
+    return {
+        ramGb,
+        storageGb,
+        abi: normalizedAbi,
+    };
+}
+
+function buildDeviceCapabilityResponse(capability: DeviceCapability) {
+    const compatiblePacks = packManifest.filter((pack) => isCompatibleWithDevice(pack, capability));
+    const recommendedPackIds = recommendedPackageIds(compatiblePacks);
+
+    return {
+        accepted: true,
+        hardwareTier: deviceHardwareTier(capability.ramGb),
+        abi: capability.abi,
+        compatiblePackIds: compatiblePacks.map((pack) => pack.id),
+        recommendedPackIds,
+        catalogPackCount: packManifest.length,
+    };
+}
+
+function isCompatibleWithDevice(
+    pack: (typeof packManifest)[number],
+    capability: DeviceCapability,
+): boolean {
+    const requiredRamGb = requiredRamGbForPack(pack);
+    if (requiredRamGb != null && capability.ramGb < requiredRamGb) {
+        return false;
+    }
+
+    const requiredStorageBytes = totalDownloadSizeBytes(pack);
+    if (requiredStorageBytes <= 0) {
+        return true;
+    }
+
+    return requiredStorageBytes <= capability.storageGb * 1024 * 1024 * 1024;
+}
+
+function requiredRamGbForPack(pack: (typeof packManifest)[number]): number | null {
+    const match = pack.hardwareFit.match(/(\d+(?:\.\d+)?)\s*GB\+\s*RAM/i);
+    if (!match) {
+        return null;
+    }
+
+    const value = Number(match[1]);
+    return Number.isFinite(value) ? value : null;
+}
+
+function totalDownloadSizeBytes(pack: (typeof packManifest)[number]): number {
+    const partSize = pack.downloadParts?.reduce((total, part) => total + Math.max(0, part.sizeBytes), 0) ?? 0;
+    return partSize > 0 ? partSize : Math.max(0, pack.sizeBytes);
+}
+
+function recommendedPackageIds(compatiblePacks: readonly (typeof packManifest)[number][]): string[] {
+    const byCategory = new Set<string>();
+    const recommendations: string[] = [];
+    for (const pack of compatiblePacks) {
+        if (byCategory.has(pack.category)) {
+            continue;
+        }
+        recommendations.push(pack.id);
+        byCategory.add(pack.category);
+    }
+    return recommendations;
+}
+
+function deviceHardwareTier(ramGb: number): "field" | "expedition" | "command" {
+    if (ramGb >= 16) {
+        return "command";
+    }
+    if (ramGb >= 8) {
+        return "expedition";
+    }
+    return "field";
+}
+
+function enforceMutationRateLimit(request: RequestLike, routeId: string) {
+    const now = Date.now();
+    const clientKey = request.ip?.trim() || "unknown";
+    const bucketKey = `${routeId}:${clientKey}`;
+    const bucket = mutationRateLimitBuckets.get(bucketKey);
+    if (!bucket || bucket.resetAt <= now) {
+        mutationRateLimitBuckets.set(bucketKey, {
+            count: 1,
+            resetAt: now + mutationRateLimitWindowMs,
+        });
+        pruneExpiredRateLimitBuckets(now);
+        return;
+    }
+
+    bucket.count += 1;
+    if (bucket.count > mutationRateLimitMaxRequests) {
+        throw tooManyRequests("Too many requests. Retry after a short cooldown.");
+    }
+}
+
+function pruneExpiredRateLimitBuckets(now: number) {
+    if (mutationRateLimitBuckets.size < 1_000) {
+        return;
+    }
+
+    for (const [key, bucket] of mutationRateLimitBuckets) {
+        if (bucket.resetAt <= now) {
+            mutationRateLimitBuckets.delete(key);
+        }
+    }
+}
+
+function buildServiceUrl(publicBaseUrl: string, routePath: string): string {
+    return `${publicBaseUrl.replace(/\/+$/, "")}${routePath}`;
+}
+
+function attachmentDisposition(fileName: string): string {
+    const fallbackName = fileName
+        .replace(/[\r\n"\\]/g, "_")
+        .replace(/[^\x20-\x7E]/g, "_")
+        .replace(/[^A-Za-z0-9.!#$&+^_`|~-]/g, "_")
+        .slice(0, 180) || "download";
+    return `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
 function isPackageStoreHttpError(error: unknown): error is PackageStoreHttpError {

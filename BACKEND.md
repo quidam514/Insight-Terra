@@ -22,6 +22,20 @@ The shared route contract (implemented in `shared/package-store/service.mts`) pr
 - `GET /generated-map-overlays/:optionId`
 - `POST /device/capability`
 
+`POST /device/capability` validates the posted hardware profile and returns a
+small compatibility assessment:
+
+```json
+{
+  "accepted": true,
+  "hardwareTier": "field",
+  "abi": "arm64-v8a",
+  "compatiblePackIds": ["agent-insight-survival-companion-q4"],
+  "recommendedPackIds": ["agent-insight-survival-companion-q4"],
+  "catalogPackCount": 6
+}
+```
+
 Backend route prefixes:
 
 - unversioned paths
@@ -54,6 +68,7 @@ Expected status classes:
 - `400` invalid request
 - `404` not found
 - `409` unsupported operation
+- `429` mutation rate limit exceeded
 - `502` upstream unavailable
 
 ## Runtime Configuration
@@ -65,8 +80,23 @@ Common env vars:
 - `PORT` (default `8080`)
 - `PACKS_DIR` (optional local package root)
 - `PACK_STORE_PUBLIC_BASE_URL` (required in production)
-- `CORS_ALLOWED_ORIGINS` (optional comma-separated allowlist)
+- `CORS_ALLOWED_ORIGINS` (optional comma-separated HTTP(S) origin allowlist)
 - `OUTBOUND_HTTP_TIMEOUT_MS` (default `15000`)
+
+`PACK_STORE_PUBLIC_BASE_URL` is normalized as a base URL without credentials,
+query strings, or fragments. `CORS_ALLOWED_ORIGINS` entries must be bare
+HTTP(S) origins.
+
+## Runtime Hardening
+
+- CORS is deny-by-default and allowlist-only.
+- API responses include `X-Content-Type-Options`, `Referrer-Policy`, and
+  `X-Frame-Options` security headers.
+- Mutation-style package routes apply a lightweight per-process cooldown limit.
+- External catalog fetches use bounded timeouts and retry transient upstream
+  failures once before returning normalized `502` errors.
+- Generated map overlays are written through per-file in-flight guards and
+  unique temporary files to avoid duplicate concurrent writes.
 
 ## Local Development
 

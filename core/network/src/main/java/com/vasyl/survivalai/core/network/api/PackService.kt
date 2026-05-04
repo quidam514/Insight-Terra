@@ -1,6 +1,7 @@
 package com.vasyl.survivalai.core.network.api
 
 import com.vasyl.survivalai.core.network.model.DeviceCapabilityRequest
+import com.vasyl.survivalai.core.network.model.DeviceCapabilityResponse
 import com.vasyl.survivalai.core.network.model.KnowledgeVaultSourceOptionDto
 import com.vasyl.survivalai.core.network.model.MapSourceOptionDto
 import com.vasyl.survivalai.core.network.model.PackDownloadUrlRequest
@@ -27,5 +28,5 @@ interface PackService {
     ): List<KnowledgeVaultSourceOptionDto>
 
     @POST("device/capability")
-    suspend fun submitCapability(@Body request: DeviceCapabilityRequest)
+    suspend fun submitCapability(@Body request: DeviceCapabilityRequest): DeviceCapabilityResponse
 }

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { PackageStoreHttpError } from "../../../shared/package-store/http.mjs";
 
-export async function registerBackendErrorHandling(app: FastifyInstance) {
+export function registerBackendErrorHandling(app: FastifyInstance) {
     app.setErrorHandler((error, request, reply) => {
         const normalized = normalizeBackendError(error);
         if (normalized.statusCode >= 500) {

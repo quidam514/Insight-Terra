@@ -3,6 +3,7 @@ package com.vasyl.survivalai.app.home
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -12,10 +13,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.ui.theme.AppTheme
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
 
     @get:Rule
@@ -32,7 +36,9 @@ class HomeScreenTest {
                 )
             }
         }
+        settleHomeAnimations()
 
+        waitForTag("home_chip_NewChat")
         composeRule.onNodeWithTag("home_chip_NewChat").assertIsDisplayed().performClick()
         composeRule.runOnIdle {
             assertEquals(HomeAction.NewChat, selectedAction)
@@ -49,9 +55,11 @@ class HomeScreenTest {
                 )
             }
         }
+        settleHomeAnimations()
 
-        composeRule.onNodeWithTag("home_header_logo").assertIsDisplayed()
-        composeRule.onAllNodesWithText("INSIGHT TERRA").assertCountEquals(0)
+        waitForTag("home_dashboard_header")
+        composeRule.onNodeWithTag("home_dashboard_header").assertIsDisplayed()
+        composeRule.onAllNodesWithText("INSIGHT TERRA").assertCountEquals(1)
     }
 
     @Test
@@ -74,9 +82,11 @@ class HomeScreenTest {
                 )
             }
         }
+        settleHomeAnimations()
 
-        composeRule.onNodeWithText("Setup required").assertIsDisplayed()
-        composeRule.onNodeWithText("0 sources").assertIsDisplayed()
+        waitForText("Needs setup")
+        composeRule.onNodeWithText("Needs setup").assertIsDisplayed()
+        composeRule.onNodeWithText("Model not selected").assertIsDisplayed()
         composeRule.onAllNodesWithText("Open Settings ->").assertCountEquals(0)
     }
 
@@ -92,12 +102,36 @@ class HomeScreenTest {
                 )
             }
         }
+        settleHomeAnimations()
+        waitForTag("home_dashboard_header")
 
         composeRule.onRoot().performTouchInput { swipeUp() }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("FIELD READINESS").assertIsDisplayed()
+        waitForText("App readiness")
+        composeRule.onNodeWithText("App readiness").assertIsDisplayed()
         composeRule.onAllNodesWithText("Save Location").assertCountEquals(0)
+    }
+
+    private fun settleHomeAnimations() {
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
+    }
+
+    private fun waitForTag(tag: String) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching {
+                composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }.getOrDefault(false)
+        }
+    }
+
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching {
+                composeRule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }.getOrDefault(false)
+        }
     }
 
     private fun populatedState(): HomeUiState = buildHomeUiState(

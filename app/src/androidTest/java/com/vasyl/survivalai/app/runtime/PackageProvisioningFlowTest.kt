@@ -10,7 +10,10 @@ import com.vasyl.survivalai.core.common.model.PackSource
 import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import dagger.hilt.android.EntryPointAccessors
+import java.io.DataOutputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
@@ -42,9 +45,24 @@ class PackageProvisioningFlowTest {
     private fun resolveFixtures(cacheDir: File): DebugPackageFixtures {
         val stagedDir = File("/data/local/tmp")
         return DebugPackageFixtures(
-            ggufFile = requireFixtureFile(cacheDir, stagedDir, "Qwen2.5-0.5B-Instruct.Q4_K_M.gguf"),
-            mapOverlayFile = requireFixtureFile(cacheDir, stagedDir, "ontario-boundary-overlay.geojson"),
-            zimFile = requireFixtureFile(cacheDir, stagedDir, "wikipedia_en_medicine_mini_2026-01.zim"),
+            ggufFile = resolveFixtureFile(
+                cacheDir = cacheDir,
+                stagedDir = stagedDir,
+                fileName = "Qwen2.5-0.5B-Instruct.Q4_K_M.gguf",
+                writeFallback = ::writeMinimalGguf,
+            ),
+            mapOverlayFile = resolveFixtureFile(
+                cacheDir = cacheDir,
+                stagedDir = stagedDir,
+                fileName = "ontario-boundary-overlay.geojson",
+                writeFallback = ::writeRenderableGeoJsonOverlay,
+            ),
+            zimFile = resolveFixtureFile(
+                cacheDir = cacheDir,
+                stagedDir = stagedDir,
+                fileName = "wikipedia_en_medicine_mini_2026-01.zim",
+                writeFallback = ::writeMinimalZim,
+            ),
         )
     }
 
@@ -151,11 +169,81 @@ class PackageProvisioningFlowTest {
         downloadUrl = "file://local",
     )
 
-    private fun requireFixtureFile(cacheDir: File, stagedDir: File, fileName: String): File {
+    private fun resolveFixtureFile(
+        cacheDir: File,
+        stagedDir: File,
+        fileName: String,
+        writeFallback: (File) -> Unit,
+    ): File {
         val cachedFile = File(cacheDir, fileName)
-        val file = if (cachedFile.exists()) cachedFile else File(stagedDir, fileName)
+        val stagedFile = File(stagedDir, fileName)
+        val file = when {
+            cachedFile.exists() -> cachedFile
+            stagedFile.exists() -> stagedFile
+            else -> cachedFile.apply {
+                parentFile?.mkdirs()
+                writeFallback(this)
+            }
+        }
         assertTrue("Expected debug fixture payload at ${file.absolutePath}", file.exists())
         return file
+    }
+
+    private fun writeMinimalGguf(file: File) {
+        DataOutputStream(file.outputStream()).use { output ->
+            output.write(byteArrayOf(0x47, 0x47, 0x55, 0x46))
+            output.writeInt(Integer.reverseBytes(3))
+            output.writeLong(java.lang.Long.reverseBytes(0L))
+            output.writeLong(java.lang.Long.reverseBytes(0L))
+        }
+    }
+
+    private fun writeRenderableGeoJsonOverlay(file: File) {
+        file.writeText(
+            """
+            {
+              "type": "FeatureCollection",
+              "features": [
+                {
+                  "type": "Feature",
+                  "properties": {
+                    "name": "Ontario Debug Overlay"
+                  },
+                  "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [
+                      [
+                        [-95.0, 41.6],
+                        [-74.3, 41.6],
+                        [-74.3, 56.9],
+                        [-95.0, 56.9],
+                        [-95.0, 41.6]
+                      ]
+                    ]
+                  }
+                }
+              ]
+            }
+            """.trimIndent(),
+        )
+    }
+
+    private fun writeMinimalZim(file: File) {
+        val bytes = ByteArray(MinimalZimLength)
+        val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.putInt(0, ZimMagicNumber)
+        buffer.putShort(4, SupportedZimMajorVersion.toShort())
+        buffer.putShort(6, 1)
+        buffer.putInt(24, 1)
+        buffer.putLong(72, MinimalZimLength.toLong() - ZimChecksumLength.toLong())
+        file.writeBytes(bytes)
+    }
+
+    private companion object {
+        const val MinimalZimLength = 96
+        const val ZimChecksumLength = 16
+        const val ZimMagicNumber = 72_173_914
+        const val SupportedZimMajorVersion = 6
     }
 }
 

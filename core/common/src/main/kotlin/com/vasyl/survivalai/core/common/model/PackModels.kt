@@ -24,7 +24,6 @@ enum class PackSource(val label: String) {
 enum class PackStoreDeliveryMode(val label: String) {
     DirectDownload("Download"),
     ExternalCatalog("Open Source"),
-    Placeholder("Coming Soon"),
 }
 
 enum class PackUploadType(

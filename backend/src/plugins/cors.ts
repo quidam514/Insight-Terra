@@ -5,7 +5,7 @@ type BackendCorsOptions = {
     allowedOrigins: readonly string[];
 };
 
-export async function registerBackendCors(
+export function registerBackendCors(
     app: FastifyInstance,
     options: BackendCorsOptions,
 ) {
@@ -14,7 +14,7 @@ export async function registerBackendCors(
     }
 
     const allowedOrigins = new Set(options.allowedOrigins);
-    await app.register(cors, {
+    app.register(cors, {
         origin(origin, callback) {
             if (!origin) {
                 callback(null, false);

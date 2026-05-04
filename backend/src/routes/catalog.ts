@@ -9,11 +9,11 @@ type CatalogRouteOptions = {
     outboundHttpTimeoutMs?: number;
 };
 
-export async function registerCatalogRoutes(
+export function registerCatalogRoutes(
     app: FastifyInstance,
     options: CatalogRouteOptions,
 ) {
-    await registerPackageCatalogRoutes(app, {
+    registerPackageCatalogRoutes(app, {
         ...options,
         routePrefixes: ["", "/api/v1"],
     });

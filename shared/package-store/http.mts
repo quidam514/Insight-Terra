@@ -27,6 +27,10 @@ export function unsupportedOperation(message: string): PackageStoreHttpError {
     return new PackageStoreHttpError(409, "unsupported_operation", message);
 }
 
+export function tooManyRequests(message: string): PackageStoreHttpError {
+    return new PackageStoreHttpError(429, "rate_limited", message);
+}
+
 export function upstreamUnavailable(
     message: string,
     cause?: unknown,

@@ -78,3 +78,12 @@ data class DeviceCapabilityRequest(
     val storageGb: Int,
     val abi: String,
 )
+
+data class DeviceCapabilityResponse(
+    val accepted: Boolean,
+    val hardwareTier: String,
+    val abi: String,
+    val compatiblePackIds: List<String>,
+    val recommendedPackIds: List<String>,
+    val catalogPackCount: Int,
+)

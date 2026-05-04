@@ -118,20 +118,18 @@ internal fun settingsStorePackActionFor(pack: PackStoreSummary): SettingsStorePa
         PackCategory.KnowledgeVault -> SettingsStorePackAction.OpenKnowledgeVaultSourceSelector
         PackCategory.Llm -> SettingsStorePackAction.Disabled
     }
-    PackStoreDeliveryMode.Placeholder -> SettingsStorePackAction.Disabled
 }
 
 private fun settingsStorePackActionLabel(action: SettingsStorePackAction): String = when (action) {
     SettingsStorePackAction.DownloadDirect -> "Download"
     SettingsStorePackAction.OpenMapSourceSelector -> "Build Job"
     SettingsStorePackAction.OpenKnowledgeVaultSourceSelector -> "Browse"
-    SettingsStorePackAction.Disabled -> "Coming Soon"
+    SettingsStorePackAction.Disabled -> "Unavailable"
 }
 
 internal fun settingsMapStorePackTypeLabel(pack: PackStoreSummary): String = when (pack.deliveryMode) {
     PackStoreDeliveryMode.ExternalCatalog -> "Overlay catalog"
     PackStoreDeliveryMode.DirectDownload -> "Base map"
-    PackStoreDeliveryMode.Placeholder -> "Coming soon"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

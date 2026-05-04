@@ -4,7 +4,8 @@ import {
 } from "../http.mjs";
 import { fetchJsonWithPolicy } from "./fetchWithPolicy.mjs";
 import { existsSync } from "node:fs";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { resolvePackageStoreChildPath } from "../pathSafety.mjs";
 import {
     getMapSourceOptionById,
@@ -45,6 +46,8 @@ export type GeneratedMapOverlay = {
     filePath: string;
 };
 
+const inFlightOverlayWrites = new Map<string, Promise<void>>();
+
 export function buildGeneratedMapOverlayDownloadUrl(publicBaseUrl: string, optionId: string): string {
     const normalizedBaseUrl = publicBaseUrl.replace(/\/+$/, "");
     return `${normalizedBaseUrl}/generated-map-overlays/${encodeURIComponent(optionId)}`;
@@ -76,51 +79,7 @@ export async function ensureRenderableMapOverlay(
     await mkdir(cacheDirectory, { recursive: true });
     const filePath = resolvePackageStoreChildPath(cacheDirectory, sanitizeFileSegment(entry.fileName));
     if (!existsSync(filePath)) {
-        const metadata = await fetchJsonWithPolicy<GeoBoundariesMetadata>(entry.sourceUrl, {
-            accept: "application/geo+json, application/json",
-            failureMessage: "Map overlay generation is temporarily unavailable.",
-            fetchImpl: options.fetchImpl,
-            timeoutMs: options.timeoutMs,
-        });
-        const geometryUrl = metadata.simplifiedGeometryGeoJSON ?? metadata.gjDownloadURL;
-        if (!geometryUrl) {
-            throw upstreamUnavailable("Map overlay generation is temporarily unavailable.");
-        }
-
-        const sourceOverlay = await fetchJsonWithPolicy<GeoJsonFeatureCollection>(geometryUrl, {
-            accept: "application/geo+json, application/json",
-            failureMessage: "Map overlay generation is temporarily unavailable.",
-            fetchImpl: options.fetchImpl,
-            timeoutMs: options.timeoutMs,
-        });
-        const filteredFeatures = selectBoundaryFeatures(entry, sourceOverlay.features);
-        if (filteredFeatures.length == 0) {
-            throw upstreamUnavailable("Map overlay generation is temporarily unavailable.");
-        }
-
-        const overlayFeatures = filteredFeatures.map((feature) => ({
-            ...feature,
-            properties: {
-                ...(feature.properties ?? {}),
-                overlayTitle: entry.title,
-                overlayRegion: entry.regionLabel,
-                overlayGroup: entry.groupLabel,
-                overlayProvider: entry.providerLabel,
-                overlayLicense: metadata.boundaryLicense ?? "",
-                overlaySource: metadata.boundarySource ?? "",
-                overlayBuildDate: metadata.buildDate ?? "",
-            },
-        }));
-        maybePushCenterMarker(overlayFeatures, entry.title);
-
-        const renderedOverlay: GeoJsonFeatureCollection = {
-            type: "FeatureCollection",
-            features: overlayFeatures,
-        };
-
-        const temporaryPath = `${filePath}.tmp`;
-        await writeFile(temporaryPath, JSON.stringify(renderedOverlay));
-        await rename(temporaryPath, filePath);
+        await generateOverlayOnce(filePath, entry, options);
     }
 
     return {
@@ -128,6 +87,97 @@ export async function ensureRenderableMapOverlay(
         fileName: entry.fileName,
         filePath,
     };
+}
+
+async function generateOverlayOnce(
+    filePath: string,
+    entry: MapSourceOptionManifestEntry,
+    options: {
+        fetchImpl?: typeof fetch;
+        timeoutMs?: number;
+    },
+) {
+    const existing = inFlightOverlayWrites.get(filePath);
+    if (existing) {
+        await existing;
+        return;
+    }
+
+    const generation = generateOverlayFile(filePath, entry, options)
+        .finally(() => {
+            inFlightOverlayWrites.delete(filePath);
+        });
+    inFlightOverlayWrites.set(filePath, generation);
+    await generation;
+}
+
+async function generateOverlayFile(
+    filePath: string,
+    entry: MapSourceOptionManifestEntry,
+    options: {
+        fetchImpl?: typeof fetch;
+        timeoutMs?: number;
+    },
+) {
+    if (existsSync(filePath)) {
+        return;
+    }
+
+    const metadata = await fetchJsonWithPolicy<GeoBoundariesMetadata>(entry.sourceUrl, {
+        accept: "application/geo+json, application/json",
+        failureMessage: "Map overlay generation is temporarily unavailable.",
+        fetchImpl: options.fetchImpl,
+        timeoutMs: options.timeoutMs,
+    });
+    const geometryUrl = metadata.simplifiedGeometryGeoJSON ?? metadata.gjDownloadURL;
+    if (!geometryUrl) {
+        throw upstreamUnavailable("Map overlay generation is temporarily unavailable.");
+    }
+
+    const sourceOverlay = await fetchJsonWithPolicy<GeoJsonFeatureCollection>(geometryUrl, {
+        accept: "application/geo+json, application/json",
+        failureMessage: "Map overlay generation is temporarily unavailable.",
+        fetchImpl: options.fetchImpl,
+        timeoutMs: options.timeoutMs,
+    });
+    const sourceFeatures = Array.isArray(sourceOverlay.features) ? sourceOverlay.features : [];
+    const filteredFeatures = selectBoundaryFeatures(entry, sourceFeatures);
+    if (filteredFeatures.length == 0) {
+        throw upstreamUnavailable("Map overlay generation is temporarily unavailable.");
+    }
+
+    const overlayFeatures = filteredFeatures.map((feature) => ({
+        ...feature,
+        properties: {
+            ...(feature.properties ?? {}),
+            overlayTitle: entry.title,
+            overlayRegion: entry.regionLabel,
+            overlayGroup: entry.groupLabel,
+            overlayProvider: entry.providerLabel,
+            overlayLicense: metadata.boundaryLicense ?? "",
+            overlaySource: metadata.boundarySource ?? "",
+            overlayBuildDate: metadata.buildDate ?? "",
+        },
+    }));
+    maybePushCenterMarker(overlayFeatures, entry.title);
+
+    const renderedOverlay: GeoJsonFeatureCollection = {
+        type: "FeatureCollection",
+        features: overlayFeatures,
+    };
+
+    const temporaryPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+        await writeFile(temporaryPath, JSON.stringify(renderedOverlay));
+        if (existsSync(filePath)) {
+            await rm(temporaryPath, { force: true });
+            return;
+        }
+        await rename(temporaryPath, filePath);
+    } catch (error) {
+        await rm(temporaryPath, { force: true });
+        throw error;
+    }
 }
 
 function selectBoundaryFeatures(

@@ -33,3 +33,20 @@ test("loadPackageStoreEnv parses comma-separated CORS origins", () => {
         "https://ops.example.com",
     ]);
 });
+
+test("loadPackageStoreEnv rejects malformed CORS origins", () => {
+    assert.throws(
+        () => loadPackageStoreEnv({
+            CORS_ALLOWED_ORIGINS: "https://example.com/path",
+        }, process.cwd()),
+        /bare HTTP\(S\) origins/,
+    );
+});
+
+test("loadPackageStoreEnv normalizes public base URLs", () => {
+    const env = loadPackageStoreEnv({
+        PACK_STORE_PUBLIC_BASE_URL: "https://packages.example.com/store/",
+    }, process.cwd());
+
+    assert.equal(env.publicBaseUrl, "https://packages.example.com/store");
+});

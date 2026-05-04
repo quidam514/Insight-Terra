@@ -43,6 +43,8 @@ test("GET /packs returns the package manifest", async () => {
     });
 
     assert.equal(response.statusCode, 200);
+    assert.equal(response.headers["x-content-type-options"], "nosniff");
+    assert.equal(response.headers["referrer-policy"], "no-referrer");
     assert.deepEqual(response.json(), packManifest);
     await app.close();
 });
@@ -298,6 +300,34 @@ test("GET /downloads/:packId returns 404 for upstream-served direct packages", a
     } finally {
         await app.close();
     }
+});
+
+test("POST /device/capability returns a compatibility assessment", async () => {
+    const { app } = buildApp();
+    const response = await app.inject({
+        method: "POST",
+        url: "/device/capability",
+        payload: {
+            ramGb: 4,
+            storageGb: 16,
+            abi: "arm64-v8a",
+        },
+    });
+
+    assert.equal(response.statusCode, 200);
+    const body = response.json() as {
+        accepted: boolean;
+        hardwareTier: string;
+        compatiblePackIds: string[];
+        recommendedPackIds: string[];
+        catalogPackCount: number;
+    };
+    assert.equal(body.accepted, true);
+    assert.equal(body.hardwareTier, "field");
+    assert.ok(body.compatiblePackIds.includes("agent-insight-survival-companion-q4"));
+    assert.ok(body.recommendedPackIds.includes("agent-insight-survival-companion-q4"));
+    assert.equal(body.catalogPackCount, packManifest.length);
+    await app.close();
 });
 
 test("CORS is closed by default", async () => {

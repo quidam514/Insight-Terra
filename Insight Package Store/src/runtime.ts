@@ -3,6 +3,11 @@ import cors from "@fastify/cors";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { PackageStoreHttpError } from "../../shared/package-store/http.mjs";
+import {
+  buildPublicBaseUrl,
+  normalizePublicBaseUrl,
+  parseCorsAllowedOrigins,
+} from "../../shared/package-store/runtimeConfig.mjs";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -29,6 +34,9 @@ export function loadPackageStoreEnv(
   if (parsed.NODE_ENV === "production" && !parsed.PACK_STORE_PUBLIC_BASE_URL) {
     throw new Error("PACK_STORE_PUBLIC_BASE_URL is required when NODE_ENV=production.");
   }
+  const publicBaseUrl = parsed.PACK_STORE_PUBLIC_BASE_URL
+    ? normalizePublicBaseUrl(parsed.PACK_STORE_PUBLIC_BASE_URL)
+    : buildPublicBaseUrl(parsed.HOST, parsed.PORT);
 
   return {
     nodeEnv: parsed.NODE_ENV,
@@ -37,14 +45,13 @@ export function loadPackageStoreEnv(
     packsDirectory: parsed.PACKS_DIR
       ? path.resolve(parsed.PACKS_DIR)
       : defaultPacksDirectory,
-    publicBaseUrl: parsed.PACK_STORE_PUBLIC_BASE_URL
-      ?? `http://${parsed.HOST === "0.0.0.0" ? "localhost" : parsed.HOST}:${parsed.PORT}`,
+    publicBaseUrl,
     corsAllowedOrigins: parseCorsAllowedOrigins(parsed.CORS_ALLOWED_ORIGINS),
     outboundHttpTimeoutMs: parsed.OUTBOUND_HTTP_TIMEOUT_MS,
   };
 }
 
-export async function registerPackageStoreCors(
+export function registerPackageStoreCors(
   app: FastifyInstance,
   allowedOrigins: readonly string[],
 ) {
@@ -53,7 +60,7 @@ export async function registerPackageStoreCors(
   }
 
   const allowedOriginSet = new Set(allowedOrigins);
-  await app.register(cors, {
+  app.register(cors, {
     origin(origin, callback) {
       if (!origin) {
         callback(null, false);
@@ -65,7 +72,7 @@ export async function registerPackageStoreCors(
   });
 }
 
-export async function registerPackageStoreErrorHandling(app: FastifyInstance) {
+export function registerPackageStoreErrorHandling(app: FastifyInstance) {
   app.setErrorHandler((error, request, reply) => {
     const normalized = normalizeError(error);
     if (normalized.statusCode >= 500) {
@@ -88,17 +95,6 @@ export async function registerPackageStoreErrorHandling(app: FastifyInstance) {
       },
     });
   });
-}
-
-function parseCorsAllowedOrigins(value: string | undefined): readonly string[] {
-  if (!value) {
-    return [];
-  }
-
-  return value
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
 }
 
 function normalizeError(error: unknown): {

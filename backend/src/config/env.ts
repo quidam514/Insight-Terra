@@ -1,5 +1,10 @@
 import path from "node:path";
 import { z } from "zod";
+import {
+    buildPublicBaseUrl,
+    normalizePublicBaseUrl,
+    parseCorsAllowedOrigins,
+} from "../../../shared/package-store/runtimeConfig.mjs";
 
 export type BackendEnv = ReturnType<typeof loadBackendEnv>;
 
@@ -20,11 +25,12 @@ export function loadBackendEnv(
             : "Insight Package Store/packages",
     );
 
-    const publicBaseUrl = parsed.PACK_STORE_PUBLIC_BASE_URL
-        ?? `http://${parsed.HOST === "0.0.0.0" ? "localhost" : parsed.HOST}:${parsed.PORT}`;
     if (parsed.NODE_ENV === "production" && !parsed.PACK_STORE_PUBLIC_BASE_URL) {
         throw new Error("PACK_STORE_PUBLIC_BASE_URL is required when NODE_ENV=production.");
     }
+    const publicBaseUrl = parsed.PACK_STORE_PUBLIC_BASE_URL
+        ? normalizePublicBaseUrl(parsed.PACK_STORE_PUBLIC_BASE_URL)
+        : buildPublicBaseUrl(parsed.HOST, parsed.PORT);
 
     return {
         nodeEnv: parsed.NODE_ENV,
@@ -48,14 +54,3 @@ const envSchema = z.object({
     CORS_ALLOWED_ORIGINS: z.string().trim().optional(),
     OUTBOUND_HTTP_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
 });
-
-function parseCorsAllowedOrigins(value: string | undefined): readonly string[] {
-    if (!value) {
-        return [];
-    }
-
-    return value
-        .split(",")
-        .map((origin) => origin.trim())
-        .filter((origin) => origin.length > 0);
-}

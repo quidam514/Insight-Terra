@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { registerPackageCatalogRoutes } from "../../shared/package-store/service.mjs";
+import { registerApiSecurityHeaders } from "../../shared/package-store/securityHeaders.mjs";
 import {
   loadPackageStoreEnv,
   registerPackageStoreCors,
@@ -37,9 +38,10 @@ export function buildApp(overrides: BuildAppOverrides = {}) {
     ?? path.resolve(packageDirectory, "_generated_map_overlays");
   const fetchImpl = overrides.fetchImpl ?? fetch;
 
-  void registerPackageStoreCors(app, env.corsAllowedOrigins);
-  void registerPackageStoreErrorHandling(app);
-  void registerPackageCatalogRoutes(app, {
+  registerPackageStoreCors(app, env.corsAllowedOrigins);
+  registerApiSecurityHeaders(app);
+  registerPackageStoreErrorHandling(app);
+  registerPackageCatalogRoutes(app, {
     packsDirectory: packageDirectory,
     publicBaseUrl,
     generatedMapCacheDirectory: cacheDirectory,

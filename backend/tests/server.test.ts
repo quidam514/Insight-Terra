@@ -14,6 +14,8 @@ test("GET /health returns backend status", async () => {
     });
 
     assert.equal(response.statusCode, 200);
+    assert.equal(response.headers["x-content-type-options"], "nosniff");
+    assert.equal(response.headers["referrer-policy"], "no-referrer");
     assert.deepEqual(response.json(), {
         status: "ok",
         service: "insight-terra-backend",
@@ -267,6 +269,34 @@ test("POST /device/capability returns 400 for invalid payloads", async () => {
             message: "Request field ramGb must be a positive integer.",
         },
     });
+    await app.close();
+});
+
+test("POST /device/capability returns a real compatibility assessment", async () => {
+    const { app } = buildBackendApp();
+    const response = await app.inject({
+        method: "POST",
+        url: "/device/capability",
+        payload: {
+            ramGb: 8,
+            storageGb: 64,
+            abi: "arm64-v8a",
+        },
+    });
+
+    assert.equal(response.statusCode, 200);
+    const body = response.json() as {
+        accepted: boolean;
+        hardwareTier: string;
+        compatiblePackIds: string[];
+        recommendedPackIds: string[];
+        catalogPackCount: number;
+    };
+    assert.equal(body.accepted, true);
+    assert.equal(body.hardwareTier, "expedition");
+    assert.ok(body.compatiblePackIds.includes("agent-insight-survival-companion-q4"));
+    assert.ok(body.recommendedPackIds.includes("agent-insight-survival-companion-q4"));
+    assert.equal(body.catalogPackCount, packManifest.length);
     await app.close();
 });
 
