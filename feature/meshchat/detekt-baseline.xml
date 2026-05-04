@@ -16,12 +16,12 @@
     <ID>LongMethod:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun handleTransportEvent(event: MeshTransportEvent)</ID>
     <ID>LongMethod:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$private suspend fun persistIncomingEnvelope( event: MeshTransportEvent.EnvelopeReceived, peer: MeshPeerEntity, )</ID>
     <ID>LongMethod:MeshChatRepositoryTest.kt$private fun repositoryEnvironment( peerNearby: Boolean, peerTransportType: String = "BLE", sendTimeoutMs: Long = 15_000L, unreadCount: Int = 0, transportFailures: Int = 0, extraConversations: List&lt;MeshConversationEntity&gt; = emptyList(), notifier: MeshMessageNotifier? = null, enforceConversationBeforeMessageInsert: Boolean = false, preferences: AppPreferences? = null, ): RepositoryEnvironment</ID>
-    <ID>LongMethod:MeshScreens.kt$@Composable fun MeshChatScreen( onOpenNearby: () -&gt; Unit, onOpenSettings: () -&gt; Unit, onOpenConversation: (String) -&gt; Unit, viewModel: MeshChatViewModel = hiltViewModel(), )</ID>
     <ID>LongMethod:MeshScreens.kt$@Composable fun MeshConversationScreen( viewModel: MeshConversationViewModel = hiltViewModel(), )</ID>
     <ID>LongMethod:MeshScreens.kt$@Composable fun MeshSettingsScreen( viewModel: MeshSettingsViewModel = hiltViewModel(), )</ID>
     <ID>LongMethod:MeshScreens.kt$@Composable fun NearbyPeersScreen( onOpenConversation: (String) -&gt; Unit, viewModel: NearbyPeersViewModel = hiltViewModel(), )</ID>
     <ID>LongMethod:MeshScreens.kt$@Composable private fun MeshAvailabilityBanner( availability: MeshTransportAvailability, onPermissionResult: () -&gt; Unit, )</ID>
     <ID>LongMethod:MeshScreens.kt$@Composable private fun MeshThreadCard(conversation: MeshConversationSummary, onClick: () -&gt; Unit)</ID>
+    <ID>LongMethod:MeshScreens.kt$@SuppressLint("InlinedApi") @Composable fun MeshChatScreen( onOpenNearby: () -&gt; Unit, onOpenSettings: () -&gt; Unit, onOpenConversation: (String) -&gt; Unit, viewModel: MeshChatViewModel = hiltViewModel(), )</ID>
     <ID>LongMethod:NostrMeshBridge.kt$NostrMeshBridge$fun mapIncomingEvent(event: NostrEvent): MeshTransportEvent.EnvelopeReceived?</ID>
     <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( conversation: MeshConversationEntity, body: String, messageId: String, timestampMs: Long, messageType: MeshMessageType, transportScope: String, )</ID>
     <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( conversation: MeshConversationEntity, messageId: String, recipientId: String?, body: String, timestampMs: Long, transportType: String, status: String, )</ID>

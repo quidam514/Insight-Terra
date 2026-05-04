@@ -64,6 +64,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
@@ -146,7 +147,7 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val activity = context.findActivity()
-    var permissionRefreshKey by remember { mutableStateOf(0) }
+    var permissionRefreshKey by remember { mutableIntStateOf(0) }
     var hasRequestedPermissions by rememberSaveable { mutableStateOf(false) }
     val permissionRows = remember(permissionRefreshKey, hasRequestedPermissions, context, activity) {
         buildPermissionChecklist(

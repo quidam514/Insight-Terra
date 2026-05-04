@@ -1,5 +1,6 @@
 package com.vasyl.survivalai.feature.onboarding
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.os.Build
 
@@ -19,6 +20,7 @@ data class OnboardingPermissionRow(
     val shouldOpenSettings: Boolean = false,
 )
 
+@SuppressLint("InlinedApi")
 internal fun buildPermissionChecklist(
     sdkInt: Int,
     grantedPermissions: Set<String>,

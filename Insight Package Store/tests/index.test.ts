@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildApp, resolveDefaultPackageDirectory } from "../src/index.js";
 import { packManifest } from "../../shared/package-store/catalog/packManifest.mjs";
+import { resolvePackageStoreChildPath } from "../../shared/package-store/pathSafety.mjs";
 
 test("resolveDefaultPackageDirectory stays anchored to the package-store working directory", () => {
     assert.equal(
@@ -14,6 +15,23 @@ test("resolveDefaultPackageDirectory stays anchored to the package-store working
     assert.equal(
         resolveDefaultPackageDirectory("/workspace"),
         path.resolve("/workspace", "Insight Package Store/packages"),
+    );
+});
+
+test("resolvePackageStoreChildPath rejects path traversal outside the package root", () => {
+    const packageRoot = path.resolve("/workspace/Insight Package Store/packages");
+
+    assert.equal(
+        resolvePackageStoreChildPath(packageRoot, "models/model.gguf"),
+        path.resolve(packageRoot, "models/model.gguf"),
+    );
+    assert.throws(
+        () => resolvePackageStoreChildPath(packageRoot, "../outside.gguf"),
+        /escaped its root directory/,
+    );
+    assert.throws(
+        () => resolvePackageStoreChildPath(packageRoot, path.resolve("/tmp/outside.gguf")),
+        /escaped its root directory/,
     );
 });
 

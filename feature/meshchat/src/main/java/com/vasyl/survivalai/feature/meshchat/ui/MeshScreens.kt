@@ -1,5 +1,6 @@
 package com.vasyl.survivalai.feature.meshchat.ui
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -91,6 +92,7 @@ import com.vasyl.survivalai.feature.meshchat.meshChatConversationRoute
 import com.vasyl.survivalai.feature.meshchat.transport.MeshForegroundServiceStarter
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
 
+@SuppressLint("InlinedApi")
 @Composable
 fun MeshChatScreen(
     onOpenNearby: () -> Unit,

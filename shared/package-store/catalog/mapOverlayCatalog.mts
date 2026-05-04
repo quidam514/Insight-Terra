@@ -5,7 +5,7 @@ import {
 import { fetchJsonWithPolicy } from "./fetchWithPolicy.mjs";
 import { existsSync } from "node:fs";
 import { mkdir, rename, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { resolvePackageStoreChildPath } from "../pathSafety.mjs";
 import {
     getMapSourceOptionById,
     getMapSourceOptions,
@@ -74,7 +74,7 @@ export async function ensureRenderableMapOverlay(
     }
 
     await mkdir(cacheDirectory, { recursive: true });
-    const filePath = path.join(cacheDirectory, sanitizeFileSegment(entry.fileName));
+    const filePath = resolvePackageStoreChildPath(cacheDirectory, sanitizeFileSegment(entry.fileName));
     if (!existsSync(filePath)) {
         const metadata = await fetchJsonWithPolicy<GeoBoundariesMetadata>(entry.sourceUrl, {
             accept: "application/geo+json, application/json",

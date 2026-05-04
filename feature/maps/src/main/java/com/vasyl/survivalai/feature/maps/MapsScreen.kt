@@ -40,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.rememberScrollState
@@ -1989,12 +1990,12 @@ private fun MapsScreenContent(
         )
     }
     var coordinateQuery by rememberSaveable { mutableStateOf("") }
-    var snapshotRequestId by rememberSaveable { mutableStateOf(0) }
-    var zoomInRequestId by rememberSaveable { mutableStateOf(0) }
-    var zoomOutRequestId by rememberSaveable { mutableStateOf(0) }
-    var overviewRouteRequestId by rememberSaveable { mutableStateOf(0) }
-    var resetNorthUpRequestId by rememberSaveable { mutableStateOf(0) }
-    var togglePerspectiveRequestId by rememberSaveable { mutableStateOf(0) }
+    var snapshotRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var zoomInRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var zoomOutRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var overviewRouteRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var resetNorthUpRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var togglePerspectiveRequestId by rememberSaveable { mutableIntStateOf(0) }
     var detailsExpanded by rememberSaveable { mutableStateOf(false) }
     var pendingSavedTrackExportId by rememberSaveable { mutableStateOf<String?>(null) }
 

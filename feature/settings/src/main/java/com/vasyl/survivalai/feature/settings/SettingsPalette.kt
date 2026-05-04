@@ -344,9 +344,9 @@ internal fun AccentIconCircle(
 @Composable
 internal fun PressablePrimaryButton(
     text: String,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()

@@ -17,6 +17,7 @@ import {
     packManifest,
     resolvePackManifest,
 } from "./catalog/packManifest.mjs";
+import { resolvePackageStoreChildPath } from "./pathSafety.mjs";
 
 type PackageCatalogRouteOptions = {
     packsDirectory: string;
@@ -125,7 +126,7 @@ export async function registerPackageCatalogRoutes(
             throw notFound("Package is not configured for local asset serving.");
         }
 
-        const filePath = path.join(options.packsDirectory, pack.localAssetFileName);
+        const filePath = resolveSafePackageAssetPath(options.packsDirectory, pack.localAssetFileName);
         if (!existsSync(filePath)) {
             throw notFound(
                 `Package asset ${pack.localAssetFileName} is not present in ${options.packsDirectory}.`,
@@ -179,6 +180,17 @@ export async function registerPackageCatalogRoutes(
     registerRoute(app, "get", routePrefixes, "/downloads/:packId", downloadPackage);
     registerRoute(app, "get", routePrefixes, "/generated-map-overlays/:optionId", downloadGeneratedMapOverlay);
     registerRoute(app, "post", routePrefixes, "/device/capability", submitDeviceCapability);
+}
+
+function resolveSafePackageAssetPath(
+    packagesDirectory: string,
+    localAssetFileName: string,
+): string {
+    try {
+        return resolvePackageStoreChildPath(packagesDirectory, localAssetFileName);
+    } catch {
+        throw notFound("Package asset is not available.");
+    }
 }
 
 function parseStringParams<TKeys extends string>(

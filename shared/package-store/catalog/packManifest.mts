@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import path from "node:path";
+import { resolvePackageStoreChildPath } from "../pathSafety.mjs";
 
 export type PackageStoreDeliveryMode = "direct_download" | "external_catalog" | "placeholder";
 
@@ -160,7 +160,10 @@ export async function resolvePackManifest(
                 return pack;
             }
 
-            const filePath = path.join(packageDirectory, pack.localAssetFileName);
+            const filePath = resolveLocalAssetPath(packageDirectory, pack.localAssetFileName);
+            if (filePath == null) {
+                return pack;
+            }
             const metadata = await stat(filePath).catch(() => null);
             if (!metadata?.isFile()) {
                 return pack;
@@ -190,6 +193,17 @@ export async function resolvePackManifest(
             };
         }),
     );
+}
+
+function resolveLocalAssetPath(
+    packageDirectory: string,
+    localAssetFileName: string,
+): string | null {
+    try {
+        return resolvePackageStoreChildPath(packageDirectory, localAssetFileName);
+    } catch {
+        return null;
+    }
 }
 
 function hashFileSha256(filePath: string): Promise<string> {
