@@ -9,7 +9,7 @@ import java.nio.file.Files
 class OnboardingLifecycleOwnerImportTest {
 
     @Test
-    fun onboardingScreenUsesUiPlatformLifecycleOwnerInCompose() {
+    fun onboardingScreenUsesLifecycleComposeOwner() {
         val projectDir = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
         val candidatePaths = listOf(
             projectDir.resolve(
@@ -25,12 +25,12 @@ class OnboardingLifecycleOwnerImportTest {
         val source = sourcePath.toFile().readText()
 
         assertFalse(
-            "OnboardingScreen should not use lifecycle-compose alias LocalLifecycleOwner",
-            source.contains("import androidx.lifecycle.compose.LocalLifecycleOwner"),
+            "OnboardingScreen should not use deprecated Compose UI platform LocalLifecycleOwner",
+            source.contains("import androidx.compose.ui.platform.LocalLifecycleOwner"),
         )
         assertTrue(
-            "OnboardingScreen should use Compose UI platform LocalLifecycleOwner",
-            source.contains("import androidx.compose.ui.platform.LocalLifecycleOwner"),
+            "OnboardingScreen should use lifecycle-runtime-compose LocalLifecycleOwner",
+            source.contains("import androidx.lifecycle.compose.LocalLifecycleOwner"),
         )
     }
 }

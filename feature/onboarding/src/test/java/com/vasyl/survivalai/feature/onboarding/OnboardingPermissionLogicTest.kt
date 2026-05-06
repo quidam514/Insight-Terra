@@ -1,6 +1,7 @@
 package com.vasyl.survivalai.feature.onboarding
 
 import android.Manifest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,5 +56,30 @@ class OnboardingPermissionLogicTest {
         assertTrue(request.contains(Manifest.permission.ACCESS_FINE_LOCATION))
         assertTrue(request.contains(Manifest.permission.ACCESS_COARSE_LOCATION))
         assertTrue(request.contains(Manifest.permission.POST_NOTIFICATIONS))
+    }
+
+    @Test
+    fun primaryPermissionRequestStopsAfterRequiredLocationIsGranted() {
+        val rows = buildPermissionChecklist(
+            sdkInt = 34,
+            grantedPermissions = setOf(Manifest.permission.ACCESS_COARSE_LOCATION),
+            shouldShowRationale = emptySet(),
+        )
+
+        assertArrayEquals(emptyArray(), rows.primaryRuntimePermissionRequest())
+        assertFalse(rows.hasPrimaryPermissionAction())
+    }
+
+    @Test
+    fun primaryPermissionRequestKeepsRequiredRowsWhenLocationNeedsSettings() {
+        val rows = buildPermissionChecklist(
+            sdkInt = 34,
+            grantedPermissions = emptySet(),
+            shouldShowRationale = emptySet(),
+            hasRequestedPermissions = true,
+        )
+
+        assertArrayEquals(emptyArray(), rows.primaryRuntimePermissionRequest())
+        assertTrue(rows.hasPrimaryPermissionAction())
     }
 }

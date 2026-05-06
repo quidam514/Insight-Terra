@@ -27,6 +27,7 @@ class ModelSmokeTestService @Inject constructor(
         agent: AgentSummary,
         systemSections: List<String> = emptyList(),
         runtimeSettings: LlmRuntimeSettings = LlmRuntimeSettings(),
+        timeoutMillis: Long = SMOKE_TEST_TIMEOUT_MS,
     ): ModelSmokeTestResult = withContext(Dispatchers.IO) {
         val preflight = modelPreflightService.inspect(
             modelPath = agent.packLocalPath,
@@ -49,7 +50,7 @@ class ModelSmokeTestService @Inject constructor(
 
         val responseBuilder = StringBuilder()
         val completed = try {
-            withTimeoutOrNull(SMOKE_TEST_TIMEOUT_MS) {
+            withTimeoutOrNull(timeoutMillis.coerceAtLeast(MIN_SMOKE_TEST_TIMEOUT_MS)) {
                 llamaEngine.generate(
                     PromptRequest(
                         modelPath = agent.packLocalPath,
@@ -108,6 +109,7 @@ class ModelSmokeTestService @Inject constructor(
 
     private companion object {
         const val SMOKE_TEST_TIMEOUT_MS = 45_000L
+        const val MIN_SMOKE_TEST_TIMEOUT_MS = 1_000L
         const val SMOKE_TEST_MAX_TOKENS = 24
     }
 }

@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.vasyl.survivalai.core.llm"
-    compileSdk = 34
+    compileSdk = 36
 
     val configuredLlamaSourceDir = providers.gradleProperty("llamaCppSourceDir")
         .orElse(providers.environmentVariable("LLAMA_CPP_SOURCE_DIR"))

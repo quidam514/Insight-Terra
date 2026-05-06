@@ -42,8 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -219,7 +219,6 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
     }
 
     val navController = rememberNavController()
-    val context = LocalContext.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val canNavigateBack = navController.previousBackStackEntry != null
@@ -227,17 +226,17 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
         shellChromeStateForRoute(currentRoute)
     }
     val destinations = buildList {
-        add(BottomDestination(homeRoute, context.getString(R.string.destination_home), Icons.Outlined.Home))
-        add(BottomDestination(chatRoute, context.getString(R.string.destination_agent), AppIcons.Agent))
+        add(BottomDestination(homeRoute, stringResource(R.string.destination_home), Icons.Outlined.Home))
+        add(BottomDestination(chatRoute, stringResource(R.string.destination_agent), AppIcons.Agent))
         add(
             BottomDestination(
                 meshChatRoute,
-                context.getString(R.string.destination_mesh),
+                stringResource(R.string.destination_mesh),
                 Icons.Outlined.ChatBubbleOutline,
             ),
         )
-        add(BottomDestination(mapsRoute, context.getString(R.string.destination_maps), Icons.Outlined.Map))
-        add(BottomDestination(settingsRoute, context.getString(R.string.destination_settings), Icons.Outlined.Settings))
+        add(BottomDestination(mapsRoute, stringResource(R.string.destination_maps), Icons.Outlined.Map))
+        add(BottomDestination(settingsRoute, stringResource(R.string.destination_settings), Icons.Outlined.Settings))
     }
 
     BackHandler(enabled = canNavigateBack) {

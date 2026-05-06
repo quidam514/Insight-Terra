@@ -92,7 +92,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vasyl.survivalai.core.ui.R as UiR
 import com.vasyl.survivalai.core.ui.components.TerraNoiseOverlay
 import com.vasyl.survivalai.core.ui.theme.AccentBlue
@@ -161,6 +161,12 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
             hasRequestedPermissions = hasRequestedPermissions,
         )
     }
+    val primaryPermissionRequest = remember(permissionRows) {
+        permissionRows.primaryRuntimePermissionRequest()
+    }
+    val hasPrimaryPermissionAction = remember(permissionRows) {
+        permissionRows.hasPrimaryPermissionAction()
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -184,12 +190,15 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
     OnboardingScreen(
         uiState = uiState,
         permissionRows = permissionRows,
+        hasPrimaryPermissionAction = hasPrimaryPermissionAction,
         onGrantPermissions = {
-            val request = permissionRows.runtimePermissionRequest()
+            val request = primaryPermissionRequest
             if (request.isNotEmpty()) {
                 permissionLauncher.launch(request)
-            } else {
+            } else if (hasPrimaryPermissionAction) {
                 context.openAppPermissionSettings()
+            } else {
+                Unit
             }
         },
         onPermissionRowAction = { row ->
@@ -208,6 +217,7 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
 fun OnboardingScreen(
     uiState: OnboardingUiState,
     permissionRows: List<OnboardingPermissionRow> = emptyList(),
+    hasPrimaryPermissionAction: Boolean = permissionRows.hasPrimaryPermissionAction(),
     onGrantPermissions: () -> Unit = {},
     onPermissionRowAction: (OnboardingPermissionRow) -> Unit = {},
     onRetryItem: (ProvisioningItemId) -> Unit,
@@ -249,6 +259,7 @@ fun OnboardingScreen(
                 EntryReveal(delayMillis = 120, slide = true) {
                     PermissionsCard(
                         rows = permissionRows,
+                        hasPrimaryPermissionAction = hasPrimaryPermissionAction,
                         onGrantPermissions = onGrantPermissions,
                         onPermissionRowAction = onPermissionRowAction,
                         modifier = Modifier
@@ -356,6 +367,7 @@ private fun LogoHeader() {
 @Composable
 private fun PermissionsCard(
     rows: List<OnboardingPermissionRow>,
+    hasPrimaryPermissionAction: Boolean,
     onGrantPermissions: () -> Unit,
     onPermissionRowAction: (OnboardingPermissionRow) -> Unit,
     modifier: Modifier = Modifier,
@@ -393,7 +405,7 @@ private fun PermissionsCard(
                 SetupButton(
                     text = "Grant permissions",
                     onClick = onGrantPermissions,
-                    enabled = rows.any { it.status != OnboardingPermissionStatus.Ready && it.runtimePermissions.isNotEmpty() },
+                    enabled = hasPrimaryPermissionAction,
                 )
             }
 

@@ -120,3 +120,20 @@ internal fun List<OnboardingPermissionRow>.runtimePermissionRequest(): Array<Str
             row.runtimePermissions
         }
     }.distinct().toTypedArray()
+
+internal fun List<OnboardingPermissionRow>.primaryRuntimePermissionRequest(): Array<String> =
+    filter { row ->
+        row.required && row.status != OnboardingPermissionStatus.Ready
+    }.flatMap { row ->
+        if (row.shouldOpenSettings) {
+            emptyList()
+        } else {
+            row.runtimePermissions
+        }
+    }.distinct().toTypedArray()
+
+internal fun List<OnboardingPermissionRow>.hasPrimaryPermissionAction(): Boolean = any { row ->
+    row.required &&
+        row.status != OnboardingPermissionStatus.Ready &&
+        (row.runtimePermissions.isNotEmpty() || row.shouldOpenSettings)
+}

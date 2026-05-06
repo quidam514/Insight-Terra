@@ -1752,7 +1752,7 @@ fun ChatScreen(
     onOpenSettings: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboard.current
     val spacing = LocalSpacing.current
     val context = LocalContext.current
     val threadListState = rememberLazyListState()
@@ -2109,7 +2109,9 @@ fun ChatScreen(
                     canEdit = editTarget != null,
                     canRetry = retryTarget != null,
                     onCopy = {
-                        clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(cleanedMessageContent))
+                        clipboard.nativeClipboard.setPrimaryClip(
+                            android.content.ClipData.newPlainText("Message", cleanedMessageContent),
+                        )
                         selectedMessageId = null
                         android.widget.Toast.makeText(context, "Message copied.", android.widget.Toast.LENGTH_SHORT).show()
                     },

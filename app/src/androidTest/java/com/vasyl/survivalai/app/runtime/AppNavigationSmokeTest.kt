@@ -1,64 +1,88 @@
 package com.vasyl.survivalai.app.runtime
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vasyl.survivalai.app.MainActivity
+import com.vasyl.survivalai.app.di.RuntimePackageEntryPoint
+import com.vasyl.survivalai.app.testing.prepareConnectedDeviceForUiTest
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
-import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AppNavigationSmokeTest {
     private companion object {
         const val CHAT_COMPOSER_TAG = "chat_composer"
+        const val CHAT_COMPOSER_ATTACH_BUTTON_TAG = "chat_composer_attach"
+        const val CHAT_COMPOSER_INPUT_TAG = "chat_composer_input"
+        const val CHAT_COMPOSER_SEND_BUTTON_TAG = "chat_composer_send"
     }
-
-    private val preferencesResetRule = object : ExternalResource() {
-        override fun before() {
-            clearPreferences()
-        }
-    }
-
-    private val activityRule = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val ruleChain: RuleChain = RuleChain
-        .outerRule(preferencesResetRule)
-        .around(activityRule)
+    val composeRule = createEmptyComposeRule()
 
-    private val composeRule get() = activityRule
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun prepareDevice() {
+        prepareConnectedDeviceForUiTest()
+    }
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+        scenario = null
+    }
 
     @Test
     fun onboardingRouteRendersWhenSetupIsIncomplete() {
+        launchApp(onboardingComplete = false)
         waitForAppEntry()
 
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasText("Launch System")
+            hasText("Continue")
         }
-        composeRule.onNodeWithText("Launch System").assertIsDisplayed()
+        assertTrue(
+            "Expected onboarding to expose the Continue action.",
+            composeRule.onAllNodesWithText("Continue", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty(),
+        )
     }
 
     @Test
     fun onboardingRouteDrawsVisibleContentWhenSetupIsIncomplete() {
+        launchApp(onboardingComplete = false)
         waitForAppEntry()
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasText("Launch System")
+            hasText("Continue")
         }
 
         composeRule.mainClock.advanceTimeBy(1_000)
@@ -74,26 +98,84 @@ class AppNavigationSmokeTest {
 
     @Test
     fun settingsCanOpenPackageStoreFromMainShell() {
-        completeOnboardingIfShown()
+        launchApp(onboardingComplete = true)
+        waitForShellEntry()
 
         composeRule.onNodeWithContentDescription("Settings").performClick()
-        composeRule.onNodeWithText("Packages").performClick()
+        composeRule.onNodeWithTag("settings_configure_Packages", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
             hasText("Package Store")
         }
+        assertTrue(
+            "Expected package store screen to expose its title.",
+            composeRule.onAllNodesWithText("Package Store", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty(),
+        )
     }
 
     @Test
     fun chatTabShowsComposerSurface() {
-        completeOnboardingIfShown()
+        launchApp(onboardingComplete = true)
+        waitForShellEntry()
 
         composeRule.onNodeWithContentDescription("Agent").performClick()
         composeRule.onNodeWithTag(CHAT_COMPOSER_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(CHAT_COMPOSER_ATTACH_BUTTON_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(CHAT_COMPOSER_INPUT_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(CHAT_COMPOSER_SEND_BUTTON_TAG)
+            .assertIsDisplayed()
+            .assertHeightIsEqualTo(48.dp)
+        composeRule.onAllNodesWithText("Vision").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Plant ID").assertCountEquals(0)
+
+        composeRule.onNodeWithTag(CHAT_COMPOSER_INPUT_TAG)
+            .performTextInput("Line 1\nLine 2\nLine 3\nLine 4")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(CHAT_COMPOSER_SEND_BUTTON_TAG)
+            .assertHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    fun meshTabOpensNearbyAndSettingsStackRoutes() {
+        launchApp(onboardingComplete = true)
+        waitForShellEntry()
+
+        composeRule.onNodeWithContentDescription("Mesh").performClick()
+        waitForText("Join a channel")
+
+        composeRule.onNodeWithContentDescription("Nearby peers").performClick()
+        waitForText("Nearby Devices")
+        pressBack()
+        waitForText("Join a channel")
+
+        composeRule.onNodeWithContentDescription("Mesh settings").performClick()
+        waitForText("Insight Mesh Settings")
+    }
+
+    @Test
+    fun homeQuickActionsOpenStoreAndPackageLibrary() {
+        launchApp(onboardingComplete = true)
+        waitForShellEntry()
+
+        composeRule.onNodeWithTag("home_chip_OpenCatalog", useUnmergedTree = true).performClick()
+        waitForText("Store")
+
+        composeRule.onAllNodesWithContentDescription("Home", useUnmergedTree = true)
+            .onFirst()
+            .performClick()
+        waitForShellEntry()
+
+        composeRule.onNodeWithTag("home_chip_OpenLibrary", useUnmergedTree = true).performClick()
+        waitForText("Packages")
     }
 
     @Test
     fun mapsTabRendersSearchAndOverlayChrome() {
-        completeOnboardingIfShown()
+        launchApp(onboardingComplete = true)
+        waitForShellEntry()
 
         composeRule.onNodeWithContentDescription("Maps").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
@@ -102,29 +184,56 @@ class AppNavigationSmokeTest {
         composeRule.onNodeWithText("Search places or coordinates").assertIsDisplayed()
     }
 
-    private fun clearPreferences() {
+    @Test
+    fun mapsFullscreenRouteCanEnterAndExit() {
+        launchApp(onboardingComplete = true)
+        waitForShellEntry()
+
+        composeRule.onNodeWithContentDescription("Maps").performClick()
+        waitForText("Search places or coordinates")
+
+        composeRule.onNodeWithContentDescription("Open fullscreen").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            hasContentDescription("Exit fullscreen") && !hasContentDescription("Home")
+        }
+
+        composeRule.onNodeWithContentDescription("Exit fullscreen").performClick()
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            hasContentDescription("Open fullscreen") && hasContentDescription("Home")
+        }
+    }
+
+    private fun launchApp(onboardingComplete: Boolean) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val datastoreDir = context.filesDir.parentFile?.resolve("datastore")
-        datastoreDir?.resolve("survival_preferences.preferences_pb")?.delete()
-        datastoreDir?.resolve("survival_preferences.preferences_pb.preferences_pb")?.delete()
+        runBlocking {
+            runtimeEntryPoint(context.applicationContext)
+                .preferencesRepository()
+                .setOnboardingComplete(onboardingComplete)
+        }
+        scenario = ActivityScenario.launch(MainActivity::class.java)
     }
 
     private fun waitForAppEntry() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasTag("home_dashboard_header") || hasText("Launch System")
+            hasTag("home_dashboard_header") || hasText("Continue")
         }
     }
 
-    private fun completeOnboardingIfShown() {
-        waitForAppEntry()
-
-        if (hasText("Launch System")) {
-            composeRule.onNodeWithText("Launch System", useUnmergedTree = true).performClick()
-            composeRule.waitUntil(timeoutMillis = 20_000) {
-                hasTag("home_dashboard_header")
-            }
+    private fun waitForShellEntry() {
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            hasTag("home_dashboard_header")
         }
     }
+
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            hasText(text)
+        }
+        composeRule.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    private fun runtimeEntryPoint(appContext: android.content.Context): RuntimePackageEntryPoint =
+        EntryPointAccessors.fromApplication(appContext, RuntimePackageEntryPoint::class.java)
 
     private fun hasTag(tag: String): Boolean = runCatching {
         composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -132,6 +241,12 @@ class AppNavigationSmokeTest {
 
     private fun hasText(text: String): Boolean = runCatching {
         composeRule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    }.getOrDefault(false)
+
+    private fun hasContentDescription(description: String): Boolean = runCatching {
+        composeRule.onAllNodesWithContentDescription(description, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .isNotEmpty()
     }.getOrDefault(false)
 
     private fun countPixelsDifferentFrom(backgroundArgb: Int): Int {

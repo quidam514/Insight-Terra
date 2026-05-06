@@ -2,7 +2,7 @@ package com.vasyl.survivalai.app.home
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,8 +13,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.ui.theme.AppTheme
+import com.vasyl.survivalai.app.testing.prepareConnectedDeviceForUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +26,11 @@ class HomeScreenTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Before
+    fun prepareDevice() {
+        prepareConnectedDeviceForUiTest()
+    }
 
     @Test
     fun quickActionChipDispatchesNewChatAction() {
@@ -85,7 +92,7 @@ class HomeScreenTest {
         settleHomeAnimations()
 
         waitForText("Needs setup")
-        composeRule.onNodeWithText("Needs setup").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Needs setup").assertCountEquals(2)
         composeRule.onNodeWithText("Model not selected").assertIsDisplayed()
         composeRule.onAllNodesWithText("Open Settings ->").assertCountEquals(0)
     }

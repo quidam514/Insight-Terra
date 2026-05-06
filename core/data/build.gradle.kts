@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.vasyl.survivalai.core.data"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26
@@ -51,7 +51,9 @@ dependencies {
     implementation(libs.google.gson)
     implementation(libs.hilt.android)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.pdfbox.android)
+    implementation(libs.pdfbox.android) {
+        exclude(group = "org.bouncycastle", module = "bcpkix-jdk15to18")
+    }
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit4)

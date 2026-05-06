@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -419,6 +420,7 @@ private fun ConfigureCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 110.dp)
+                .testTag("settings_configure_$title")
                 .clickable(onClick = onClick),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

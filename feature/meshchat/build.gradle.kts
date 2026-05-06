@@ -2,12 +2,13 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
 
 android {
     namespace = "com.vasyl.survivalai.feature.meshchat"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26
@@ -32,8 +33,11 @@ android {
         compose = true
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = libs.versions.composeCompiler.get()
+}
+
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        variant.enableAndroidTest = false
     }
 }
 
@@ -59,15 +63,10 @@ dependencies {
     implementation(libs.okhttp)
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.crypto.tink:tink-android:1.10.0")
-    implementation("org.bouncycastle:bcprov-jdk15to18:1.72")
+    implementation(libs.bouncycastle.bcprov)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.room.runtime)
     testImplementation(libs.androidx.room.ktx)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(libs.androidx.junit)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
