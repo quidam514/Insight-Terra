@@ -8,6 +8,7 @@ import com.vasyl.survivalai.core.common.model.totalTrailDistanceMeters
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -149,7 +150,12 @@ class DefaultMapsInterchangeRepository @Inject constructor(
     }
 
     private fun readInterchangeText(uri: Uri, sourceLabel: String): String {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+            readBoundedInterchangeBytes(
+                input = input,
+                maxBytes = maxInterchangeImportBytes(sourceLabel),
+            )
+        }
             ?: error("Unable to read the selected file.")
         return if (sourceLabel.lowercase().endsWith(".kmz")) {
             extractKmzDocument(bytes)
@@ -768,16 +774,49 @@ private fun buildXmlParser(content: String): XmlPullParser {
 
 private val GPX_POINT_TAGS = setOf("wpt", "rtept", "trkpt")
 
-internal fun extractKmzDocument(bytes: ByteArray): String? {
+internal fun maxInterchangeImportBytes(sourceLabel: String): Long =
+    if (sourceLabel.lowercase(Locale.US).endsWith(".kmz")) {
+        MAX_KMZ_IMPORT_BYTES
+    } else {
+        MAX_TEXT_INTERCHANGE_IMPORT_BYTES
+    }
+
+internal fun readBoundedInterchangeBytes(
+    input: InputStream,
+    maxBytes: Long,
+): ByteArray {
+    require(maxBytes > 0L) { "maxBytes must be positive." }
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var totalBytes = 0L
+    while (true) {
+        val read = input.read(buffer)
+        if (read == -1) break
+        totalBytes += read
+        if (totalBytes > maxBytes) {
+            error("The selected file is too large. Maps imports support files up to ${formatInterchangeLimit(maxBytes)}.")
+        }
+        output.write(buffer, 0, read)
+    }
+    return output.toByteArray()
+}
+
+internal fun extractKmzDocument(
+    bytes: ByteArray,
+    maxExtractedBytes: Long = MAX_KMZ_EXTRACTED_KML_BYTES,
+): String? {
     ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
         while (true) {
             val entry = zip.nextEntry ?: return null
             if (!entry.isDirectory && entry.name.lowercase().endsWith(".kml")) {
-                return zip.readBytes().toString(StandardCharsets.UTF_8)
+                return readBoundedInterchangeBytes(zip, maxExtractedBytes).toString(StandardCharsets.UTF_8)
             }
         }
     }
 }
+
+private fun formatInterchangeLimit(maxBytes: Long): String =
+    "${maxBytes / BYTES_PER_MIB} MB"
 
 internal fun buildKmzArchive(
     entryName: String,
@@ -813,3 +852,8 @@ private fun parseTrackTimestamp(value: String): Long? = runCatching {
         timeZone = TimeZone.getTimeZone("UTC")
     }.parse(value)?.time
 }.getOrNull()
+
+private const val BYTES_PER_MIB = 1024L * 1024L
+private const val MAX_TEXT_INTERCHANGE_IMPORT_BYTES = 16L * BYTES_PER_MIB
+private const val MAX_KMZ_IMPORT_BYTES = 32L * BYTES_PER_MIB
+private const val MAX_KMZ_EXTRACTED_KML_BYTES = 16L * BYTES_PER_MIB

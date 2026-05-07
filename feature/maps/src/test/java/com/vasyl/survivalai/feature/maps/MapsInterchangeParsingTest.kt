@@ -2,10 +2,12 @@ package com.vasyl.survivalai.feature.maps
 
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
 import com.vasyl.survivalai.core.common.model.SavedLocationSummary
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,6 +122,38 @@ class MapsInterchangeParsingTest {
 
         assertTrue(checkNotNull(content).contains("<Placemark>"))
         assertEquals(1, parseImportedMapPlaces("archive.kmz", content).size)
+    }
+
+    @Test
+    fun `bounded import reader rejects oversized files`() {
+        val exception = assertThrows(IllegalStateException::class.java) {
+            readBoundedInterchangeBytes(
+                input = ByteArrayInputStream(ByteArray(6)),
+                maxBytes = 5,
+            )
+        }
+
+        assertTrue(exception.message.orEmpty().contains("too large"))
+    }
+
+    @Test
+    fun `kmz extractor rejects oversized embedded kml document`() {
+        val kmzBytes = ByteArrayOutputStream().use { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("doc.kml"))
+                zip.write("<kml><Document>".toByteArray())
+                zip.write(ByteArray(32) { 'x'.code.toByte() })
+                zip.write("</Document></kml>".toByteArray())
+                zip.closeEntry()
+            }
+            output.toByteArray()
+        }
+
+        val exception = assertThrows(IllegalStateException::class.java) {
+            extractKmzDocument(kmzBytes, maxExtractedBytes = 16)
+        }
+
+        assertTrue(exception.message.orEmpty().contains("too large"))
     }
 
     @Test

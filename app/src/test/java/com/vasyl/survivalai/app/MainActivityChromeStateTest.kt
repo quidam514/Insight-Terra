@@ -88,9 +88,47 @@ class MainActivityChromeStateTest {
     }
 
     @Test
-    fun setupReadinessDoesNotRequireRenderableMapPack() {
-        assertTrue(isSetupReady(modelRequirementSatisfied = true))
-        assertFalse(isSetupReady(modelRequirementSatisfied = false))
+    fun startupLoadingOnlyShowsBeforePreferencesAreLoaded() {
+        assertTrue(shouldShowStartupLoading(preferencesLoaded = false))
+        assertFalse(shouldShowStartupLoading(preferencesLoaded = true))
+    }
+
+    @Test
+    fun setupReadinessRequiresModelAndRenderableMapPack() {
+        assertTrue(
+            isSetupReady(
+                modelRequirementSatisfied = true,
+                mapRequirementSatisfied = true,
+            ),
+        )
+        assertFalse(
+            isSetupReady(
+                modelRequirementSatisfied = false,
+                mapRequirementSatisfied = true,
+            ),
+        )
+        assertFalse(
+            isSetupReady(
+                modelRequirementSatisfied = true,
+                mapRequirementSatisfied = false,
+            ),
+        )
+    }
+
+    @Test
+    fun routeStatusSurfacesSetupRecoveryBeforeRouteMode() {
+        assertEquals(
+            "SETUP",
+            routeStatusLabel(currentRoute = "home", setupReady = false),
+        )
+        assertEquals(
+            "READY",
+            routeStatusLabel(currentRoute = "home", setupReady = true),
+        )
+        assertEquals(
+            "Open",
+            routeStatusLabel(currentRoute = settingsRoute, setupReady = true),
+        )
     }
 
     @Test

@@ -117,6 +117,36 @@ class PackInstallFlowTest {
         }
     }
 
+    @Test
+    fun `invalid package store gguf install leaves no registered pack or copied payload`() {
+        runBlocking {
+            val harness = createHarness()
+            val downloadedFile = File.createTempFile("package-store-invalid-", ".gguf").apply {
+                writeText("not-a-gguf")
+            }
+            val pack = packStoreSummary(
+                id = "broken-gguf-pack",
+                title = "Broken Model",
+                fileName = "broken-model.gguf",
+                category = PackCategory.Llm,
+                formatSpec = "GGUF",
+                tags = listOf("Agent"),
+            )
+
+            val installResult = harness.packsRepository.installPackageStorePack(pack, downloadedFile)
+
+            assertFalse(installResult.isSuccess)
+            assertTrue(installResult.errorMessage.orEmpty().isNotBlank())
+            assertEquals(null, harness.packsDao.getById(pack.id))
+            assertFalse(
+                harness.storageManager.agentModelsDirectory()
+                    .walkTopDown()
+                    .any { file -> file.isFile && file.name == pack.fileName },
+            )
+            downloadedFile.delete()
+        }
+    }
+
     private fun createHarness(): PackInstallHarness {
         val context = RuntimeEnvironment.getApplication()
         val storageManager = StorageManager(context)
@@ -142,6 +172,7 @@ class PackInstallFlowTest {
             packsDao = packsDao,
             packsRepository = packsRepository,
             vaultRepository = vaultRepository,
+            storageManager = storageManager,
         )
     }
 
@@ -194,6 +225,7 @@ private data class PackInstallHarness(
     val packsDao: PackInstallFakePacksDao,
     val packsRepository: PacksRepository,
     val vaultRepository: VaultRepository,
+    val storageManager: StorageManager,
 )
 
 private class PackInstallFakePacksDao : PacksDao {

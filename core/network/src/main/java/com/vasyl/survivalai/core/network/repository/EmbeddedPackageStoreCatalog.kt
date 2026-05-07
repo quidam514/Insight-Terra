@@ -58,7 +58,7 @@ internal fun embeddedPackManifestDtos(): List<PackManifestDto> = listOf(
     PackManifestDto(
         id = embeddedMapsSourcePackId,
         title = "Country / Province / State Boundary Overlays",
-        fileName = "geoboundaries-country-index",
+        fileName = "geofabrik-country-index",
         category = "maps",
         sizeBytes = 0,
         description = "Renderable GeoJSON boundary overlay catalog for Canada and United States full-country plus province/state downloads, with the rest of the world published as country-level overlays.",

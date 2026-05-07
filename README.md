@@ -39,7 +39,7 @@ See `design.md` for a focused design overview, component boundaries, runtime flo
 - Android shell hosts feature routes in a Compose single-activity app (`app/`).
 - `core/network` handles package catalog operations and download resolution.
 - `core/data` stores runtime preferences, model/map state, and app content metadata.
-- `backend/` and `Insight Package Store/` provide catalog and package endpoint parity via shared shared `shared/package-store` routes.
+- `backend/` and `Insight Package Store/` provide catalog and package endpoint parity via shared `shared/package-store` routes.
 
 ## Quick Start
 

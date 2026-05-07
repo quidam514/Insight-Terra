@@ -1,5 +1,7 @@
 # Release Guide
 
+For local build prerequisites and non-release validation commands, see `BUILD.md`.
+
 ## Release Readiness Checklist
 
 - Android verification passes: build, unit tests, lint, detekt

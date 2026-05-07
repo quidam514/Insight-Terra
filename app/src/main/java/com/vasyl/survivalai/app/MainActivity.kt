@@ -186,14 +186,18 @@ class MainViewModel @Inject constructor(
         preferencesRepository.observePreferences(),
         agentRepository.observeActiveAgent(),
         mapPackLifecycleManager.observeCatalogState(),
-    ) { preferences, activeAgent, _ ->
+    ) { preferences, activeAgent, mapCatalog ->
         val modelReady = activeAgent != null &&
             activeAgent.packLocalPath.isNotBlank() &&
             File(activeAgent.packLocalPath).exists()
         val modelRequirementSatisfied = !requiresChatModel || modelReady
+        val mapRequirementSatisfied = mapCatalog.renderReadyPacks.isNotEmpty()
         MainUiState(
             preferences = preferences,
-            setupReady = isSetupReady(modelRequirementSatisfied = modelRequirementSatisfied),
+            setupReady = isSetupReady(
+                modelRequirementSatisfied = modelRequirementSatisfied,
+                mapRequirementSatisfied = mapRequirementSatisfied,
+            ),
             preferencesLoaded = true,
         )
         }
@@ -209,7 +213,8 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences = uiState.preferences
 
-    if (!uiState.preferencesLoaded) {
+    if (shouldShowStartupLoading(uiState.preferencesLoaded)) {
+        StartupLoadingSurface()
         return
     }
 
@@ -256,6 +261,7 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
                 {
                     InsightTerraTopBar(
                         currentRoute = currentRoute,
+                        setupReady = uiState.setupReady,
                         canNavigateBack = canNavigateBack,
                         onNavigateBack = { navController.navigateUp() },
                         onNavigateHome = { navController.navigateToDestination(homeRoute) },
@@ -354,16 +360,60 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
 
 internal fun isSetupReady(
     modelRequirementSatisfied: Boolean,
-): Boolean = modelRequirementSatisfied
+    mapRequirementSatisfied: Boolean,
+): Boolean = modelRequirementSatisfied && mapRequirementSatisfied
 
 internal fun shouldShowOnboarding(
     preferencesLoaded: Boolean,
     onboardingComplete: Boolean,
 ): Boolean = preferencesLoaded && !onboardingComplete
 
+internal fun shouldShowStartupLoading(preferencesLoaded: Boolean): Boolean = !preferencesLoaded
+
+@Composable
+private fun StartupLoadingSurface() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(terraScreenBrush()),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 24.dp),
+        ) {
+            com.vasyl.survivalai.core.ui.components.PulsingStatusDot(
+                color = ConsolePrimary,
+                size = 10.dp,
+            )
+            Text(
+                text = "Loading field kit",
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = OutfitFamily,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    fontSize = 14.sp,
+                ),
+                color = TerraTextPrimary,
+                maxLines = 1,
+            )
+            Text(
+                text = "Restoring preferences...",
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = OutfitFamily,
+                    fontSize = 11.sp,
+                ),
+                color = TerraTextSecondary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
 @Composable
 private fun InsightTerraTopBar(
     currentRoute: String?,
+    setupReady: Boolean,
     canNavigateBack: Boolean,
     onNavigateBack: () -> Unit,
     onNavigateHome: () -> Unit,
@@ -437,7 +487,7 @@ private fun InsightTerraTopBar(
                         border = BorderStroke(1.dp, TerraAccentRing),
                     ) {
                         Text(
-                            text = if (currentRoute == homeRoute) "READY" else "Open",
+                            text = routeStatusLabel(currentRoute = currentRoute, setupReady = setupReady),
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                             style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = OutfitFamily,
@@ -604,6 +654,15 @@ internal fun routeLabel(route: String?): String = when {
     route == SETTINGS_PACKAGE_STORE_ROUTE -> "Package Store"
     route == insightStoreRoute -> "Store"
     else -> "Dashboard"
+}
+
+internal fun routeStatusLabel(
+    currentRoute: String?,
+    setupReady: Boolean,
+): String = when {
+    !setupReady -> "SETUP"
+    currentRoute == homeRoute -> "READY"
+    else -> "Open"
 }
 
 private fun NavHostController.navigateToDestination(route: String) {

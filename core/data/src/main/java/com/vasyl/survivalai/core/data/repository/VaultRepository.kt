@@ -15,6 +15,8 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
 import java.util.zip.ZipInputStream
 import javax.inject.Inject
@@ -104,11 +106,16 @@ class VaultRepository @Inject constructor(
         if (extension !in SupportedExtensions) {
             return@withContext "Supported document imports: pdf, docx, txt, md. Use Package Manager for .zim knowledge packages."
         }
+        val maxBytes = maxVaultImportBytes(extension)
+        if (metadata.sizeBytes > maxBytes) {
+            return@withContext vaultImportTooLargeMessage(maxBytes)
+        }
 
         val localFile = copyToLocalStorage(
             uri = uri,
             fileName = metadata.name,
             directory = storageManager.knowledgeVaultDocumentsDirectory(),
+            maxBytes = maxBytes,
         )
             ?: return@withContext "Unable to access the selected document for local import."
 
@@ -134,12 +141,17 @@ class VaultRepository @Inject constructor(
 
     suspend fun ingestChatDocument(uri: Uri): ChatDocumentIngestResult? = withContext(Dispatchers.IO) {
         val metadata = resolveMetadata(uri)
+        val extension = metadata.name.substringAfterLast('.', "").lowercase()
+        val maxBytes = maxVaultImportBytes(extension)
+        if (metadata.sizeBytes > maxBytes) {
+            return@withContext null
+        }
         val localFile = copyToLocalStorage(
             uri = uri,
             fileName = metadata.name,
             directory = storageManager.uploadsDocumentsDirectory(),
+            maxBytes = maxBytes,
         ) ?: return@withContext null
-        val extension = metadata.name.substringAfterLast('.', "").lowercase()
         val excerpt = extractExcerpt(extension, localFile)
         val ragEligible = extension in ChatSupportedExtensions
 
@@ -237,14 +249,19 @@ class VaultRepository @Inject constructor(
         )
     }
 
-    private fun copyToLocalStorage(uri: Uri, fileName: String, directory: File): File? {
+    private fun copyToLocalStorage(
+        uri: Uri,
+        fileName: String,
+        directory: File,
+        maxBytes: Long,
+    ): File? {
         val destination = uniqueDestinationFile(
             directory = directory,
             fileName = sanitizeFileName(fileName),
         )
         context.contentResolver.openInputStream(uri)?.use { input ->
             destination.outputStream().use { output ->
-                input.copyTo(output)
+                copyBoundedVaultInput(input, output, maxBytes)
             }
         } ?: return null
         return destination
@@ -424,6 +441,33 @@ private fun String.normalizeExcerpt(): String = normalizeDocumentText()
     .trim()
     .take(1_200)
 
+internal fun maxVaultImportBytes(extension: String): Long = when (extension.lowercase()) {
+    "pdf", "doc", "docx" -> MAX_BINARY_VAULT_IMPORT_BYTES
+    else -> MAX_TEXT_VAULT_IMPORT_BYTES
+}
+
+internal fun copyBoundedVaultInput(
+    input: InputStream,
+    output: OutputStream,
+    maxBytes: Long,
+) {
+    require(maxBytes > 0L) { "maxBytes must be positive." }
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var totalBytes = 0L
+    while (true) {
+        val read = input.read(buffer)
+        if (read == -1) break
+        totalBytes += read
+        if (totalBytes > maxBytes) {
+            error(vaultImportTooLargeMessage(maxBytes))
+        }
+        output.write(buffer, 0, read)
+    }
+}
+
+internal fun vaultImportTooLargeMessage(maxBytes: Long): String =
+    "Selected document is too large. Vault imports support files up to ${maxBytes / BYTES_PER_MIB} MB."
+
 internal fun buildKnowledgePackageContext(pack: PackEntity): String {
     val tags = pack.tags.split(',')
         .map(String::trim)
@@ -445,3 +489,7 @@ internal fun buildKnowledgePackageContext(pack: PackEntity): String {
         append('\n')
     }
 }
+
+private const val BYTES_PER_MIB = 1024L * 1024L
+private const val MAX_TEXT_VAULT_IMPORT_BYTES = 8L * BYTES_PER_MIB
+private const val MAX_BINARY_VAULT_IMPORT_BYTES = 32L * BYTES_PER_MIB
