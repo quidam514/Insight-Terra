@@ -32,6 +32,7 @@ class VaultRagContextFormattingTest {
         assertTrue(context.contains("Knowledge package: Wikipedia Mini"))
         assertTrue(context.contains("Package file: wikipedia_en_all_mini_2025-12.zim"))
         assertFalse(context.contains("/vault/wikipedia_en_all_mini_2025-12.zim"))
-        assertTrue(context.contains("Article-level retrieval is not implemented yet"))
+        assertFalse(context.contains("article contents were searched"))
+        assertTrue(context.contains("Use imported document excerpts for cited retrieval"))
     }
 }

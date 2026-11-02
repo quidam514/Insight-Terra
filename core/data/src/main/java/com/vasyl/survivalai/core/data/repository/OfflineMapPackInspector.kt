@@ -54,8 +54,12 @@ private fun inspectLocalTarget(target: File): OfflineMapValidationDescriptor {
 }
 
 private fun inspectDirectory(directory: File): OfflineMapValidationDescriptor {
-    val manifestFile = directory.walkTopDown()
-        .firstOrNull { it.isFile && it.name.equals("manifest.json", ignoreCase = true) }
+    if (!directory.isDirectory) {
+        return invalidDescriptor("Pack files are missing from local storage.")
+    }
+    val manifestFile = findInDirectory(directory) {
+        it.isFile && it.name.equals("manifest.json", ignoreCase = true)
+    }
     val manifest = manifestFile?.readText()?.let(::parseJsonObject)
     val styleFile = resolveStyleFile(directory, manifest)
     val overlayFile = resolveGeoJsonFile(directory)
@@ -383,14 +387,14 @@ private fun resolveStyleFile(
         val candidate = File(directory, manifestStyle)
         if (candidate.exists()) return candidate
     }
-    return directory.walkTopDown().firstOrNull { file ->
+    return findInDirectory(directory) { file ->
         file.isFile && file.extension.equals("json", ignoreCase = true) && runCatching {
             isMapStyleJsonObject(JSONObject(file.readText()))
         }.getOrDefault(false)
     }
 }
 
-private fun resolveGeoJsonFile(directory: File): File? = directory.walkTopDown().firstOrNull { file ->
+private fun resolveGeoJsonFile(directory: File): File? = findInDirectory(directory) { file ->
     file.isFile && when {
         file.extension.equals("geojson", ignoreCase = true) -> isValidGeoJsonPayload(file)
         file.extension.equals("json", ignoreCase = true) &&
@@ -409,15 +413,39 @@ private fun detectDirectorySourceType(
     val format = manifest?.optString("format").orEmpty().lowercase()
     val tileArchive = manifest?.optString("tileArchive").orEmpty().lowercase()
     return when {
-        tileArchive.endsWith(".mbtiles") || directory.walkTopDown().any { it.name.endsWith(".mbtiles", ignoreCase = true) } ->
+        tileArchive.endsWith(".mbtiles") || directoryContains(directory) {
+            it.name.endsWith(".mbtiles", ignoreCase = true)
+        } ->
             MapTileSourceType.MBTILES
-        tileArchive.endsWith(".pmtiles") || directory.walkTopDown().any { it.name.endsWith(".pmtiles", ignoreCase = true) } ->
+        tileArchive.endsWith(".pmtiles") || directoryContains(directory) {
+            it.name.endsWith(".pmtiles", ignoreCase = true)
+        } ->
             MapTileSourceType.PMTILES
         format.contains("vector") -> MapTileSourceType.DIRECTORY_VECTOR
         format.contains("raster") -> MapTileSourceType.DIRECTORY_RASTER
         styleFile != null -> MapTileSourceType.STYLE_BUNDLE
         else -> MapTileSourceType.UNKNOWN
     }
+}
+
+private fun findInDirectory(
+    directory: File,
+    predicate: (File) -> Boolean,
+): File? {
+    if (!directory.isDirectory) return null
+    return runCatching {
+        directory.walkTopDown().firstOrNull(predicate)
+    }.getOrNull()
+}
+
+private fun directoryContains(
+    directory: File,
+    predicate: (File) -> Boolean,
+): Boolean {
+    if (!directory.isDirectory) return false
+    return runCatching {
+        directory.walkTopDown().any(predicate)
+    }.getOrDefault(false)
 }
 
 private fun isMapStyleJsonObject(json: JSONObject): Boolean =

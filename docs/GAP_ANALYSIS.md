@@ -1,8 +1,18 @@
 # Gap Analysis
 
-Audit date: 2026-05-07
+Audit date: 2026-05-14
 
 This analysis compares the current codebase, existing docs, tests, scripts, and build files. Code is treated as source of truth.
+
+## 2026-05-14 Gate Update
+
+The existing Markdown gate refreshed this file before any new Markdown files were created. New high-priority gaps discovered in this pass:
+
+| Gap | Evidence | Current impact | Recommended action |
+| --- | --- | --- | --- |
+| Dirty working tree blocks clean status claims | `git status --short` lists 24 modified/deleted paths across Android, maps, LLM, Node lockfiles, and tests | Build/test status cannot be honestly called clean until the dirty tree is verified | Run targeted verification, preserve user changes, and record intent for each modified area |
+| Offline archive map rendering is partial | `OfflineArchiveTileProvider.kt`, `OfflineTileReaders.kt`, `archivePath`, and `archiveTileTemplate` exist; source scan did not find `MapRenderCoordinator` registration; shared manifest lacks `maps-basemap-ontario-*` entries | A weak model could overclaim MBTiles/PMTiles map readiness | Either complete renderer/catalog wiring with tests or mark archive maps unsupported for release |
+| Full repo size pre-flight command timed out | PowerShell recursive size scan timed out after 120 seconds | Raw repo-size evidence is incomplete | Use Git/`rg --files` inventory for future audits or run a bounded size command outside the critical path |
 
 ## Documented But Not Implemented Or Not Fully Wired
 

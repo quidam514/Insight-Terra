@@ -21,7 +21,7 @@ function Resolve-AdbPath {
     if (Test-Path $localProperties) {
         $sdkLine = Get-Content $localProperties | Where-Object { $_ -like "sdk.dir=*" } | Select-Object -First 1
         if ($sdkLine) {
-            $sdkDir = $sdkLine.Substring("sdk.dir=".Length).Replace("\\", "\")
+            $sdkDir = $sdkLine.Substring("sdk.dir=".Length).Replace("\\", "\").Replace("\:", ":")
             $adb = Join-Path $sdkDir "platform-tools\adb.exe"
             if (Test-Path $adb) {
                 return (Resolve-Path $adb).Path
@@ -39,7 +39,7 @@ function Invoke-Adb {
     param([string]$Serial, [string[]]$Args)
     & $script:Adb -s $Serial @Args
     if ($LASTEXITCODE -ne 0) {
-        throw "adb failed for $Serial: $($Args -join ' ')"
+        throw "adb failed for ${Serial}: $($Args -join ' ')"
     }
 }
 

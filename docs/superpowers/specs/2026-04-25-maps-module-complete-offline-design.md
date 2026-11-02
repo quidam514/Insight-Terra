@@ -1,5 +1,9 @@
 # Maps Module Complete Offline Design
 
+## Current Status Notice
+
+Status date: 2026-05-14. This design is partly superseded by current archive metadata and tile-reader work. It still correctly requires validation before claiming archive formats are renderable.
+
 ## Purpose
 
 Develop the existing maps module into a complete offline map experience without replacing current features. The hardened MapLibre/offline-pack work remains an additive foundation: existing overlays, tactical grid fallback, saved places, tracks, mesh overlays, navigation preview, route simulation, diagnostics, regional downloads, import/export, and package-store lifecycle must keep working while basemap, topography, and runtime robustness improve.

@@ -101,8 +101,6 @@ class NativeLlamaEngine @Inject constructor(
     private fun ensureRuntimeInitialized() {
         if (initialized) return
         check(nativeLibDir.isNotBlank()) { "Native library directory is not available." }
-        // AUDIT-007: Repo verification must not depend on a machine-local llama.cpp checkout.
-        // The stub bridge keeps the build green while failing inference with an actionable error.
         check(bridge.isRuntimeAvailable()) { bridge.runtimeStatusMessage() }
         bridge.initRuntime(nativeLibDir)
         initialized = true

@@ -435,91 +435,129 @@ private fun InsightTerraTopBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .background(
-                        Brush.linearGradient(listOf(TerraLogoGradientStart, TerraLogoGradientEnd)),
-                        androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_brand),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-
-            Column(
+            InsightTerraTopBarMark()
+            InsightTerraTopBarTitle(
+                currentRoute = currentRoute,
+                setupReady = setupReady,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = "INSIGHT TERRA",
-                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = OutfitFamily,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                        fontSize = 8.sp,
-                        letterSpacing = 1.2.sp,
-                    ),
-                    color = ConsolePrimary,
-                    maxLines = 1,
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = routeLabel(currentRoute),
-                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = OutfitFamily,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                            fontSize = 13.sp,
-                        ),
-                        color = TerraTextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Surface(
-                        color = TerraAccentDim,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
-                        border = BorderStroke(1.dp, TerraAccentRing),
-                    ) {
-                        Text(
-                            text = routeStatusLabel(currentRoute = currentRoute, setupReady = setupReady),
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = OutfitFamily,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                                fontSize = 8.sp,
-                                letterSpacing = 0.8.sp,
-                            ),
-                            color = ConsolePrimary,
-                        )
-                    }
-                }
-            }
+            )
+            InsightTerraTopBarActions(
+                currentRoute = currentRoute,
+                canNavigateBack = canNavigateBack,
+                onNavigateBack = onNavigateBack,
+                onNavigateHome = onNavigateHome,
+            )
+        }
+    }
+}
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (canNavigateBack) {
-                    HeaderActionButton(
-                        icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = onNavigateBack,
-                    )
-                }
-                if (currentRoute != homeRoute) {
-                    HeaderActionButton(
-                        icon = Icons.Outlined.Home,
-                        contentDescription = "Home",
-                        onClick = onNavigateHome,
-                    )
-                }
-            }
+@Composable
+private fun InsightTerraTopBarMark() {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .background(
+                Brush.linearGradient(listOf(TerraLogoGradientStart, TerraLogoGradientEnd)),
+                androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher_brand),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun InsightTerraTopBarTitle(
+    currentRoute: String?,
+    setupReady: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = "INSIGHT TERRA",
+            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                fontFamily = OutfitFamily,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                fontSize = 8.sp,
+                letterSpacing = 1.2.sp,
+            ),
+            color = ConsolePrimary,
+            maxLines = 1,
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = routeLabel(currentRoute),
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = OutfitFamily,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    fontSize = 13.sp,
+                ),
+                color = TerraTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TopBarStatusPill(
+                text = routeStatusLabel(currentRoute = currentRoute, setupReady = setupReady),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBarStatusPill(text: String) {
+    Surface(
+        color = TerraAccentDim,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, TerraAccentRing),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
+                fontFamily = OutfitFamily,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                fontSize = 8.sp,
+                letterSpacing = 0.8.sp,
+            ),
+            color = ConsolePrimary,
+        )
+    }
+}
+
+@Composable
+private fun InsightTerraTopBarActions(
+    currentRoute: String?,
+    canNavigateBack: Boolean,
+    onNavigateBack: () -> Unit,
+    onNavigateHome: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (canNavigateBack) {
+            HeaderActionButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = "Back",
+                onClick = onNavigateBack,
+            )
+        }
+        if (currentRoute != homeRoute) {
+            HeaderActionButton(
+                icon = Icons.Outlined.Home,
+                contentDescription = "Home",
+                onClick = onNavigateHome,
+            )
         }
     }
 }

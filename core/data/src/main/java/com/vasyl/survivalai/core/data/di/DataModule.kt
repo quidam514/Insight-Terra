@@ -26,7 +26,6 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SurvivalDatabase =
         Room.databaseBuilder(context, SurvivalDatabase::class.java, "survival.db")
-            // AUDIT-012: Missing migrations must fail loudly instead of deleting user data.
             .addMigrations(*SurvivalDatabaseMigrations.ALL)
             .build()
 

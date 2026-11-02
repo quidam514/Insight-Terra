@@ -97,7 +97,7 @@ class ChatSessionExportTest {
     }
 
     @Test
-    fun `thread item count keeps generating placeholder visible`() {
+    fun `thread item count keeps generating row visible`() {
         val count = calculateChatThreadItemCount(
             ChatUiState(
                 activeAgentReady = true,

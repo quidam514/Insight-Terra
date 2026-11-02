@@ -2,6 +2,8 @@
 
 This guide records the build and validation commands that are wired in the current repository. Use `README.md` for the product overview and `RELEASE.md` for release signing and handoff.
 
+Status date: 2026-05-14. Commands below are sourced from Gradle files, package scripts, CI, and existing shell scripts. The repo currently has a dirty working tree, so run `git status --short` before comparing verification output to previous runs.
+
 ## Prerequisites
 
 - JDK 17.
@@ -39,6 +41,12 @@ Run the mesh regression suite directly:
 
 ```bash
 ./gradlew :feature:meshchat:testDebugUnitTest
+```
+
+Run map archive-reader focused tests when touching offline map archive code:
+
+```bash
+./gradlew :feature:maps:testDebugUnitTest --tests com.vasyl.survivalai.feature.maps.OfflineTileReadersTest
 ```
 
 Run Android instrumentation tests when an emulator or device is connected:
@@ -135,6 +143,8 @@ npm ci && npm run build && npm test && npm audit --audit-level=high
 cd "../Insight Package Store"
 npm ci && npm run build && npm test && npm run verify:sources && npm audit --audit-level=high
 ```
+
+Current known verification limitation: this documentation pass has not yet re-run the full baseline. Any final pass/fail result is recorded in `docs/Project Status/09_CURRENT_STATUS.md` and `docs/Project Status/audit-notes/session_log.md` after the handoff package is generated.
 
 ## Cleanup
 

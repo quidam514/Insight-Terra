@@ -1,10 +1,17 @@
 # Current State
 
-Audit date: 2026-05-07  
-Repository: `E:\CODEX\insight-terra`  
-Git branch: `main` at `cfe2718` (`Make onboarding screen scrollable`)  
+Audit date: 2026-05-14
+Repository: `E:\CODEX\insight-terra`
+Git branch: `main` at `ee52fc7` (`Add startup and import hardening, catalog parity tests`)
 
 This document describes the current repo state as verified from source code, build files, scripts, tests, and existing documentation. When documentation disagrees with code, code is treated as source of truth.
+
+## 2026-05-14 Status Update
+
+- Working tree is dirty. Modified areas include app shell/onboarding UI, Android package/runtime tests, `core/data`, `core/llm`, `core/network`, `feature/maps`, `feature/chat`, and Node lockfiles.
+- Offline map archive support is partial in the current tree: common/runtime archive metadata and tile readers exist, but renderer integration and package-store basemap publication are not confirmed.
+- `docs/next_updates.md` is the required detailed roadmap after the existing Markdown gate; `docs/Project Status/00_READ_FIRST.md` is the required local-model handoff entrypoint.
+- A pre-flight repository-size scan timed out after 120 seconds during this documentation pass; later inventory used Git and `rg --files` instead.
 
 ## Project Overview
 
@@ -28,6 +35,8 @@ Current maturity: feature-rich internal beta. The app has substantial implementa
 | Backend services | Node.js, TypeScript, Fastify, shared package-store route module |
 | Tests | Gradle unit tests, Android instrumentation tests, Node test suites |
 | CI | GitHub Actions for Android, backend, and package-store service |
+
+Current verified version evidence from `gradle/libs.versions.toml`: Android Gradle Plugin `8.10.0`, Kotlin `2.1.20`, Compose BOM `2026.04.01`, Hilt `2.58`, Room `2.8.4`, MapLibre `13.0.1`, OkHttp `4.12.0`, TensorFlow Lite `2.16.1`.
 
 ## Main Executable And Build Targets
 
@@ -101,6 +110,7 @@ Current maturity: feature-rich internal beta. The app has substantial implementa
 | ZIM support appears in plans and package catalogs | `VaultRepository` supports package metadata and document excerpts; article-level ZIM extraction/vector retrieval is explicitly not implemented |
 | Mesh is implemented as BLE/debug/Nostr transport | Code implements all three, but `ROADMAP.md` still lists physical multi-device validation as missing |
 | Release flow exists | Release scripts and CI exist, but release readiness still depends on signing, live package-store URL, real-device runtime/package validation, and smoke records |
+| Offline archive maps are planned in superpowers docs | Code now contains partial archive metadata/readers, but source scan did not confirm renderer registration or shared package-store basemap entries |
 
 ## Current Build And Verification Surface
 

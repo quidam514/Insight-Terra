@@ -4,7 +4,7 @@ import com.vasyl.survivalai.core.common.model.ChatMessageType
 import com.vasyl.survivalai.core.common.model.DraftChatAttachment
 
 internal const val attachmentSectionHeader = "\n\nAttachments:"
-private const val attachmentDrivenPromptPlaceholder = "[Attachment-driven prompt]"
+private const val attachmentDrivenPromptMarker = "[Attachment-driven prompt]"
 
 internal data class ChatMessageActionCandidate(
     val id: Long,
@@ -23,7 +23,7 @@ internal data class ChatPromptActionTarget(
 internal fun extractEditablePromptFromMessageBody(messageBody: String): String? {
     val prompt = messageBody.substringBefore(attachmentSectionHeader)
         .trim()
-        .takeUnless { it.isBlank() || it == attachmentDrivenPromptPlaceholder }
+        .takeUnless { it.isBlank() || it == attachmentDrivenPromptMarker }
     return prompt
 }
 
@@ -33,7 +33,7 @@ internal fun messageBodyHasAttachmentSection(messageBody: String): Boolean =
 private fun extractRestorablePromptFromMessageBody(messageBody: String): String? {
     val prompt = messageBody.substringBefore(attachmentSectionHeader).trim()
     return when {
-        prompt == attachmentDrivenPromptPlaceholder -> ""
+        prompt == attachmentDrivenPromptMarker -> ""
         prompt.isBlank() -> null
         else -> prompt
     }

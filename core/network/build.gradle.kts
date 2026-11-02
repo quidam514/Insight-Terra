@@ -38,8 +38,8 @@ val releasePackStoreBaseUrl = releasePackStoreBaseUrlProperty.orNull?.also { url
         "releasePackStoreBaseUrl must use HTTPS."
     }
 } ?: run {
-    // AUDIT-001: Keep local release compile/lint paths stable without requiring
-    // a machine-specific endpoint. Real distribution should override this value.
+    // Keep local release compile/lint paths stable without requiring a
+    // machine-specific endpoint. Real distribution should override this value.
     "https://offline.invalid/"
 }
 
@@ -101,4 +101,5 @@ dependencies {
     implementation(libs.retrofit.converter.gson)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit4)
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }

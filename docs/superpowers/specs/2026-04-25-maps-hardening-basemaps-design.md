@@ -1,5 +1,9 @@
 # Maps Hardening And Basemap Support Design
 
+## Current Status Notice
+
+Status date: 2026-05-14. This design is historical context. It predates current in-progress archive reader/provider code, so verify current `feature/maps` source before treating any archive-rendering statement as current.
+
 ## Purpose
 
 Harden the current MapLibre maps module and make production offline basemaps real, while preserving the existing offline-first package-store architecture. Boundary overlay downloads remain overlays; primary basemaps must be style-bundle packs that the app can validate, install, activate, and render through MapLibre.

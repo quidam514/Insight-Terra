@@ -5,6 +5,7 @@ on:
   pull_request:
   schedule:
     - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 jobs:
   android:
@@ -16,10 +17,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - run: . ./scripts/setup-android-build-env.sh && ./gradlew assembleDebug test lint :app:assembleRelease :app:lintRelease -PallowEmbeddedPackStoreReleaseFallback=true
+      - run: . ./scripts/setup-android-build-env.sh && ./gradlew assembleDebug test lint detekt :app:assembleRelease :app:lintRelease -PallowEmbeddedPackStoreReleaseFallback=true
 
   android-release-live:
-    if: ${{ github.event_name != 'pull_request' && secrets.RELEASE_PACK_STORE_BASE_URL != '' }}
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     env:
       RELEASE_PACK_STORE_BASE_URL: ${{ secrets.RELEASE_PACK_STORE_BASE_URL }}
@@ -28,13 +29,26 @@ jobs:
       RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
       RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
     steps:
+      - name: Check live release configuration
+        id: release-config
+        shell: bash
+        run: |
+          if [[ -n "$RELEASE_PACK_STORE_BASE_URL" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: ${{ steps.release-config.outputs.enabled == 'true' }}
       - uses: actions/setup-java@v4
+        if: ${{ steps.release-config.outputs.enabled == 'true' }}
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+        if: ${{ steps.release-config.outputs.enabled == 'true' }}
       - run: . ./scripts/setup-android-build-env.sh && ./gradlew :app:assembleRelease :app:lintRelease
+        if: ${{ steps.release-config.outputs.enabled == 'true' }}
 
   insight-package-store:
     runs-on: ubuntu-latest
@@ -49,6 +63,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npm run verify:sources
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
       - run: npm audit --audit-level=high
 
   backend:

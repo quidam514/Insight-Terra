@@ -44,6 +44,16 @@ if(LLAMA_SRC)
     add_subdirectory(${LLAMA_SRC} build-llama)
     add_subdirectory(${LLAMA_SRC}/tools/mtmd build-llama-mtmd)
 
+    # Android's Debug configuration otherwise runs the tensor kernels at -O0.
+    # Keep debug symbols, while making on-device model and vision checks practical.
+    if(ANDROID)
+        foreach(native_target ggml ggml-base ggml-cpu llama common mtmd)
+            if(TARGET ${native_target})
+                target_compile_options(${native_target} PRIVATE "$<$<CONFIG:Debug>:-O2>")
+            endif()
+        endforeach()
+    endif()
+
     add_library(
         llama_bridge
         SHARED
@@ -70,12 +80,12 @@ if(LLAMA_SRC)
         log
     )
 else()
-    message(WARNING "llama.cpp sources are unavailable; building a stubbed llama_bridge")
+    message(WARNING "llama.cpp sources are unavailable; building runtime-unavailable llama_bridge")
 
     add_library(
         llama_bridge
         SHARED
-        llama_bridge_stub.cpp
+        llama_bridge_unavailable.cpp
     )
 
     target_link_libraries(

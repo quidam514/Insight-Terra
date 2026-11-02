@@ -2,6 +2,8 @@
 
 For local build prerequisites and non-release validation commands, see `BUILD.md`.
 
+Status date: 2026-05-14. This guide is command-accurate for the checked-in Gradle/Node scripts, but release readiness remains blocked until live endpoint, signing, real-device runtime, package install, and mesh smoke evidence are recorded.
+
 ## Release Readiness Checklist
 
 - Android verification passes: build, unit tests, lint, detekt
@@ -94,6 +96,14 @@ Before release handoff, verify both Node services in production-like mode:
 cd backend && npm run build && npm test
 cd "../Insight Package Store" && npm run build && npm test && npm run verify:sources
 ```
+
+## Required Release Evidence Still Missing
+
+- Physical Android device GGUF runtime smoke using a real installed model.
+- Real package download/install smoke output for model, map, and knowledge-vault package paths.
+- Two-device Insight Mesh smoke covering discovery, send/receive, reconnect/queue flush, and permission recovery.
+- Live HTTPS package-store release build without embedded fallback.
+- Traffic capture or equivalent outbound-network review for privacy release evidence.
 
 ## Security Notes
 

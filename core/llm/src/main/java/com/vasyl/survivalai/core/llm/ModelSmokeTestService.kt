@@ -29,41 +29,17 @@ class ModelSmokeTestService @Inject constructor(
         runtimeSettings: LlmRuntimeSettings = LlmRuntimeSettings(),
         timeoutMillis: Long = SMOKE_TEST_TIMEOUT_MS,
     ): ModelSmokeTestResult = withContext(Dispatchers.IO) {
-        val preflight = modelPreflightService.inspect(
-            modelPath = agent.packLocalPath,
-            modelFileName = agent.packFileName,
-        )
-        if (!preflight.ready) {
-            return@withContext ModelSmokeTestResult(
-                success = false,
-                summary = preflight.summary,
-            )
-        }
-
-        val compiledPrompt = promptTemplateLayer.compile(
-            modelPath = agent.packLocalPath,
-            modelFileName = agent.packFileName,
-            agentName = agent.name,
-            systemSections = systemSections,
-            userPrompt = "Reply with exactly READY.",
-        )
-
+        preflightFailure(agent)?.let { failure -> return@withContext failure }
+        val compiledPrompt = compileReadinessPrompt(agent, systemSections)
         val responseBuilder = StringBuilder()
         val completed = try {
-            withTimeoutOrNull(timeoutMillis.coerceAtLeast(MIN_SMOKE_TEST_TIMEOUT_MS)) {
-                llamaEngine.generate(
-                    PromptRequest(
-                        modelPath = agent.packLocalPath,
-                        prompt = compiledPrompt.userPrompt,
-                        systemPrompt = compiledPrompt.systemPrompt,
-                        runtimeSettings = runtimeSettings,
-                        maxTokens = SMOKE_TEST_MAX_TOKENS,
-                    ),
-                ).collect { token ->
-                    responseBuilder.append(token)
-                }
-                true
-            } ?: false
+            collectReadinessResponse(
+                agent = agent,
+                compiledPrompt = compiledPrompt,
+                runtimeSettings = runtimeSettings,
+                timeoutMillis = timeoutMillis,
+                responseBuilder = responseBuilder,
+            )
         } catch (throwable: CancellationException) {
             throw throwable
         } catch (exception: IllegalArgumentException) {
@@ -76,35 +52,83 @@ class ModelSmokeTestService @Inject constructor(
             }
         }
 
-        val responsePreview = responsePreview(responseBuilder)
+        evaluateSmokeTestResult(
+            completed = completed,
+            responsePreview = responsePreview(responseBuilder),
+        )
+    }
 
-        if (!completed) {
-            return@withContext ModelSmokeTestResult(
+    private suspend fun preflightFailure(agent: AgentSummary): ModelSmokeTestResult? {
+        val preflight = modelPreflightService.inspect(
+            modelPath = agent.packLocalPath,
+            modelFileName = agent.packFileName,
+        )
+        return if (preflight.ready) {
+            null
+        } else {
+            ModelSmokeTestResult(
+                success = false,
+                summary = preflight.summary,
+            )
+        }
+    }
+
+    private fun compileReadinessPrompt(
+        agent: AgentSummary,
+        systemSections: List<String>,
+    ): CompiledPrompt = promptTemplateLayer.compile(
+        modelPath = agent.packLocalPath,
+        modelFileName = agent.packFileName,
+        agentName = agent.name,
+        systemSections = systemSections,
+        userPrompt = "Reply with exactly READY.",
+    )
+
+    private suspend fun collectReadinessResponse(
+        agent: AgentSummary,
+        compiledPrompt: CompiledPrompt,
+        runtimeSettings: LlmRuntimeSettings,
+        timeoutMillis: Long,
+        responseBuilder: StringBuilder,
+    ): Boolean = withTimeoutOrNull(timeoutMillis.coerceAtLeast(MIN_SMOKE_TEST_TIMEOUT_MS)) {
+        llamaEngine.generate(
+            PromptRequest(
+                modelPath = agent.packLocalPath,
+                prompt = compiledPrompt.userPrompt,
+                systemPrompt = compiledPrompt.systemPrompt,
+                runtimeSettings = runtimeSettings,
+                maxTokens = SMOKE_TEST_MAX_TOKENS,
+            ),
+        ).collect { token ->
+            responseBuilder.append(token)
+        }
+        true
+    } ?: false
+
+    private fun evaluateSmokeTestResult(
+        completed: Boolean,
+        responsePreview: String,
+    ): ModelSmokeTestResult = when {
+        !completed -> {
+            ModelSmokeTestResult(
                 success = false,
                 summary = "Smoke test timed out before the local model completed a response.",
                 responsePreview = responsePreview,
             )
         }
-
-        if (responsePreview.isBlank()) {
-            return@withContext ModelSmokeTestResult(
+        responsePreview.isBlank() -> {
+            ModelSmokeTestResult(
                 success = false,
                 summary = "Smoke test returned no output from the local model.",
             )
         }
-
-        val matchedReady = responsePreview.contains("ready", ignoreCase = true)
-        val summary = if (matchedReady) {
-            "Smoke test passed. The local model generated the expected readiness response."
-        } else {
-            "Smoke test passed. The local model generated output, but not the exact READY probe."
+        else -> {
+            ModelSmokeTestResult(
+                success = true,
+                summary = smokeTestSuccessSummary(responsePreview),
+                responsePreview = responsePreview,
+            )
         }
-
-        ModelSmokeTestResult(
-            success = true,
-            summary = summary,
-            responsePreview = responsePreview,
-        )
     }
 
     private companion object {
@@ -113,6 +137,13 @@ class ModelSmokeTestService @Inject constructor(
         const val SMOKE_TEST_MAX_TOKENS = 24
     }
 }
+
+private fun smokeTestSuccessSummary(responsePreview: String): String =
+    if (responsePreview.contains("ready", ignoreCase = true)) {
+        "Smoke test passed. The local model generated the expected readiness response."
+    } else {
+        "Smoke test passed. The local model generated output, but not the exact READY probe."
+    }
 
 private const val RESPONSE_PREVIEW_LIMIT = 160
 

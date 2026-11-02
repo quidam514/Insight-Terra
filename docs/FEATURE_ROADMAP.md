@@ -1,19 +1,25 @@
 # Feature Roadmap
 
-Audit date: 2026-05-07
+Audit date: 2026-05-14
 
 This roadmap only includes upgrades that extend currently wired modules. It avoids disconnected feature ideas and assumes the existing Android-first architecture remains intact.
+
+## Current Execution Note
+
+Use `docs/next_updates.md` for task execution. This file remains a value-oriented roadmap. The current dirty tree makes stabilization and reconciliation the first priority before additional feature work.
 
 ## Value-Added Feature Plan
 
 | Order | Feature | Why it adds value | Existing module extended | Backend changes | UI changes | Required tests | Risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Setup recovery and readiness center | Turns app-level setup status into direct repair actions after incomplete setup or missing assets | App startup, onboarding, home, packs | None required | Startup/home recovery actions for model/map/vision | Startup readiness unit tests, onboarding recovery tests, navigation smoke | Medium |
-| 2 | Durable package operations | Makes downloads/installs survive navigation and process death | Onboarding, packs, settings, maps regional downloads | Optional status endpoint not required | Shared progress/job UI reused by packs/maps/onboarding | WorkManager continuation tests, interrupted download/install tests | High |
-| 3 | Catalog parity validation | Keeps offline embedded fallback aligned with shared package store | `core:network`, `shared/package-store` | Parity test added; generation remains optional | No direct UI changes | CI parity test comparing Android fallback and shared manifest | Medium |
+| 2 | Dirty-tree reconciliation and verification | Prevents new work from building on unverified partial changes | App, core, maps, onboarding, Node lockfiles | None | No direct UI changes | Targeted Gradle/Node tests plus `git diff --check` | High |
+| 3 | Durable package operations | Makes downloads/installs survive navigation and process death | Onboarding, packs, settings, maps regional downloads | Optional status endpoint not required | Shared progress/job UI reused by packs/maps/onboarding | WorkManager continuation tests, interrupted download/install tests | High |
+| 4 | Catalog parity validation | Keeps offline embedded fallback aligned with shared package store | `core:network`, `shared/package-store` | Parity test added; generation remains optional | No direct UI changes | CI parity test comparing Android fallback and shared manifest | Medium |
 | 4 | Safer import pipeline | Prevents crashes and gives clear failure messages for large/corrupt files | Maps import/export, vault/chat document ingestion | None | Import messages still need typed non-size failures | Oversized tests added; corrupt/unsupported tests remain | Medium |
 | 5 | Mesh field validation dashboard | Turns complex transport state into actionable status | Meshchat, settings diagnostics | None | Mesh settings status for BLE/debug/Nostr, last error, relay state, permission state | Transport availability/lifecycle tests, two-device smoke checklist | Medium |
-| 6 | ZIM article indexing and search | Converts installed ZIM packages from metadata-only awareness into real offline knowledge retrieval | Vault repository, chat RAG, packs knowledge packages | Optional package metadata versioning | Vault indexing status and chat source citations | ZIM fixture index tests, RAG ranking tests, chat citation tests | High |
+| 6 | Finish or de-scope offline map archive rendering | Current source contains partial archive metadata/readers without confirmed full renderer/catalog integration | Maps, core common/data, package-store manifest, Android fallback catalog | Catalog entries if supported | Maps downloader/status labels | Tile reader, resolver, renderer, package-store parity tests | High |
+| 7 | ZIM article indexing and search | Converts installed ZIM packages from metadata-only awareness into real offline knowledge retrieval | Vault repository, chat RAG, packs knowledge packages | Optional package metadata versioning | Vault indexing status and chat source citations | ZIM fixture index tests, RAG ranking tests, chat citation tests | High |
 | 7 | Map package job history | Makes generated/regional map downloads visible, retryable, and auditable | Maps regional downloader, package store, packs | Optional generated overlay metadata improvements | Job list with retry/cancel/open installed map | Download retry/process-death tests | Medium |
 | 8 | Release QA command suite | Makes release readiness repeatable | Scripts, CI, Android tests, backend tests | Add smoke scripts for services | No product UI | End-to-end command that runs backend/package store/android smoke steps | Medium |
 | 9 | Diagnostics archive | Gives field operators and developers one export for package/runtime/map/mesh/import failures | Settings diagnostics, repositories | None | Export diagnostics with recent operation events | Unit tests for redaction and event capture | Medium |

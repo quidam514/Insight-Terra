@@ -1,5 +1,9 @@
 # ZIM RAG Metadata Ingestion Design
 
+## Current Status Notice
+
+Status date: 2026-05-14. This design remains accurate for metadata-only ZIM awareness. It does not describe an implemented article extraction or vector search pipeline.
+
 ## Context
 
 Insight Terra supports Knowledge Vault package installs for Kiwix ZIM archives and exposes installed vault sources to Agent chat through `VaultRepository.buildRagContext`. Current code validates standalone `.zim` files, accepts split-ZIM extensions in install helpers, and lists installed packages in the Agent context. It does not extract ZIM article text or maintain a vector index.

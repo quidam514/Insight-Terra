@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 const val DEFAULT_CHAT_SESSION_TITLE_PREFIX = "Field Session"
-private const val ATTACHMENT_DRIVEN_PROMPT_PLACEHOLDER = "[Attachment-driven prompt]"
+private const val ATTACHMENT_DRIVEN_PROMPT_MARKER = "[Attachment-driven prompt]"
 
 data class ChatSessionSummary(
     val id: Long,
@@ -178,7 +178,7 @@ private fun summarizeSessionPreview(content: String, maxLength: Int = 96): Strin
         .toList()
     val firstLine = normalizedLines.firstOrNull().orEmpty()
     if (firstLine.isBlank()) return ""
-    if (firstLine != ATTACHMENT_DRIVEN_PROMPT_PLACEHOLDER) {
+    if (firstLine != ATTACHMENT_DRIVEN_PROMPT_MARKER) {
         return firstLine.replace(Regex("\\s+"), " ").take(maxLength)
     }
 

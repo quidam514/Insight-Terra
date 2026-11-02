@@ -1,5 +1,9 @@
 # Maps Complete Offline Rendering Design
 
+## Current Status Notice
+
+Status date: 2026-05-14. This design describes the intended complete archive-rendering state. Current code has some archive metadata, reader, provider, and test pieces, but package-store basemap publication and renderer registration are not confirmed.
+
 ## Purpose
 
 Complete the existing offline maps module without replacing or downgrading the MapLibre-first implementation that is already in place. The new work makes production downloadable basemaps visible through the package store and enables archive-backed offline basemap rendering as a supplement to the existing style-bundle, GeoJSON overlay, tactical grid, saved-place, mesh, route preview, route replay, diagnostics, and Chat handoff flows.

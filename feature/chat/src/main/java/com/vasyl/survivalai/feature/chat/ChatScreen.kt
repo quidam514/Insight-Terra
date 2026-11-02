@@ -834,6 +834,7 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught") // Surface storage and Android share-handler failures in the UI.
     fun exportCurrentSession() {
         val currentSession = sessionId.value ?: return
         viewModelScope.launch {
@@ -843,17 +844,25 @@ class ChatViewModel @Inject constructor(
                 statusMessage.value = "No active chat session is available to export."
                 return@launch
             }
-            val exportPath = withContext(Dispatchers.IO) {
-                val fileName = buildChatExportFileName(session)
-                val exportFile = File(storageManager.chatExportsDirectory(), fileName)
-                val transcript = buildChatTranscriptExport(
-                    session = session,
-                    messages = chatRepository.getMessages(currentSession),
-                )
-                exportFile.writeText(transcript)
-                exportFile.absolutePath
+            try {
+                val exportFile = withContext(Dispatchers.IO) {
+                    val fileName = buildChatExportFileName(session)
+                    val exportFile = File(storageManager.chatExportsDirectory(), fileName)
+                    val transcript = buildChatTranscriptExport(
+                        session = session,
+                        messages = chatRepository.getMessages(currentSession),
+                    )
+                    exportFile.writeText(transcript)
+                    exportFile
+                }
+                shareChatTranscript(context, exportFile)
+                statusMessage.value = "Transcript ready to share or save."
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                android.util.Log.e("ChatExport", "Transcript export failed.", error)
+                statusMessage.value = "Transcript export failed. Check available storage and try again."
             }
-            statusMessage.value = "Transcript exported to $exportPath"
         }
     }
 
@@ -981,6 +990,12 @@ class ChatViewModel @Inject constructor(
                 val preferences = preferencesRepository.observePreferences().first()
                 val runtimeSettings = preferences.llmRuntime
                 val useNativeVision = shouldUseNativeVision(activeAgent, pendingAttachments)
+                val runtimeModel = runCatching {
+                    selectRuntimeModel(activeAgent, useNativeVision)
+                }.getOrElse { error ->
+                    statusMessage.value = error.message ?: "Vision model setup is incomplete."
+                    return@launch
+                }
                 val promptAttachments = preparePromptAttachmentsForModel(
                     attachments = pendingAttachments,
                     useNativeVision = useNativeVision,
@@ -1054,8 +1069,8 @@ class ChatViewModel @Inject constructor(
                 )
 
                 val compiledPrompt = promptTemplateLayer.compile(
-                    modelPath = activeAgent.packLocalPath,
-                    modelFileName = activeAgent.packFileName,
+                    modelPath = runtimeModel.modelPath,
+                    modelFileName = runtimeModel.modelFileName,
                     agentName = activeAgent.name,
                     systemSections = systemSections,
                     userPrompt = conversationAwarePrompt,
@@ -1065,7 +1080,7 @@ class ChatViewModel @Inject constructor(
                 try {
                     llamaEngine.generate(
                         PromptRequest(
-                            modelPath = activeAgent.packLocalPath,
+                            modelPath = runtimeModel.modelPath,
                             prompt = compiledPrompt.userPrompt,
                             systemPrompt = compiledPrompt.systemPrompt,
                             imagePaths = if (useNativeVision) {
@@ -1076,7 +1091,7 @@ class ChatViewModel @Inject constructor(
                                 emptyList()
                             },
                             useNativeVision = useNativeVision,
-                            visionProjectorPath = resolveVisionProjectorPath(activeAgent),
+                            visionProjectorPath = runtimeModel.projectorPath,
                             runtimeSettings = runtimeSettings,
                         ),
                     ).collect { token ->
@@ -1348,6 +1363,13 @@ class ChatViewModel @Inject constructor(
             )
         }
         val useNativeVision = shouldUseNativeVision(activeAgent, pendingAttachments)
+        val runtimeModel = runCatching {
+            selectRuntimeModel(activeAgent, useNativeVision)
+        }.getOrElse { error ->
+            streaming.value = ""
+            statusMessage.value = error.message ?: "Vision model setup is incomplete."
+            return
+        }
         val promptAttachments = preparePromptAttachmentsForModel(
             attachments = pendingAttachments,
             useNativeVision = useNativeVision,
@@ -1396,8 +1418,8 @@ class ChatViewModel @Inject constructor(
             contextEnvelope = contextEnvelope,
         )
         val compiledPrompt = promptTemplateLayer.compile(
-            modelPath = activeAgent.packLocalPath,
-            modelFileName = activeAgent.packFileName,
+            modelPath = runtimeModel.modelPath,
+            modelFileName = runtimeModel.modelFileName,
             agentName = activeAgent.name,
             systemSections = buildChatSystemSections(
                 envelope = contextEnvelope,
@@ -1409,7 +1431,7 @@ class ChatViewModel @Inject constructor(
         runCatching {
             llamaEngine.generate(
                 PromptRequest(
-                    modelPath = activeAgent.packLocalPath,
+                    modelPath = runtimeModel.modelPath,
                     prompt = compiledPrompt.userPrompt,
                     systemPrompt = compiledPrompt.systemPrompt,
                     imagePaths = if (useNativeVision) {
@@ -1420,7 +1442,7 @@ class ChatViewModel @Inject constructor(
                         emptyList()
                     },
                     useNativeVision = useNativeVision,
-                    visionProjectorPath = resolveVisionProjectorPath(activeAgent),
+                    visionProjectorPath = runtimeModel.projectorPath,
                     runtimeSettings = runtimeSettings,
                 ),
             ).collect { token ->
@@ -2860,10 +2882,17 @@ internal fun shouldUseNativeVision(
 ): Boolean = activeAgent?.supportsVision == true &&
     attachments.any { it.typeLabel == "Image" && it.localPath.isNotBlank() }
 
-internal fun resolveVisionProjectorPath(activeAgent: AgentSummary?): String? = activeAgent
-    ?.supportModelLocalPath
-    ?.takeIf { it.isNotBlank() }
-    ?: activeAgent?.packLocalPath?.takeIf { activeAgent.nativeVisionSupport }
+internal fun resolveVisionProjectorPath(activeAgent: AgentSummary?): String? {
+    val supportModelPath = activeAgent?.supportModelLocalPath
+        ?.takeIf { it.isNotBlank() }
+    if (supportModelPath != null) {
+        resolveVisionProjectorPath(supportModelPath)?.let { return it }
+    }
+
+    val nativeModelPath = activeAgent?.packLocalPath
+        ?.takeIf { activeAgent.nativeVisionSupport && it.isNotBlank() }
+    return nativeModelPath?.let(::resolveVisionProjectorPath)
+}
 
 internal fun preparePromptAttachmentsForModel(
     attachments: List<ChatAttachmentUi>,

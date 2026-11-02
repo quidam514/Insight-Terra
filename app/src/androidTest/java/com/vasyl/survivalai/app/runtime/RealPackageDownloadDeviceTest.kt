@@ -2,6 +2,8 @@ package com.vasyl.survivalai.app.runtime
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.content.Context
 import android.location.LocationManager
 import android.util.Log
@@ -18,10 +20,15 @@ import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackSource
 import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
+import com.vasyl.survivalai.core.llm.PromptRequest
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -44,7 +51,11 @@ class RealPackageDownloadDeviceTest {
         val deviceLocation = readLastKnownDeviceLocation(context)
             ?: error("Android did not expose a last-known location for map selection.")
 
-        Log.i(TAG, "Using Android location ${deviceLocation.latitude},${deviceLocation.longitude} from ${deviceLocation.provider}.")
+        Log.i(
+            TAG,
+            "Using Android location ${deviceLocation.latitude},${deviceLocation.longitude} " +
+                "from ${deviceLocation.provider}.",
+        )
         val installedMapTitle = downloadAndInstallLocationMap(entryPoint, deviceLocation)
         val agentPack = downloadAndInstallAgentModel(entryPoint)
         activateRealAgent(entryPoint, agentPack.id)
@@ -70,6 +81,197 @@ class RealPackageDownloadDeviceTest {
             "Expected smoke prompt to return a visible model response.",
             smokeResult.responsePreview.isNotBlank(),
         )
+    }
+
+    @Test
+    @Suppress("LongMethod")
+    fun downloadsAndInstallsVisionSupportMultipartPack() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val entryPoint = runtimeEntryPoint(context.applicationContext)
+        val pack = installDirectPack(
+            entryPoint = entryPoint,
+            packId = VISION_PACK_ID,
+            modality = ModelModality.Vision,
+        )
+
+        assertTrue(
+            "Expected installed vision payload at ${pack.localPath}.",
+            File(pack.localPath).exists(),
+        )
+        assertTrue(
+            "Expected installed vision GGUF payload to be non-empty.",
+            File(pack.localPath).length() > 100_000_000L,
+        )
+        val packageRoot = File(pack.localPath).parentFile ?: error("Vision payload has no parent directory.")
+        assertTrue(
+            "Expected installed vision package to include its mmproj companion.",
+            packageRoot.walkTopDown().any {
+                it.name.startsWith("mmproj-", ignoreCase = true) && it.length() > 100_000_000L
+            },
+        )
+
+        val projector = packageRoot.walkTopDown().firstOrNull {
+            it.isFile && it.name.startsWith("mmproj-", ignoreCase = true)
+        } ?: error("Installed vision package did not expose an mmproj projector file.")
+        val image = createVisionSmokeImage(context)
+        val runtime = EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            RuntimePackageEntryPoint::class.java,
+        )
+        try {
+            val prompt = runtime.promptTemplateLayer().compile(
+                modelPath = pack.localPath,
+                modelFileName = pack.fileName,
+                agentName = "Vision runtime validator",
+                systemSections = listOf("Inspect the supplied image and answer briefly."),
+                userPrompt = "What simple color is most prominent in this image?",
+            )
+            val response = withTimeout(VISION_INFERENCE_TIMEOUT_MS) {
+                runtime.llamaEngine().generate(
+                    PromptRequest(
+                        modelPath = pack.localPath,
+                        prompt = prompt.userPrompt,
+                        systemPrompt = prompt.systemPrompt,
+                        imagePaths = listOf(image.absolutePath),
+                        useNativeVision = true,
+                        visionProjectorPath = projector.absolutePath,
+                        runtimeSettings = LlmRuntimeSettings(
+                            maxOutputTokens = 16,
+                            contextSizeOverride = 2_048,
+                        ),
+                    ),
+                ).toList().joinToString(separator = "")
+            }
+            assertTrue("Expected native vision inference to return output.", response.isNotBlank())
+        } finally {
+            runtime.llamaEngine().cancelGeneration()
+            image.delete()
+        }
+    }
+
+    private fun createVisionSmokeImage(context: Context): File {
+        val image = File.createTempFile("vision-runtime-smoke-", ".png", context.cacheDir)
+        val bitmap = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.rgb(52, 104, 64))
+        image.outputStream().use { output ->
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Could not encode vision smoke image." }
+        }
+        bitmap.recycle()
+        return image
+    }
+
+    @Test
+    fun downloadsAndInstallsMedicineKnowledgeVaultPack() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val entryPoint = runtimeEntryPoint(context.applicationContext)
+        val pack = installDirectPack(entryPoint, MEDICINE_PACK_ID)
+
+        assertTrue("Expected installed medicine ZIM at ${pack.localPath}.", File(pack.localPath).exists())
+        assertTrue(
+            "Expected installed medicine ZIM to match the published size.",
+            File(pack.localPath).length() >= MEDICINE_PACK_SIZE_BYTES,
+        )
+    }
+
+    @Test
+    fun validatesHugeWikipediaPackWithBoundedRangeOnly() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val entryPoint = runtimeEntryPoint(context.applicationContext)
+        val pack = entryPoint.packageStoreRepository().fetchCatalog().firstOrNull { it.id == WIKIPEDIA_PACK_ID }
+            ?: error("Wikipedia mini pack is missing from Package Store catalog.")
+        check(pack.sizeBytes > BOUNDED_WIKIPEDIA_SIZE_THRESHOLD_BYTES) {
+            "Expected Wikipedia mini fixture to remain a large archive, got ${pack.sizeBytes} bytes."
+        }
+
+        val downloadUrl = URL(pack.downloadUrl.ifBlank { pack.sourceUrl })
+        val connection = (downloadUrl.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            setRequestProperty("Range", "bytes=0-$ZIM_HEADER_RANGE_END")
+            connectTimeout = 30_000
+            readTimeout = 60_000
+        }
+        try {
+            assertTrue(
+                "Expected bounded Wikipedia request to return partial content.",
+                connection.responseCode == HttpURLConnection.HTTP_PARTIAL,
+            )
+            val header = ByteArray(ZIM_HEADER_BYTES)
+            connection.inputStream.use { input ->
+                var offset = 0
+                while (offset < header.size) {
+                    val read = input.read(header, offset, header.size - offset)
+                    if (read < 0) break
+                    offset += read
+                }
+                assertTrue("Expected a complete ZIM header prefix.", offset == header.size)
+            }
+            assertTrue(
+                "Expected Wikipedia archive to start with ZIM magic.",
+                header.copyOfRange(0, 3).contentEquals(byteArrayOf(0x5A.toByte(), 0x49.toByte(), 0x4D.toByte())),
+            )
+            val contentRangeTotal = connection.getHeaderField("Content-Range")
+                ?.substringAfter('/', "")
+                ?.toLongOrNull()
+            val advertisedTotal = contentRangeTotal ?: connection.contentLengthLong
+            assertTrue(
+                "Expected Wikipedia response to advertise its total archive size.",
+                advertisedTotal >= pack.sizeBytes,
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private suspend fun installDirectPack(
+        entryPoint: RuntimePackageEntryPoint,
+        packId: String,
+        modality: ModelModality? = null,
+    ): com.vasyl.survivalai.core.common.model.PackSummary {
+        val packageStoreRepository = entryPoint.packageStoreRepository()
+        val pack = packageStoreRepository.fetchCatalog().firstOrNull { it.id == packId }
+            ?: error("Package Store item $packId is missing from catalog.")
+        val existing = entryPoint.packsRepository().observePacks().first().firstOrNull { installed ->
+            installed.id == pack.id &&
+                isInstalledPayloadValid(installed, pack)
+        }
+        if (existing != null) {
+            Log.i(TAG, "Reusing verified installed ${pack.title} at ${existing.localPath}.")
+            return existing
+        }
+
+        val downloadedFile = packageStoreRepository.downloadToCache(pack, progressLogger(pack.title))
+        try {
+            val install = entryPoint.packsRepository().installPackageStorePack(
+                pack = pack,
+                downloadedFile = downloadedFile,
+                source = PackSource.PackageStore,
+                modality = modality,
+                recommendationReason = "Opt-in real-device Package Store download/install validation.",
+            )
+            assertTrue("${pack.title} install failed: ${install.errorMessage}", install.isSuccess)
+        } finally {
+            downloadedFile.deleteDownloadedPayload()
+        }
+        return entryPoint.packsRepository().observePacks().first().firstOrNull { it.id == pack.id }
+            ?: error("${pack.title} did not appear in the installed package catalog.")
+    }
+
+    @Suppress("ReturnCount")
+    private fun isInstalledPayloadValid(
+        installed: com.vasyl.survivalai.core.common.model.PackSummary,
+        pack: PackStoreSummary,
+    ): Boolean {
+        val payload = installed.localPath.takeIf(String::isNotBlank)?.let(::File) ?: return false
+        if (!payload.exists()) return false
+        if (pack.downloadParts.isEmpty()) {
+            return payload.isFile && payload.length() >= pack.sizeBytes
+        }
+        val packageRoot = payload.parentFile ?: return false
+        return payload.isFile &&
+            pack.downloadParts.all { part ->
+                File(packageRoot, part.fileName).isFile &&
+                    File(packageRoot, part.fileName).length() >= part.sizeBytes
+            }
     }
 
     private suspend fun downloadAndInstallLocationMap(
@@ -177,9 +379,32 @@ class RealPackageDownloadDeviceTest {
         else -> listOf("Canada", "United States")
     }
 
+    @Suppress("ReturnCount")
     @SuppressLint("MissingPermission")
     private fun readLastKnownDeviceLocation(context: Context): DeviceLocation? {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val arguments = InstrumentationRegistry.getArguments()
+        val fixtureLatitude = arguments.getString("mapTestLatitude")?.toDoubleOrNull()
+        val fixtureLongitude = arguments.getString("mapTestLongitude")?.toDoubleOrNull()
+        check((fixtureLatitude == null) == (fixtureLongitude == null)) {
+            "mapTestLatitude and mapTestLongitude must be supplied together."
+        }
+        if (fixtureLatitude != null && fixtureLongitude != null) {
+            require(fixtureLatitude.isFinite() && fixtureLatitude in -90.0..90.0) {
+                "mapTestLatitude must be finite and between -90 and 90."
+            }
+            require(fixtureLongitude.isFinite() && fixtureLongitude in -180.0..180.0) {
+                "mapTestLongitude must be finite and between -180 and 180."
+            }
+            Log.i(TAG, "Using instrumentation map coordinate fixture $fixtureLatitude,$fixtureLongitude.")
+            return DeviceLocation(
+                provider = "instrumentation-fixture",
+                latitude = fixtureLatitude,
+                longitude = fixtureLongitude,
+                accuracyMeters = 0f,
+                elapsedRealtimeNanos = 0L,
+            )
+        }
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         instrumentation.uiAutomation.adoptShellPermissionIdentity(
             Manifest.permission.ACCESS_FINE_LOCATION,
@@ -244,6 +469,14 @@ class RealPackageDownloadDeviceTest {
     private companion object {
         const val TAG = "RealPackageDownloadDeviceTest"
         const val DEFAULT_AGENT_PACK_ID = "agent-insight-survival-companion-q4"
+        const val VISION_PACK_ID = "agent-smolvlm-vision-support"
+        const val MEDICINE_PACK_ID = "vault-wikipedia-medicine-mini-2026-10"
+        const val WIKIPEDIA_PACK_ID = "vault-wikipedia-mini-2026-09"
+        const val MEDICINE_PACK_SIZE_BYTES = 174_350_854L
+        const val BOUNDED_WIKIPEDIA_SIZE_THRESHOLD_BYTES = 1_000_000_000L
+        const val ZIM_HEADER_BYTES = 4
+        const val ZIM_HEADER_RANGE_END = 4095
+        const val VISION_INFERENCE_TIMEOUT_MS = 5 * 60 * 1_000L
         const val REAL_DEVICE_AGENT_PROMPT_TIMEOUT_MS = 10 * 60 * 1_000L
     }
 }

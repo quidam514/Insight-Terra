@@ -6,12 +6,41 @@ import com.vasyl.survivalai.core.common.model.PackStoreDeliveryMode
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import com.vasyl.survivalai.core.network.model.PackManifestDto
 import java.io.StringReader
+import java.io.File
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PackageStoreRepositoryMappingTest {
+
+    @Test
+    fun `fallback wikipedia metadata derives base and snapshot from filename`() {
+        val entry = embeddedWikipediaCatalogEntryFromManifest(
+            PackManifestDto(
+                id = "vault-wikipedia-all-09",
+                title = "stale title",
+                fileName = "wikipedia_en_all_mini_2026-09.zim",
+                category = "knowledge_vault",
+                sizeBytes = 123L,
+                description = "",
+                formatSpec = "ZIM",
+                hardwareFit = "",
+                deliveryMode = "direct_download",
+                providerLabel = "Wikimedia",
+                sourceUrl = "https://example.invalid/archive",
+            ),
+        )
+
+        checkNotNull(entry)
+        assertEquals("wikipedia_en_all_mini", entry.baseKey)
+        assertEquals("2026-09", entry.snapshot)
+        assertEquals(
+            "vault-wikipedia-en-all-mini-2026-09",
+            toEmbeddedKnowledgeVaultSourceOption(entry).generatedPackId,
+        )
+    }
 
     @Test
     fun `pack manifest mapping tolerates missing list fields`() {
@@ -37,6 +66,22 @@ class PackageStoreRepositoryMappingTest {
         assertTrue(summary.downloadParts.isEmpty())
         assertEquals(PackStoreDeliveryMode.DirectDownload, summary.deliveryMode)
         assertEquals("", summary.sha256)
+    }
+
+    @Test
+    fun `package staging child rejects traversal and accepts contained paths`() {
+        val root = Files.createTempDirectory("package-staging").toFile()
+        try {
+            assertEquals(File(root, "pack-1.gguf").canonicalFile, packageStagingChild(root, "pack-1.gguf"))
+            assertEquals(File(root, "nested/pack").canonicalFile, packageStagingChild(root, "nested/pack"))
+            assertEquals(null, packageStagingChild(root, "../escape"))
+            assertEquals(null, packageStagingChild(root, "../${root.name}-sibling/escape"))
+            assertEquals(null, packageStagingChild(root, root.path))
+            assertEquals(null, packageStagingChild(root, "."))
+            assertEquals(null, packageStagingChild(root, ""))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test

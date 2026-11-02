@@ -794,7 +794,10 @@ internal fun readBoundedInterchangeBytes(
         if (read == -1) break
         totalBytes += read
         if (totalBytes > maxBytes) {
-            error("The selected file is too large. Maps imports support files up to ${formatInterchangeLimit(maxBytes)}.")
+            error(
+                "The selected file is too large. Maps imports support files up to " +
+                    "${formatInterchangeLimit(maxBytes)}.",
+            )
         }
         output.write(buffer, 0, read)
     }

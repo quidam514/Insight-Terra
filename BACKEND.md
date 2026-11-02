@@ -1,5 +1,7 @@
 # Backend Guide
 
+Status date: 2026-05-14. This file describes the current Node service contract from `backend/package.json`, `Insight Package Store/package.json`, and `shared/package-store/service.mts`. For execution planning, also read `docs/next_updates.md` and `docs/Project Status/07_DEPENDENCIES_AND_ENVIRONMENT.md`.
+
 ## Services
 
 Insight Terra uses two Node services:
@@ -97,6 +99,7 @@ HTTP(S) origins.
   failures once before returning normalized `502` errors.
 - Generated map overlays are written through per-file in-flight guards and
   unique temporary files to avoid duplicate concurrent writes.
+- Path traversal for local package assets is rejected by shared path-safety helpers.
 
 ## Local Development
 
@@ -126,3 +129,9 @@ npm run start:dev
 - Manifest and catalog metadata: `shared/package-store/catalog/packManifest.mts`
 - Knowledge vault catalog resolution: `shared/package-store/catalog/knowledgeVaultSourceCatalog.mts`
 - Map source option resolution and overlays: `shared/package-store/catalog/mapSourceCatalog.mts` and `shared/package-store/catalog/mapOverlayCatalog.mts`
+
+## Current Known Gaps
+
+- Production deployment is not represented by a checked-in deployment manifest.
+- `PACK_STORE_PUBLIC_BASE_URL` is required in production, but the final live URL is environment-scoped and not stored in the repo.
+- The shared package manifest currently exposes the boundary-overlay map catalog but does not publish the planned `maps-basemap-ontario-*` direct basemap packages.

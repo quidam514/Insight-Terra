@@ -573,7 +573,10 @@ class PacksViewModel @Inject constructor(
     }
 
     fun cancelDownload(packId: String) {
-        activeDownloadJobs.remove(packId)?.cancel()
+        // Keep the owner registered until its coroutine reaches identity-checked cleanup.
+        // This prevents cancellation from leaving the progress state stuck and blocks a
+        // retry while the cancelled request may still be unwinding blocking I/O.
+        activeDownloadJobs[packId]?.cancel()
     }
 
     fun downloadStorePack(packId: String) {
@@ -736,7 +739,13 @@ class PacksViewModel @Inject constructor(
         benchmarkRecommended: Boolean = false,
         onInstalled: suspend () -> String,
     ) {
-        val job = viewModelScope.launch {
+        // A pack can be requested more than once before the first coroutine reaches its
+        // first suspension (for example, from a double tap). Keep the first request as
+        // the owner of this pack until it completes or is cancelled.
+        if (!canStartPackDownload(activeDownloadJobs[pack.id])) return
+
+        // Register before starting so even a fast-failing request owns cleanup correctly.
+        val job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             if (!ensureSufficientStorageForDownload(pack, pack.title)) {
                 return@launch
             }
@@ -765,9 +774,12 @@ class PacksViewModel @Inject constructor(
                     downloadedFile.deleteDownloadedPayload()
                 }
             }
-            downloadingPackIds.value = downloadingPackIds.value - pack.id
-            downloadProgressByPackId.value = downloadProgressByPackId.value - pack.id
-            activeDownloadJobs.remove(pack.id)
+            // A cancelled/finished request must not remove a newer retry's job entry.
+            if (activeDownloadJobs[pack.id] === coroutineContext[kotlinx.coroutines.Job]) {
+                downloadingPackIds.value = downloadingPackIds.value - pack.id
+                downloadProgressByPackId.value = downloadProgressByPackId.value - pack.id
+                activeDownloadJobs.remove(pack.id)
+            }
 
             result.onSuccess { installResult ->
                 if (installResult.isSuccess) {
@@ -789,6 +801,7 @@ class PacksViewModel @Inject constructor(
             }
         }
         activeDownloadJobs[pack.id] = job
+        job.start()
     }
 
     fun removeLocalPack(packId: String) {
@@ -3221,6 +3234,10 @@ internal fun CompatibleModelFile.toPackStoreSummary(model: CompatibleModelSummar
 )
 
 internal const val indeterminateDownloadProgress = -1f
+
+/** Returns whether a new request may become the active download for a pack. */
+internal fun canStartPackDownload(activeJob: kotlinx.coroutines.Job?): Boolean =
+    activeJob == null || activeJob.isCompleted
 
 internal fun downloadProgressFraction(downloadedBytes: Long, totalBytes: Long?): Float =
     if (totalBytes != null && totalBytes > 0L) {

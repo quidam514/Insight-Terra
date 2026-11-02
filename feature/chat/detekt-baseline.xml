@@ -111,7 +111,7 @@
     <ID>TooManyFunctions:ChatScreen.kt$com.vasyl.survivalai.feature.chat.ChatScreen.kt</ID>
     <ID>TooManyFunctions:PlantChatOrchestrator.kt$com.vasyl.survivalai.feature.chat.plant.PlantChatOrchestrator.kt</ID>
     <ID>TopLevelPropertyNaming:ChatMessageActions.kt$internal const val attachmentSectionHeader = "\n\nAttachments:"</ID>
-    <ID>TopLevelPropertyNaming:ChatMessageActions.kt$private const val attachmentDrivenPromptPlaceholder = "[Attachment-driven prompt]"</ID>
+    <ID>TopLevelPropertyNaming:ChatMessageActions.kt$private const val attachmentDrivenPromptMarker = "[Attachment-driven prompt]"</ID>
     <ID>TopLevelPropertyNaming:ChatScreen.kt$const val chatRoute = "chat"</ID>
     <ID>TopLevelPropertyNaming:ChatScreen.kt$internal const val chatComposerAttachButtonTag = "chat_composer_attach"</ID>
     <ID>TopLevelPropertyNaming:ChatScreen.kt$internal const val chatComposerInputTag = "chat_composer_input"</ID>

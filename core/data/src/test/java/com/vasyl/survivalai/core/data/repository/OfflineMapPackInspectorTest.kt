@@ -80,6 +80,16 @@ class OfflineMapPackInspectorTest {
     }
 
     @Test
+    fun `inspect treats removed directories as missing pack files`() {
+        val descriptor = inspectOfflineMapTarget(
+            DisappearingDirectory(File(System.getProperty("java.io.tmpdir"), "removed-map-pack").absolutePath),
+        )
+
+        assertFalse(descriptor.isRenderable)
+        assertTrue(descriptor.validationErrors.single().contains("missing", ignoreCase = true))
+    }
+
+    @Test
     fun `map upload type accepts archive map packages for validation`() {
         assertTrue(PackUploadType.Maps.allowedExtensions.contains("mbtiles"))
         assertTrue(PackUploadType.Maps.allowedExtensions.contains("pmtiles"))
@@ -203,5 +213,13 @@ class OfflineMapPackInspectorTest {
             }
             """.trimIndent(),
         )
+    }
+
+    private class DisappearingDirectory(path: String) : File(path) {
+        private var directoryChecks = 0
+
+        override fun exists(): Boolean = true
+
+        override fun isDirectory(): Boolean = directoryChecks++ == 0
     }
 }

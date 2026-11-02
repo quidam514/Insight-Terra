@@ -71,18 +71,18 @@ internal fun embeddedPackManifestDtos(): List<PackManifestDto> = listOf(
         sha256 = "",
     ),
     PackManifestDto(
-        id = "vault-wikipedia-mini-2025-12",
-        title = "Wikipedia Mini 2025-12",
-        fileName = "wikipedia_en_all_mini_2025-12.zim",
+        id = "vault-wikipedia-mini-2026-09",
+        title = "Wikipedia Mini 2026-09",
+        fileName = "wikipedia_en_all_mini_2026-09.zim",
         category = "knowledge_vault",
-        sizeBytes = 12_295_194_479,
-        description = "Compact ZIM package for general offline knowledge retrieval.",
+        sizeBytes = 14_386_799_064,
+        description = "ZIM archive storage and metadata only; article browsing/search needs a separate ZIM reader.",
         formatSpec = "ZIM",
         hardwareFit = "Storage bound",
         tags = listOf("Knowledge Vault", "Wikipedia"),
         deliveryMode = "direct_download",
         providerLabel = "Wikimedia / Kiwix",
-        sourceUrl = "https://dumps.wikimedia.org/kiwix/zim/wikipedia/wikipedia_en_all_mini_2025-12.zim",
+        sourceUrl = "https://dumps.wikimedia.org/kiwix/zim/wikipedia/wikipedia_en_all_mini_2026-09.zim",
         sha256 = "",
     ),
     PackManifestDto(
@@ -101,18 +101,18 @@ internal fun embeddedPackManifestDtos(): List<PackManifestDto> = listOf(
         sha256 = "",
     ),
     PackManifestDto(
-        id = "vault-wikipedia-medicine-mini-2026-01",
-        title = "Wikipedia Medicine Mini 2026-01",
-        fileName = "wikipedia_en_medicine_mini_2026-01.zim",
+        id = "vault-wikipedia-medicine-mini-2026-10",
+        title = "Wikipedia Medicine Mini 2026-10",
+        fileName = "wikipedia_en_medicine_mini_2026-10.zim",
         category = "knowledge_vault",
-        sizeBytes = 162_733_464,
-        description = "Focused medical-reference ZIM package for offline health and first-aid lookup.",
+        sizeBytes = 174_350_854,
+        description = "ZIM archive storage and metadata only; article browsing/search needs a separate ZIM reader.",
         formatSpec = "ZIM",
         hardwareFit = "Storage bound",
         tags = listOf("Knowledge Vault", "Wikipedia", "Medicine"),
         deliveryMode = "direct_download",
         providerLabel = "Wikimedia / Kiwix",
-        sourceUrl = "https://dumps.wikimedia.org/kiwix/zim/wikipedia/wikipedia_en_medicine_mini_2026-01.zim",
+        sourceUrl = "https://dumps.wikimedia.org/kiwix/zim/wikipedia/wikipedia_en_medicine_mini_2026-10.zim",
         sha256 = "",
     ),
 )
@@ -371,9 +371,22 @@ internal data class EmbeddedWikipediaCatalogEntry(
 private val embeddedWikipediaCatalogLinePattern = Regex(
     """href="(wikipedia_en_[^"]+?\.zim(?:[a-z]{2})?)">[^<]+</a>\s+\d{2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2}\s+(\d+)""",
 )
-private val embeddedWikipediaFileNamePattern = Regex(
+internal val embeddedWikipediaFileNamePattern = Regex(
     """^(wikipedia_en_.+)_((?:19|20)\d{2}-\d{2})\.(zim(?:[a-z]{2})?)$""",
 )
+
+internal fun embeddedWikipediaCatalogEntryFromManifest(
+    dto: PackManifestDto,
+): EmbeddedWikipediaCatalogEntry? {
+    val match = embeddedWikipediaFileNamePattern.matchEntire(dto.fileName) ?: return null
+    return EmbeddedWikipediaCatalogEntry(
+        snapshot = match.groupValues[2],
+        baseKey = match.groupValues[1],
+        primaryFileName = dto.fileName,
+        sizeBytes = dto.sizeBytes,
+        downloadParts = dto.downloadParts.orEmpty(),
+    )
+}
 private const val embeddedWikipediaArchiveWarning =
     "ZIM knowledge-vault archive from Wikimedia dumps. The current Android client installs it into local vault storage and treats it as a packaged knowledge source."
 

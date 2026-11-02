@@ -21,9 +21,6 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags += "-std=c++17"
-                // AUDIT-007: Allow explicit vendored llama.cpp source configuration without
-                // forcing a machine-specific path into the repo. CMake falls back to a stub
-                // bridge when the source tree is absent.
                 if (!configuredLlamaSourceDir.isNullOrBlank()) {
                     arguments += "-DLLAMA_CPP_SOURCE_DIR=$configuredLlamaSourceDir"
                 }

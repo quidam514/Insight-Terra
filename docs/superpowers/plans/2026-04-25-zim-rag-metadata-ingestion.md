@@ -1,5 +1,9 @@
 # ZIM RAG Metadata Ingestion Implementation Plan
 
+## Current Status Notice
+
+Status date: 2026-05-14. This is a historical plan. Split-ZIM validation and honest metadata wording have code/test evidence, but article-level ZIM extraction and search remain unimplemented. Use `docs/next_updates.md` before changing vault/RAG behavior.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make installed standalone and split ZIM packages reliably appear in Agent RAG context as honest metadata-aware offline sources.

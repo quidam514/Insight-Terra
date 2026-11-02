@@ -2,6 +2,22 @@
 
 Only active, unresolved items are tracked here.
 
+Status date: 2026-05-14. This short roadmap is superseded for execution by `docs/next_updates.md`; keep this file as the high-level release blocker list.
+
+## 0) Reconcile In-Flight Working Tree
+
+- Why it matters: the repo has uncommitted changes across Android runtime, maps archive support, onboarding UI, package locks, and tests.
+- Current blocker: no clean verification run is recorded for the dirty tree in this documentation pass yet.
+- Relevant files: `app/`, `core/data`, `core/llm`, `core/network`, `feature/maps`, `feature/onboarding`, Node lockfiles.
+- Done when: intended code changes are either committed or explicitly preserved, and targeted Android/Node verification results are recorded in the handoff docs.
+
+## 0A) Finish Or De-Scope Offline Map Archive Rendering
+
+- Why it matters: `MapPackRuntime`, `OfflineMapValidationDescriptor`, `OfflineArchiveTileProvider`, and tile readers exist, but package-store basemap entries and renderer integration are not confirmed.
+- Current blocker: source scan found the provider and tests but did not find `MapRenderCoordinator` registration of the provider; shared manifest still lacks `maps-basemap-ontario-*` entries.
+- Relevant modules: `core/common`, `core/data`, `feature/maps`, `shared/package-store`, `core/network`.
+- Done when: either archive rendering is fully wired and tested, or docs/plans clearly mark it as partial and unsupported for release.
+
 ## 1) Real-Device GGUF Runtime Validation
 
 - Why it matters: compile/test success does not prove on-device inference reliability.

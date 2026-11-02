@@ -1,7 +1,9 @@
 # Workflow Map
 
-Audit date: 2026-05-07  
+Audit date: 2026-05-14
 Source of truth: Android app code, shared package-store routes, Node service code, tests, and scripts.
+
+Current note: this workflow map describes confirmed runtime flows. Partial offline archive-map code exists in the current tree, but it is not included as a complete workflow until renderer integration and package catalog publication are confirmed.
 
 ## Launch And Startup
 
@@ -223,4 +225,4 @@ Large import paths are functional but need stricter file size and parser guardra
 | CI | Runs unit/lint/build/audit checks |
 | Diagnostics | Settings includes runtime/preflight/smoke and app state export helpers |
 
-The main missing piece is consistent structured error boundaries across all long-running Android operations, especially imports, package installs, and generated map jobs.
+The main missing pieces are consistent structured error boundaries across all long-running Android operations, durable package/map operation state, and a clear finish-or-de-scope decision for partial archive-backed offline map rendering.

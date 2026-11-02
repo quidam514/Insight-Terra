@@ -24,20 +24,16 @@ import java.io.File
 import java.io.Reader
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import com.google.gson.stream.JsonReader
-import java.io.FileOutputStream
-import java.io.IOException
 import java.net.URI
-import kotlinx.coroutines.CancellationException
 
 enum class PackageStoreSourceMode(val label: String) {
     LiveRemote("Live Remote"),
@@ -67,7 +63,7 @@ class PackageStoreRepository @Inject constructor(
 ) {
     private companion object {
         const val TAG = "PackageStoreRepository"
-        const val DOWNLOAD_MAX_ATTEMPTS = 3
+        const val DOWNLOAD_MAX_ATTEMPTS = 5
     }
 
     private val sourceStatusState = MutableStateFlow(
@@ -153,7 +149,9 @@ class PackageStoreRepository @Inject constructor(
         }
 
         if (pack.downloadParts.isNotEmpty()) {
-            val temporaryDirectory = File(stagingDirectory, "${pack.id}-parts").apply {
+            val temporaryDirectory = packageStagingChild(stagingDirectory, "${pack.id}-parts")
+                ?: error("Package staging path is outside the staging directory.")
+            temporaryDirectory.apply {
                 deleteRecursively()
                 mkdirs()
             }
@@ -167,7 +165,11 @@ class PackageStoreRepository @Inject constructor(
                 }.takeIf { it > 0L }
                 var downloadedBytes = 0L
                 pack.downloadParts.forEach { part ->
-                    val temporaryPart = File(temporaryDirectory, sanitizeFileName(part.fileName)).apply {
+                    val temporaryPart = packageStagingChild(
+                        temporaryDirectory,
+                        sanitizeFileName(part.fileName),
+                    ) ?: error("Package part staging path is outside the staging directory.")
+                    temporaryPart.apply {
                         if (exists()) {
                             delete()
                         }
@@ -206,7 +208,10 @@ class PackageStoreRepository @Inject constructor(
             ).url
             }
         }
-        val temporaryFile = File(stagingDirectory, "${pack.id}-${sanitizeFileName(pack.fileName)}").apply {
+        val temporaryFile = (packageStagingChild(
+            stagingDirectory,
+            "${pack.id}-${sanitizeFileName(pack.fileName)}",
+        ) ?: error("Package staging path is outside the staging directory.")).apply {
             if (exists()) {
                 delete()
             }
@@ -337,15 +342,11 @@ class PackageStoreRepository @Inject constructor(
                 dto.sourceUrl.isNotBlank()
         }
         .map { dto ->
-            val entry = EmbeddedWikipediaCatalogEntry(
-                snapshot = dto.id.substringAfterLast('-', missingDelimiterValue = "current"),
-                baseKey = dto.fileName.substringBeforeLast('.'),
-                primaryFileName = dto.fileName,
-                sizeBytes = dto.sizeBytes,
-                downloadParts = dto.downloadParts.orEmpty(),
-            )
+            val entry = embeddedWikipediaCatalogEntryFromManifest(dto)
+                ?: return@map null
             toEmbeddedKnowledgeVaultSourceOption(entry)
         }
+        .filterNotNull()
         .sortedWith(compareBy({ it.groupLabel }, { it.title }))
         .toList()
 
@@ -354,7 +355,10 @@ class PackageStoreRepository @Inject constructor(
         stagingDirectory: File,
         onProgress: (downloadedBytes: Long, totalBytes: Long?) -> Unit,
     ): File {
-        val temporaryFile = File(stagingDirectory, "${pack.id}-${sanitizeFileName(pack.fileName)}").apply {
+        val temporaryFile = (packageStagingChild(
+            stagingDirectory,
+            "${pack.id}-${sanitizeFileName(pack.fileName)}",
+        ) ?: error("Package staging path is outside the staging directory.")).apply {
             if (exists()) {
                 delete()
             }
@@ -521,107 +525,11 @@ class PackageStoreRepository @Inject constructor(
         check(url.isNotBlank()) {
             missingUrlMessage
         }
-        var lastFailure: Throwable? = null
-        repeat(DOWNLOAD_MAX_ATTEMPTS) { attemptIndex ->
-            currentCoroutineContext().ensureActive()
-            runCatching {
-                downloadIntoFileOnce(
-                    url = url,
-                    destination = destination,
-                    onProgress = onProgress,
-                )
-            }.onSuccess {
-                return
-            }.onFailure { throwable ->
-                if (throwable is CancellationException) {
-                    throw throwable
-                }
-                lastFailure = throwable
-                Log.w(
-                    TAG,
-                    "Package download attempt ${attemptIndex + 1}/$DOWNLOAD_MAX_ATTEMPTS failed for ${destination.name}: ${throwable.message}",
-                    throwable,
-                )
-            }
-        }
-
-        throw IOException(
-            "Package download failed after $DOWNLOAD_MAX_ATTEMPTS attempts: ${lastFailure?.message ?: "unknown error"}.",
-            lastFailure,
-        )
-    }
-
-    private suspend fun downloadIntoFileOnce(
-        url: String,
-        destination: File,
-        onProgress: (downloadedBytes: Long, totalBytes: Long?) -> Unit,
-    ) {
-        val existingBytes = destination.takeIf { it.exists() && it.isFile }?.length()?.takeIf { it > 0L } ?: 0L
-        val request = Request.Builder()
-            .url(url)
-            .header("Accept", "application/octet-stream")
-            .header("User-Agent", "InsightTerra/${BuildConfig.BUILD_TYPE} Android")
-            .apply {
-                if (existingBytes > 0L) {
-                    header("Range", "bytes=$existingBytes-")
-                }
-            }
-            .build()
-
-        okHttpClient.newCall(request).execute().use { response ->
-            if (existingBytes > 0L && response.code == 416) {
-                val totalBytes = parseContentRangeTotal(response.header("Content-Range"))
-                if (totalBytes != null && existingBytes == totalBytes) {
-                    onProgress(existingBytes, totalBytes)
-                    return
-                }
-                destination.delete()
-                throw IOException("Package download resume offset was rejected by the server.")
-            }
-            check(response.isSuccessful) {
-                "Package download failed with HTTP ${response.code}."
-            }
-            val body = response.body ?: error("Package download returned an empty body.")
-            val appendToPartial = existingBytes > 0L && response.code == 206
-            val startingBytes = if (appendToPartial) existingBytes else 0L
-            if (existingBytes > 0L && !appendToPartial) {
-                destination.delete()
-            }
-            val responseBytes = body.contentLength().takeIf { it >= 0L }
-            val totalBytes = if (appendToPartial) {
-                parseContentRangeTotal(response.header("Content-Range")) ?: responseBytes?.let { startingBytes + it }
-            } else {
-                responseBytes
-            }
-            var downloadedBytes = startingBytes
-            onProgress(downloadedBytes, totalBytes)
-            body.byteStream().use { input ->
-                FileOutputStream(destination, appendToPartial).use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        downloadedBytes += read
-                        onProgress(downloadedBytes, totalBytes)
-                    }
-                }
-            }
-            if (totalBytes != null && downloadedBytes != totalBytes) {
-                throw IOException(
-                    "Package download ended early. Expected $totalBytes bytes but received $downloadedBytes bytes.",
-                )
-            }
-        }
-    }
-
-    private fun parseContentRangeTotal(value: String?): Long? {
-        val total = value
-            ?.substringAfter('/', missingDelimiterValue = "")
-            ?.takeIf { it.isNotBlank() && it != "*" }
-            ?: return null
-        return total.toLongOrNull()
+        ResumablePackageDownloader(
+            callFactory = okHttpClient.newBuilder().protocols(listOf(Protocol.HTTP_1_1)).build(),
+            userAgent = "InsightTerra/${BuildConfig.BUILD_TYPE} Android",
+            maxAttempts = DOWNLOAD_MAX_ATTEMPTS,
+        ).download(url, destination, onProgress)
     }
 
     private fun String.toPackCategoryOrNull(): PackCategory? = when (trim().lowercase()) {
@@ -938,6 +846,16 @@ private fun JsonObject.getStringOrNull(name: String): String? = get(name)
     ?.takeIf(JsonElement::isJsonPrimitive)
     ?.asString
     ?.takeIf(String::isNotBlank)
+
+internal fun packageStagingChild(directory: File, relativePath: String): File? {
+    if (relativePath.isBlank() || File(relativePath).isAbsolute) return null
+    val root = directory.canonicalFile
+    val target = File(root, relativePath).canonicalFile
+    val rootPath = root.path
+    return target.takeIf {
+        it != root && it.path.startsWith(rootPath + File.separator)
+    }
+}
 
 private fun JsonObject.getJsonObjectOrNull(name: String): JsonObject? = get(name)
     ?.takeUnless(JsonElement::isJsonNull)

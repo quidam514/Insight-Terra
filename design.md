@@ -1,5 +1,7 @@
 # Design
 
+Status date: 2026-05-14. This design summary is current at the module-boundary level. For detailed active tasks and partial work, use `docs/next_updates.md` and the generated `docs/Project Status/` package.
+
 ## Intent
 
 Insight Terra is built as an offline-first Android field assistant with optional remote services for package metadata and discovery. The goal is to keep core interactions functional without relying on live network access while still supporting catalog-based updates and richer online sources.
@@ -98,6 +100,7 @@ Error contract expected by both services:
 - Add new feature modules by extending route registration and composing through shared UI tokens.
 - Add new catalog source types in `shared/package-store/catalog` and implement endpoint handlers around existing error conventions.
 - Add new package types with schema-compatible metadata in `packManifest` and related DTOs in `core/network`.
+- Complete archive-backed offline maps by wiring validation, catalog publication, Android fallback catalog parity, renderer registration, and focused tests together; do not claim the feature as release-ready while any of those seams are missing.
 
 ## Documentation Map
 
@@ -107,3 +110,5 @@ Error contract expected by both services:
 - `BUILD.md` and `RELEASE.md` - operational commands and release checks.
 - `ROADMAP.md` - active unresolved tasks.
 - `docs/offline/OFFLINE_CONTRACT.md` - offline expectations.
+- `docs/next_updates.md` - active update plan.
+- `docs/Project Status/00_READ_FIRST.md` - local-model handoff entrypoint.

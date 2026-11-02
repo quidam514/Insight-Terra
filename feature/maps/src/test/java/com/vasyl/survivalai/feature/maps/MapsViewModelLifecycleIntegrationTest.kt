@@ -1,6 +1,7 @@
 package com.vasyl.survivalai.feature.maps
 
 import android.os.Looper
+import androidx.lifecycle.viewModelScope
 import com.vasyl.survivalai.core.common.model.DraftChatAttachment
 import com.vasyl.survivalai.core.common.model.LlmRuntimeSettings
 import com.vasyl.survivalai.core.common.model.PackCategory
@@ -25,6 +26,7 @@ import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentReposito
 import com.vasyl.survivalai.core.storage.StorageManager
 import java.io.File
 import java.nio.file.Files
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,6 +48,16 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class MapsViewModelLifecycleIntegrationTest {
+    private val activeViewModels = mutableListOf<MapsViewModel>()
+
+    @After
+    fun tearDown() {
+        activeViewModels.forEach { viewModel ->
+            viewModel.viewModelScope.cancel()
+        }
+        activeViewModels.clear()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 
     @Test
     fun `install activation resolver and maps state converge on the new active pack`() {
@@ -200,7 +213,9 @@ class MapsViewModelLifecycleIntegrationTest {
 
             harness.packsDao.upsert(mapEntity(id = "overlay-pack", localPath = overlayFile.absolutePath))
             val state = awaitState(viewModel) {
-                it.mapPacks.any { pack -> pack.id == "overlay-pack" } &&
+                it.activeMapPackId == BUNDLED_FALLBACK_PACK_ID &&
+                    it.activePack?.packId == BUNDLED_FALLBACK_PACK_ID &&
+                    it.mapPacks.any { pack -> pack.id == "overlay-pack" } &&
                     it.supportingOverlayPacks.any { runtime -> runtime.packId == "overlay-pack" }
             }
 
@@ -854,7 +869,7 @@ class MapsViewModelLifecycleIntegrationTest {
                     locationContextProvider = locationContextProvider,
                     mapPackLifecycleManager = lifecycleManager,
                     mapPackResolver = OfflineMapPackResolver(),
-                )
+                ).also(activeViewModels::add)
             },
         )
     }

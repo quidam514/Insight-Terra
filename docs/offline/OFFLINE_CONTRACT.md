@@ -2,6 +2,8 @@
 
 This document defines expected behavior when the device has no internet connectivity.
 
+Status date: 2026-05-14. This contract is still valid. Archive-backed MBTiles/PMTiles maps are not part of the required offline contract until the archive pipeline is fully wired and verified.
+
 ## Offline-Required Flows
 
 - `feature/chat`: local session history, local model usage, and attachment handling continue without network.
@@ -25,3 +27,4 @@ This document defines expected behavior when the device has no internet connecti
 
 - Run airplane-mode smoke tests for chat, meshchat, maps, and settings before release.
 - Record any network-required path exceptions in `ROADMAP.md` or `RELEASE.md`.
+- Record release evidence in `docs/Project Status/09_CURRENT_STATUS.md` and `docs/Project Status/audit-notes/session_log.md` after the handoff package is generated.

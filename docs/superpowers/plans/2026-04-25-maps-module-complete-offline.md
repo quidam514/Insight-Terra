@@ -1,5 +1,9 @@
 # Maps Module Complete Offline Implementation Plan
 
+## Current Status Notice
+
+Status date: 2026-05-14. This is a historical staged plan. Some archive-boundary pieces are now present in code, but the broader plan is not complete. Do not execute unchecked boxes without reconciling current source and `docs/next_updates.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Develop the existing maps module into a more complete offline map solution while preserving every current feature.

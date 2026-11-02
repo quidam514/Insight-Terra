@@ -1,6 +1,6 @@
 # Hardening Plan
 
-Audit date: 2026-05-07
+Audit date: 2026-05-14
 
 Priorities:
 
@@ -8,6 +8,13 @@ Priorities:
 - P1: Harden existing modules with clear reliability impact.
 - P2: Improve maintainability, diagnostics, and contributor workflow.
 - P3: Low-risk polish or cleanup after higher priorities.
+
+## 2026-05-14 New P0 Items
+
+| Item | Problem | Evidence from repo | Impact | Recommended fix | Files likely involved | Difficulty | Priority |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Dirty-tree reconciliation | Multiple runtime and test areas are modified without a recorded fresh verification pass in this documentation session | `git status --short`, `git diff --stat` | Local model may build plans on uncommitted or partially verified work | Classify each dirty file as intended/preserve/defer, then run focused tests and record results | All modified files from `git status --short` | Medium | P0 |
+| Partial archive map pipeline | Archive descriptors/readers exist but renderer/catalog wiring is unconfirmed | `OfflineArchiveTileProvider.kt`, `OfflineTileReaders.kt`, `MapRuntimeModels.kt`, `packManifest.mts` | Offline archive maps may be mistaken for complete | Finish package manifest, Android fallback, inspector, resolver, renderer registration, and tests, or explicitly de-scope | `core/common`, `core/data`, `feature/maps`, `shared/package-store`, `core/network` | High | P0 |
 
 ## Startup Reliability
 

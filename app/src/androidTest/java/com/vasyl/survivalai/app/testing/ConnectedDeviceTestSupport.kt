@@ -10,13 +10,17 @@ internal fun prepareConnectedDeviceForUiTest() {
         "wm dismiss-keyguard",
     ).forEach { command ->
         instrumentation.uiAutomation.executeShellCommand(command).use { descriptor ->
-            FileInputStream(descriptor.fileDescriptor).use { input ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (input.read(buffer) != -1) {
-                    // Drain command output so the shell command can complete cleanly.
-                }
-            }
+            drainShellCommandOutput(FileInputStream(descriptor.fileDescriptor))
         }
     }
     instrumentation.waitForIdleSync()
+}
+
+private fun drainShellCommandOutput(stream: FileInputStream) {
+    stream.use { input ->
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (input.read(buffer) != -1) {
+            // Drain command output so the shell command can complete cleanly.
+        }
+    }
 }

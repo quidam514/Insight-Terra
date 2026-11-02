@@ -7,11 +7,17 @@ import {
     getMapSourceOptions,
     type MapSourceOptionManifestEntry,
 } from "../../shared/package-store/catalog/mapSourceCatalog.mjs";
+import { parseContentRangeTotal, validateSourceSample } from "../../shared/package-store/sourceVerification.mjs";
 
 type VerificationResult = {
     label: string;
     url: string;
     detail: string;
+};
+
+type DownloadExpectation = {
+    sizeBytes?: number;
+    formatSpec?: string;
 };
 
 type GeoBoundaryCacheEntry = {
@@ -33,10 +39,14 @@ const requestHeaders = {
 
 async function main() {
     const results: VerificationResult[] = [];
-
-    results.push(...await verifyDirectManifestDownloads());
-    results.push(...await verifyKnowledgeVaultCatalog());
-    results.push(...await verifyMapCatalogSources());
+    const failures: string[] = [];
+    for (const verify of [verifyDirectManifestDownloads, verifyKnowledgeVaultCatalog, verifyMapCatalogSources]) {
+        try {
+            results.push(...await verify());
+        } catch (error) {
+            failures.push(error instanceof Error ? error.message : String(error));
+        }
+    }
 
     for (const result of results) {
         console.log(`[ok] ${result.label}`);
@@ -45,11 +55,17 @@ async function main() {
     }
 
     console.log(`Validated ${results.length} package-store source checks.`);
+    if (failures.length > 0) {
+        console.error(`Source verification failed (${failures.length} check group(s)):`);
+        for (const failure of failures) console.error(` - ${failure}`);
+        process.exitCode = 1;
+    }
 }
 
 async function verifyDirectManifestDownloads(): Promise<VerificationResult[]> {
     const results: VerificationResult[] = [];
     const seen = new Set<string>();
+    const failures: string[] = [];
 
     for (const pack of packManifest) {
         if (pack.deliveryMode !== "direct_download") {
@@ -70,15 +86,23 @@ async function verifyDirectManifestDownloads(): Promise<VerificationResult[]> {
                 continue;
             }
             seen.add(entry.url);
-            await verifyByteRangeDownload(entry.url, entry.label);
-            results.push({
-                label: `Direct package ${entry.label}`,
-                url: entry.url,
-                detail: "Accepted ranged download request.",
-            });
+            const manifestPart = pack.downloadParts?.find((part) => part.downloadUrl === entry.url);
+            try {
+                await verifyByteRangeDownload(entry.url, entry.label, {
+                    sizeBytes: manifestPart?.sizeBytes ?? pack.sizeBytes,
+                    formatSpec: pack.formatSpec,
+                });
+                results.push({
+                    label: `Direct package ${entry.label}`,
+                    url: entry.url,
+                    detail: "Accepted ranged download request.",
+                });
+            } catch (error) {
+                failures.push(error instanceof Error ? error.message : String(error));
+            }
         }
     }
-
+    if (failures.length > 0) throw new Error(`Direct package failures: ${failures.join(" | ")}`);
     return results;
 }
 
@@ -113,21 +137,30 @@ async function verifyKnowledgeVaultCatalog(): Promise<VerificationResult[]> {
     }
 
     const seen = new Set<string>();
+    const failures: string[] = [];
     for (const option of options) {
         for (const entry of collectKnowledgeVaultDownloads(option)) {
             if (seen.has(entry.url)) {
                 continue;
             }
             seen.add(entry.url);
-            await verifyByteRangeDownload(entry.url, entry.label);
-            results.push({
-                label: `Knowledge vault ${entry.label}`,
-                url: entry.url,
-                detail: "Accepted ranged download request.",
-            });
+            const part = option.downloadParts.find((candidate) => candidate.downloadUrl === entry.url);
+            try {
+            await verifyByteRangeDownload(entry.url, entry.label, {
+                    sizeBytes: part?.sizeBytes ?? option.sizeBytes,
+                formatSpec: entry.label.endsWith(".zim") || entry.label.endsWith(".zimaa") ? option.formatSpec : undefined,
+                });
+                results.push({
+                    label: `Knowledge vault ${entry.label}`,
+                    url: entry.url,
+                    detail: "Accepted ranged download request.",
+                });
+            } catch (error) {
+                failures.push(error instanceof Error ? error.message : String(error));
+            }
         }
     }
-
+    if (failures.length > 0) throw new Error(`Knowledge-vault download failures: ${failures.join(" | ")}`);
     return results;
 }
 
@@ -144,25 +177,30 @@ async function verifyMapCatalogSources(): Promise<VerificationResult[]> {
     }
 
     const metadataCache = new Map<string, GeoBoundaryCacheEntry>();
+    const failures: string[] = [];
     for (const option of sourceOptions) {
-        const cached = metadataCache.get(option.sourceUrl) ?? await fetchGeoBoundaryCacheEntry(option);
-        metadataCache.set(option.sourceUrl, cached);
-        results.push({
-            label: `Map metadata ${option.groupLabel}:${option.regionLabel}`,
-            url: option.sourceUrl,
-            detail: `Geometry source ${cached.geometryUrl} resolved with ${cached.featureCount} features.`,
-        });
+        try {
+            const cached = metadataCache.get(option.sourceUrl) ?? await fetchGeoBoundaryCacheEntry(option);
+            metadataCache.set(option.sourceUrl, cached);
+            results.push({
+                label: `Map metadata ${option.groupLabel}:${option.regionLabel}`,
+                url: option.sourceUrl,
+                detail: `Geometry source ${cached.geometryUrl} resolved with ${cached.featureCount} features.`,
+            });
 
-        if (option.boundaryLevel === "ADM1" && option.boundaryName) {
-            const normalizedBoundaryName = option.boundaryName.trim().toLowerCase();
-            if (!cached.boundaryNames.has(normalizedBoundaryName)) {
-                throw new Error(
-                    `Map boundary ${option.boundaryName} was not present in upstream geometry for ${option.id}.`,
-                );
+            if (option.boundaryLevel === "ADM1" && option.boundaryName) {
+                const normalizedBoundaryName = option.boundaryName.trim().toLowerCase();
+                if (!cached.boundaryNames.has(normalizedBoundaryName)) {
+                    throw new Error(
+                        `Map boundary ${option.boundaryName} was not present in upstream geometry for ${option.id}.`,
+                    );
+                }
             }
+        } catch (error) {
+            failures.push(error instanceof Error ? error.message : String(error));
         }
     }
-
+    if (failures.length > 0) throw new Error(`Map source failures: ${failures.join(" | ")}`);
     return dedupeResults(results);
 }
 
@@ -237,18 +275,49 @@ async function fetchGeoBoundaryCacheEntry(
     };
 }
 
-async function verifyByteRangeDownload(url: string, label: string) {
+async function verifyByteRangeDownload(url: string, label: string, expectation: DownloadExpectation = {}) {
     const response = await fetchForVerification(url, label, {
         headers: {
             ...requestHeaders,
-            range: "bytes=0-0",
+            range: "bytes=0-7",
         },
         redirect: "follow",
     });
-    if (!byteRangeStatuses.has(response.status)) {
-        throw new Error(`${label} rejected ranged download with HTTP ${response.status}.`);
+    try {
+        if (!byteRangeStatuses.has(response.status)) {
+            throw new Error(`${label} rejected ranged download with HTTP ${response.status}.`);
+        }
+        const totalBytes = parseContentRangeTotal(response.headers.get("content-range"));
+        const contentLength = Number(response.headers.get("content-length"));
+        const reportedSize = response.status === 206 ? totalBytes : (Number.isFinite(contentLength) ? contentLength : undefined);
+        if (expectation.sizeBytes && reportedSize !== expectation.sizeBytes) {
+            throw new Error(`${label} reported size ${reportedSize ?? "unknown"}, expected ${expectation.sizeBytes}.`);
+        }
+        const sample = await readResponseSample(response);
+        validateSourceSample(sample, expectation.formatSpec, label);
+    } finally {
+        await response.body?.cancel().catch(() => undefined);
     }
-    await response.body?.cancel();
+}
+
+async function readResponseSample(response: Response): Promise<Uint8Array> {
+    if (!response.body) return new Uint8Array();
+    const reader = response.body.getReader();
+    try {
+        const sample = new Uint8Array(8);
+        let offset = 0;
+        while (offset < sample.length) {
+            const next = await reader.read();
+            if (next.done) break;
+            const chunk = next.value ?? new Uint8Array();
+            const count = Math.min(chunk.length, sample.length - offset);
+            sample.set(chunk.slice(0, count), offset);
+            offset += count;
+        }
+        return sample.slice(0, offset);
+    } finally {
+        await reader.cancel();
+    }
 }
 
 function dedupeResults(results: VerificationResult[]): VerificationResult[] {

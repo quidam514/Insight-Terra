@@ -1,5 +1,9 @@
 # Onboarding UI Audit Fixes Implementation Plan
 
+## Current Status Notice
+
+Status date: 2026-05-14. This is a historical implementation plan. Current source has additional in-progress onboarding UI edits in `feature/onboarding/src/main/java/com/vasyl/survivalai/feature/onboarding/OnboardingScreen.kt`; verify current code and tests before reusing any step below. Use `docs/next_updates.md` for active task sequencing.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Fix onboarding-only visual defects around safe-area spacing, bottom CTA positioning, contrast, and divider spacing without redesigning the screen.

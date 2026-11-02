@@ -1,5 +1,7 @@
 # Architecture Overview
 
+Status date: 2026-05-14. This overview reflects the current repo layout and must be read with `docs/next_updates.md` and `docs/Project Status/03_ARCHITECTURE.md` after the handoff package is generated.
+
 ## System Summary
 
 Insight Terra is an offline-first Android app backed by two optional Node services. The Android app is the primary product surface; backend services provide catalog and package delivery support.
@@ -23,6 +25,7 @@ Insight Terra is an offline-first Android app backed by two optional Node servic
 - `backend/` - Fastify service exposing health plus package/catalog APIs
 - `Insight Package Store/` - Fastify service for package catalog endpoints
 - `shared/package-store/` - shared catalog definitions and route handlers used by both Node services
+- `third_party/llama.cpp-b8565/` - vendored native inference source used by `core/llm`
 
 ## Android Runtime Flow
 
@@ -32,6 +35,13 @@ Insight Terra is an offline-first Android app backed by two optional Node servic
 4. Features read/write state through `core:data` repositories.
 5. Network-backed catalog operations go through `core:network`.
 6. Local model inference goes through `core:llm`.
+7. Setup readiness is computed from an active local chat model and at least one render-ready map pack; it is surfaced in shell/home UI but onboarding completion remains the hard startup gate.
+
+## In-Flight Architecture Notes
+
+- Offline map archive work is partial: common models and map runtime types now carry `archivePath` and `archiveTileTemplate`, and `feature/maps` contains `OfflineArchiveTileProvider` plus MBTiles/PMTiles readers. Current source scan did not find `OfflineArchiveTileProvider` wired into `MapRenderCoordinator`; the package manifest also does not publish `maps-basemap-ontario-*` basemap entries.
+- ZIM package awareness is metadata-only for chat RAG. `VaultRepository` can expose installed package metadata honestly, but article-level ZIM extraction/search is not implemented.
+- `core/llm` builds the real `llama_bridge.cpp` when `third_party/llama.cpp-b8565` or an explicit `LLAMA_CPP_SOURCE_DIR` is present; otherwise it builds `llama_bridge_unavailable.cpp`.
 
 ## Service Boundaries
 
@@ -45,3 +55,4 @@ Insight Terra is an offline-first Android app backed by two optional Node servic
 - Treat `shared/package-store/` as the package API source of truth.
 - Keep settings and runtime behavior connected; avoid UI-only toggles.
 - Prefer explicit error contracts in Node APIs (`400/404/409/502`) over generic failures.
+- Do not treat historical plan files under `docs/superpowers/` as current implementation instructions without checking current source and `docs/next_updates.md`.

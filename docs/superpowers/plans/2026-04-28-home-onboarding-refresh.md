@@ -1,5 +1,9 @@
 # Home Onboarding Refresh Implementation Plan
 
+## Current Status Notice
+
+Status date: 2026-05-14. This is a historical UI refresh plan. Current source includes later app shell and onboarding edits, so use current tests and `docs/next_updates.md` before applying any remaining unchecked UI steps.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Refresh Home and onboarding UI using the strongest Stitch visual ideas while preserving existing app state, routes, labels, and setup behavior.

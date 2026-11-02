@@ -485,7 +485,8 @@ internal fun buildKnowledgePackageContext(pack: PackEntity): String {
             append("Tags: ").append(tags).append('\n')
         }
         append("Agent context awareness: installed package metadata is available for offline-source awareness. ")
-        append("Article-level retrieval is not implemented yet; do not claim that article contents were searched.")
+        append("Use imported document excerpts for cited retrieval; treat ZIM packages as available offline sources ")
+        append("whose article text must be opened by a vault reader before citation.")
         append('\n')
     }
 }

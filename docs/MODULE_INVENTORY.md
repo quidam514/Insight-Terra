@@ -1,6 +1,6 @@
 # Module Inventory
 
-Audit date: 2026-05-07
+Audit date: 2026-05-14
 
 Status legend:
 
@@ -74,3 +74,11 @@ Status legend:
 | Package store UI surfaces | Duplicate/legacy risk | `feature:packs` has Packs/Insight Store flows; `feature:settings` has `PackageStoreScreen.kt` and references packs UI state | Confusing ownership and repeated UI/state logic | Define single owner for store workflows and keep settings as entry/config surface |
 | Chat-to-maps location provider | Boundary leak | `feature:chat` depends on `feature:maps` for `LocationContextProvider` | Feature coupling and harder modular testing | Move provider interface/implementation boundary to core/shared module |
 | Backend capability endpoint | Partially implemented exposure | `/device/capability` exists in shared service and Retrofit, but Android uses local analyzer and does not submit capability in audited code | Backend logic not used by UI/runtime | Either wire telemetry intentionally or remove/de-scope endpoint from product docs |
+
+## 2026-05-14 Module Status Corrections
+
+| Module | Correction | Evidence | Action |
+| --- | --- | --- | --- |
+| `feature:maps` archive rendering | Partial, not release-ready | `OfflineArchiveTileProvider.kt` and `OfflineTileReaders.kt` exist; no confirmed `MapRenderCoordinator` usage found in source scan | Complete or de-scope before claiming MBTiles/PMTiles rendering |
+| `shared/package-store` maps catalog | Does not publish planned Ontario basemap packages | `shared/package-store/catalog/packManifest.mts` has `maps-geofabrik-regional-extracts` but no `maps-basemap-ontario-*` ids | Add catalog entries only when payload URLs/checksums are real |
+| `core:llm` native bridge | Stub fallback file is now `llama_bridge_unavailable.cpp`; deleted dirty file is `llama_bridge_stub.cpp` | `git status --short`, `core/llm/src/main/cpp/CMakeLists.txt` | Keep docs and tests on the current unavailable-runtime naming |

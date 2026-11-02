@@ -1,5 +1,7 @@
 # Privacy
 
+Status date: 2026-05-14. Privacy claims below are repo-local policy statements; real release evidence still requires device/network validation records.
+
 ## Privacy Position
 
 Insight Terra is built as an offline-first Android product. Privacy claims must be backed by repeatable verification, not documentation-only statements.
@@ -28,3 +30,4 @@ Insight Terra is built as an offline-first Android product. Privacy claims must 
 ## Open Gap
 
 - A current device-level traffic capture record is still pending for release evidence.
+- The shared `POST /device/capability` endpoint exists in Node services and Retrofit models, but current audited Android behavior relies on local capability analysis. Wire any remote capability submission only as an explicit opt-in workflow with redaction review.

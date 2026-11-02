@@ -143,6 +143,18 @@ internal fun tierLabelTextColor(): Color = TextPrimary.copy(alpha = 0.7f)
 
 internal fun tierValueTextColor(): Color = TextPrimary
 
+data class OnboardingPermissionPanelState(
+    val rows: List<OnboardingPermissionRow> = emptyList(),
+    val hasPrimaryPermissionAction: Boolean = rows.hasPrimaryPermissionAction(),
+)
+
+data class OnboardingScreenActions(
+    val onGrantPermissions: () -> Unit = {},
+    val onPermissionRowAction: (OnboardingPermissionRow) -> Unit = {},
+    val onRetryItem: (ProvisioningItemId) -> Unit,
+    val onContinue: () -> Unit,
+)
+
 @Composable
 fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -151,24 +163,16 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
     val activity = context.findActivity()
     var permissionRefreshKey by remember { mutableIntStateOf(0) }
     var hasRequestedPermissions by rememberSaveable { mutableStateOf(false) }
-    val permissionRows = remember(permissionRefreshKey, hasRequestedPermissions, context, activity) {
-        buildPermissionChecklist(
-            sdkInt = Build.VERSION.SDK_INT,
-            grantedPermissions = knownOnboardingRuntimePermissions().filterTo(mutableSetOf()) { permission ->
-                ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-            },
-            shouldShowRationale = knownOnboardingRuntimePermissions().filterTo(mutableSetOf()) { permission ->
-                activity?.shouldShowRequestPermissionRationale(permission) == true
-            },
-            hasRequestedPermissions = hasRequestedPermissions,
-        )
-    }
+    val permissionRows = rememberPermissionRows(
+        refreshKey = permissionRefreshKey,
+        hasRequestedPermissions = hasRequestedPermissions,
+        context = context,
+        activity = activity,
+    )
     val primaryPermissionRequest = remember(permissionRows) {
         permissionRows.primaryRuntimePermissionRequest()
     }
-    val hasPrimaryPermissionAction = remember(permissionRows) {
-        permissionRows.hasPrimaryPermissionAction()
-    }
+    val permissionPanelState = remember(permissionRows) { OnboardingPermissionPanelState(permissionRows) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -191,39 +195,55 @@ fun OnboardingRoute(viewModel: OnboardingViewModel = hiltViewModel()) {
 
     OnboardingScreen(
         uiState = uiState,
-        permissionRows = permissionRows,
-        hasPrimaryPermissionAction = hasPrimaryPermissionAction,
-        onGrantPermissions = {
-            val request = primaryPermissionRequest
-            if (request.isNotEmpty()) {
-                permissionLauncher.launch(request)
-            } else if (hasPrimaryPermissionAction) {
-                context.openAppPermissionSettings()
-            } else {
-                Unit
-            }
-        },
-        onPermissionRowAction = { row ->
-            when {
-                row.shouldOpenSettings -> context.openAppPermissionSettings()
-                row.runtimePermissions.isNotEmpty() -> permissionLauncher.launch(row.runtimePermissions.toTypedArray())
-                else -> Unit
-            }
-        },
-        onRetryItem = viewModel::retryProvisioningItem,
-        onContinue = viewModel::onContinue,
+        permissions = permissionPanelState,
+        actions = OnboardingScreenActions(
+            onGrantPermissions = {
+                val request = primaryPermissionRequest
+                if (request.isNotEmpty()) {
+                    permissionLauncher.launch(request)
+                } else if (permissionPanelState.hasPrimaryPermissionAction) {
+                    context.openAppPermissionSettings()
+                }
+            },
+            onPermissionRowAction = { row ->
+                when {
+                    row.shouldOpenSettings -> context.openAppPermissionSettings()
+                    row.runtimePermissions.isNotEmpty() -> {
+                        permissionLauncher.launch(row.runtimePermissions.toTypedArray())
+                    }
+                }
+            },
+            onRetryItem = viewModel::retryProvisioningItem,
+            onContinue = viewModel::onContinue,
+        ),
     )
 }
 
 @Composable
+private fun rememberPermissionRows(
+    refreshKey: Int,
+    hasRequestedPermissions: Boolean,
+    context: Context,
+    activity: Activity?,
+): List<OnboardingPermissionRow> =
+    remember(refreshKey, hasRequestedPermissions, context, activity) {
+        buildPermissionChecklist(
+            sdkInt = Build.VERSION.SDK_INT,
+            grantedPermissions = knownOnboardingRuntimePermissions().filterTo(mutableSetOf()) { permission ->
+                ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+            },
+            shouldShowRationale = knownOnboardingRuntimePermissions().filterTo(mutableSetOf()) { permission ->
+                activity?.shouldShowRequestPermissionRationale(permission) == true
+            },
+            hasRequestedPermissions = hasRequestedPermissions,
+        )
+    }
+
+@Composable
 fun OnboardingScreen(
     uiState: OnboardingUiState,
-    permissionRows: List<OnboardingPermissionRow> = emptyList(),
-    hasPrimaryPermissionAction: Boolean = permissionRows.hasPrimaryPermissionAction(),
-    onGrantPermissions: () -> Unit = {},
-    onPermissionRowAction: (OnboardingPermissionRow) -> Unit = {},
-    onRetryItem: (ProvisioningItemId) -> Unit,
-    onContinue: () -> Unit,
+    permissions: OnboardingPermissionPanelState = OnboardingPermissionPanelState(),
+    actions: OnboardingScreenActions,
 ) {
     val summaryState = remember(uiState.downloads) { provisioningSummaryState(uiState.downloads) }
     val completedCount = remember(uiState.downloads) { completedProvisioningItemCount(uiState.downloads) }
@@ -252,70 +272,98 @@ fun OnboardingScreen(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
         ) {
-            Column(
+            OnboardingMainContent(
+                uiState = uiState,
+                permissions = permissions,
+                summaryState = summaryState,
+                actions = actions,
+                modifier = Modifier.weight(1f),
+            )
+            OnboardingFooter(
+                completedCount = completedCount,
+                totalCount = totalCount,
+                completionRatio = completionRatio,
+                allComplete = uiState.allRequiredComplete,
+                onContinue = actions.onContinue,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnboardingMainContent(
+    uiState: OnboardingUiState,
+    permissions: OnboardingPermissionPanelState,
+    summaryState: ProvisioningSummaryState,
+    actions: OnboardingScreenActions,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 12.dp),
+    ) {
+        EntryReveal(delayMillis = 0, slide = false) {
+            LogoHeader()
+        }
+        EntryReveal(delayMillis = 120, slide = true) {
+            PermissionsCard(
+                rows = permissions.rows,
+                hasPrimaryPermissionAction = permissions.hasPrimaryPermissionAction,
+                onGrantPermissions = actions.onGrantPermissions,
+                onPermissionRowAction = actions.onPermissionRowAction,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 12.dp),
-            ) {
-                EntryReveal(delayMillis = 0, slide = false) {
-                    LogoHeader()
-                }
+                    .padding(top = 8.dp),
+            )
+        }
+        EntryReveal(delayMillis = 200, slide = true) {
+            DeviceCapabilityCard(
+                deviceInfo = uiState.deviceInfo,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+            )
+        }
+        EntryReveal(delayMillis = 280, slide = true) {
+            ProvisioningCard(
+                downloads = uiState.downloads,
+                summaryState = summaryState,
+                onRetryItem = actions.onRetryItem,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+            )
+        }
+    }
+}
 
-                EntryReveal(delayMillis = 120, slide = true) {
-                    PermissionsCard(
-                        rows = permissionRows,
-                        hasPrimaryPermissionAction = hasPrimaryPermissionAction,
-                        onGrantPermissions = onGrantPermissions,
-                        onPermissionRowAction = onPermissionRowAction,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                    )
-                }
-
-                EntryReveal(delayMillis = 200, slide = true) {
-                    DeviceCapabilityCard(
-                        deviceInfo = uiState.deviceInfo,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                    )
-                }
-
-                EntryReveal(delayMillis = 280, slide = true) {
-                    ProvisioningCard(
-                        downloads = uiState.downloads,
-                        summaryState = summaryState,
-                        onRetryItem = onRetryItem,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                    )
-                }
-            }
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                EntryReveal(delayMillis = 380, slide = false) {
-                    ProgressSummary(
-                        completedCount = completedCount,
-                        totalCount = totalCount,
-                        ratio = completionRatio,
-                        allComplete = uiState.allRequiredComplete,
-                    )
-                }
-
-                EntryReveal(delayMillis = 380, slide = false) {
-                    ContinueButton(
-                        enabled = uiState.allRequiredComplete,
-                        onContinue = onContinue,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 14.dp, bottom = 24.dp),
-                    )
-                }
-            }
+@Composable
+private fun OnboardingFooter(
+    completedCount: Int,
+    totalCount: Int,
+    completionRatio: Float,
+    allComplete: Boolean,
+    onContinue: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        EntryReveal(delayMillis = 380, slide = false) {
+            ProgressSummary(
+                completedCount = completedCount,
+                totalCount = totalCount,
+                ratio = completionRatio,
+                allComplete = allComplete,
+            )
+        }
+        EntryReveal(delayMillis = 380, slide = false) {
+            ContinueButton(
+                enabled = allComplete,
+                onContinue = onContinue,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp, bottom = 24.dp),
+            )
         }
     }
 }

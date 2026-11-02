@@ -20,7 +20,10 @@ import com.vasyl.survivalai.core.common.model.haversineDistanceMeters
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.annotations.Polyline
@@ -55,6 +58,7 @@ import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import org.json.JSONObject
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
 
 class MapRenderCoordinator(
@@ -89,6 +93,7 @@ class MapRenderCoordinator(
     private var overlayAnchorMarker: Marker? = null
     private var lastOverlayAnnotationSignature: String? = null
     private var activeStreetLabelAnchors: List<StreetLabelAnchor> = emptyList()
+    private val pendingStyleLoad = PendingMapRequest<Style>()
 
     private val mapClickListener = MapLibreMap.OnMapClickListener { tappedPoint ->
         val context = latestContext ?: return@OnMapClickListener false
@@ -114,6 +119,15 @@ class MapRenderCoordinator(
     }
     private val mapLoadFailureListener = MapView.OnDidFailLoadingMapListener { error ->
         markTileSourceFailure(error)
+        pendingStyleLoad.current()?.let { continuation ->
+            if (continuation.isActive && !destroyed && pendingStyleLoad.clear(continuation)) {
+                continuation.resumeWithException(
+                    IllegalStateException(
+                        error.ifBlank { "The map style could not be loaded." },
+                    ),
+                )
+            }
+        }
     }
     private val glyphsErrorListener = MapView.OnGlyphsErrorListener { _, fontRangeStart, fontRangeEnd ->
         markTileSourceFailure(
@@ -169,6 +183,10 @@ class MapRenderCoordinator(
         renderStateFlow.value = MapRenderState.InitializingRenderer
         val resolvedMap = suspendCancellableCoroutine<MapLibreMap> { continuation ->
             host.mapView.getMapAsync { map ->
+                val isCurrentHost = hostView === host && mapView === host.mapView
+                if (!shouldAcceptMapCallback(continuation.isActive, destroyed, isCurrentHost)) {
+                    return@getMapAsync
+                }
                 configureMapUi(host, map)
                 continuation.resume(map)
             }
@@ -205,6 +223,7 @@ class MapRenderCoordinator(
     override fun onDestroy() {
         if (destroyed) return
         destroyed = true
+        pendingStyleLoad.cancel()
         val currentMapView = mapView
         persistViewport()
         runCatching { currentMapView?.onPause() }
@@ -217,73 +236,86 @@ class MapRenderCoordinator(
         mapView?.onLowMemory()
     }
 
+    // Keep renderer state transitions and their terminal recovery boundary together.
+    @Suppress("TooGenericExceptionCaught", "LongMethod", "CyclomaticComplexMethod", "ReturnCount")
     override suspend fun loadPack(
         pack: MapPackRuntime?,
         supportingOverlays: List<MapPackRuntime>,
     ) {
-        activePack = pack
-        activeStreetLabelAnchors = extractStreetLabelAnchors(pack)
-        streetLabelsFlow.value = emptyList()
-        this.supportingOverlays = supportingOverlays.filter { runtime ->
-            runtime.isRenderable && runtime.hasRenderableOverlaySource()
-        }
-        val map = mapLibreMap ?: run {
-            renderStateFlow.value = MapRenderState.Uninitialized
-            return
-        }
-        val styleLoadId = ++currentStyleLoadId
-        lastTileError = ""
-        lastAppliedOverlaySignature = null
-        clearOverlayAnnotations()
-        lastOverlayAnnotationSignature = null
-        currentStyle = null
-        Log.i(TAG, "Loading map pack ${pack?.packId ?: "fallback-grid"}")
+        try {
+            activePack = pack
+            activeStreetLabelAnchors = extractStreetLabelAnchors(pack)
+            streetLabelsFlow.value = emptyList()
+            this.supportingOverlays = supportingOverlays.filter { runtime ->
+                runtime.isRenderable && runtime.hasRenderableOverlaySource()
+            }
+            val map = mapLibreMap ?: run {
+                renderStateFlow.value = MapRenderState.Uninitialized
+                return
+            }
+            val styleLoadId = ++currentStyleLoadId
+            lastTileError = ""
+            lastAppliedOverlaySignature = null
+            clearOverlayAnnotations()
+            lastOverlayAnnotationSignature = null
+            currentStyle = null
+            Log.i(TAG, "Loading map pack ${pack?.packId ?: "fallback-grid"}")
 
-        if (pack == null) {
-            val loadedStyle = loadStyle(map, Style.Builder().fromUri(DEFAULT_STYLE_URI))
+            if (pack == null) {
+                val loadedStyle = loadStyle(map, Style.Builder().fromUri(DEFAULT_STYLE_URI))
+                if (styleLoadId != currentStyleLoadId) return
+                currentStyle = loadedStyle
+                finalizeStyleLoad(loadedStyle)
+                renderStateFlow.value = MapRenderState.NoPack(noPackReason())
+                return
+            }
+
+            if (!pack.isRenderable) {
+                val loadedStyle = loadStyle(map, Style.Builder().fromUri(DEFAULT_STYLE_URI))
+                if (styleLoadId != currentStyleLoadId) return
+                currentStyle = loadedStyle
+                finalizeStyleLoad(loadedStyle)
+                renderStateFlow.value = MapRenderState.InvalidPack(
+                    errors = pack.validationErrors.ifEmpty { listOf("The active map pack is not renderable.") },
+                )
+                return
+            }
+
+            val styleBuilder = when {
+                !pack.resolvedStyleJson.isNullOrBlank() -> Style.Builder().fromJson(pack.resolvedStyleJson)
+                !pack.stylePath.isNullOrBlank() -> Style.Builder().fromUri(FileUriAdapter.toFileUri(pack.stylePath))
+                else -> Style.Builder().fromUri(DEFAULT_STYLE_URI)
+            }
+
+            renderStateFlow.value = MapRenderState.LoadingStyle
+            val loadedStyle = try {
+                loadStyle(map, styleBuilder)
+            } catch (throwable: CancellationException) {
+                throw throwable
+            } catch (throwable: Exception) {
+                val fallbackStyle = loadStyle(map, Style.Builder().fromUri(DEFAULT_STYLE_URI))
+                if (styleLoadId != currentStyleLoadId) return
+                currentStyle = fallbackStyle
+                finalizeStyleLoad(fallbackStyle)
+                Log.w(TAG, "Offline map style load failed for ${pack.packId}: ${throwable.message}")
+                renderStateFlow.value = MapRenderState.StyleLoadFailed(
+                    message = throwable.message ?: "The active map style could not be loaded.",
+                )
+                return
+            }
             if (styleLoadId != currentStyleLoadId) return
             currentStyle = loadedStyle
             finalizeStyleLoad(loadedStyle)
-            renderStateFlow.value = MapRenderState.NoPack(noPackReason())
-            return
-        }
-
-        if (!pack.isRenderable) {
-            val loadedStyle = loadStyle(map, Style.Builder().fromUri(DEFAULT_STYLE_URI))
-            if (styleLoadId != currentStyleLoadId) return
-            currentStyle = loadedStyle
-            finalizeStyleLoad(loadedStyle)
-            renderStateFlow.value = MapRenderState.InvalidPack(
-                errors = pack.validationErrors.ifEmpty { listOf("The active map pack is not renderable.") },
-            )
-            return
-        }
-
-        val styleBuilder = when {
-            !pack.resolvedStyleJson.isNullOrBlank() -> Style.Builder().fromJson(pack.resolvedStyleJson)
-            !pack.stylePath.isNullOrBlank() -> Style.Builder().fromUri(FileUriAdapter.toFileUri(pack.stylePath))
-            else -> Style.Builder().fromUri(DEFAULT_STYLE_URI)
-        }
-
-        renderStateFlow.value = MapRenderState.LoadingStyle
-        val loadedStyle = runCatching {
-            loadStyle(map, styleBuilder)
-        }.getOrElse { throwable ->
-            val fallbackStyle = loadStyle(map, Style.Builder().fromUri(DEFAULT_STYLE_URI))
-            if (styleLoadId != currentStyleLoadId) return
-            currentStyle = fallbackStyle
-            finalizeStyleLoad(fallbackStyle)
-            Log.w(TAG, "Offline map style load failed for ${pack.packId}: ${throwable.message}")
+            updateProjectedStreetLabels()
+            renderStateFlow.value = MapRenderState.Ready(pack)
+        } catch (throwable: CancellationException) {
+            throw throwable
+        } catch (throwable: Exception) {
+            Log.e(TAG, "Map style load failed without a usable fallback.", throwable)
             renderStateFlow.value = MapRenderState.StyleLoadFailed(
                 message = throwable.message ?: "The active map style could not be loaded.",
             )
-            return
         }
-        if (styleLoadId != currentStyleLoadId) return
-        currentStyle = loadedStyle
-        finalizeStyleLoad(loadedStyle)
-        updateProjectedStreetLabels()
-        renderStateFlow.value = MapRenderState.Ready(pack)
     }
 
     override fun updateContext(context: MapsRuntimeContext) {
@@ -572,6 +604,7 @@ class MapRenderCoordinator(
 
     override fun detach() {
         Log.i(TAG, "Detaching MapLibre renderer")
+        pendingStyleLoad.cancel()
         persistViewport()
         clearOverlayAnnotations()
         mapLibreMap?.removeOnMapClickListener(mapClickListener)
@@ -649,12 +682,20 @@ class MapRenderCoordinator(
     private suspend fun loadStyle(
         map: MapLibreMap,
         builder: Style.Builder,
-    ): Style = suspendCancellableCoroutine { continuation ->
-        map.setStyle(builder) { style ->
-            ensureOfflineLayers(style)
-            continuation.resume(style)
+    ): Style = withTimeoutOrNull(STYLE_LOAD_TIMEOUT_MILLIS) {
+        suspendCancellableCoroutine { continuation ->
+            pendingStyleLoad.begin(continuation)
+            continuation.invokeOnCancellation {
+                pendingStyleLoad.clear(continuation)
+            }
+            map.setStyle(builder) { style ->
+                if (!shouldAcceptMapCallback(continuation.isActive, destroyed, mapLibreMap === map)) return@setStyle
+                if (!pendingStyleLoad.clear(continuation)) return@setStyle
+                ensureOfflineLayers(style)
+                continuation.resume(style)
+            }
         }
-    }
+    } ?: error("The map style timed out while loading.")
 
     private fun finalizeStyleLoad(style: Style) {
         ensureOfflineLayers(style)
@@ -734,18 +775,15 @@ class MapRenderCoordinator(
         onDiagnostics?.invoke(diagnostics())
     }
 
-    private fun logOverlaySourceState(style: Style) {
-        val overlaySource = style.getSourceAs<GeoJsonSource>("insight-pack-source") ?: return
-        val featureCount = runCatching {
-            overlaySource.querySourceFeatures(Expression.all()).size
-        }.getOrElse { error ->
-            Log.w(TAG, "Overlay source query failed: ${error.message}")
-            -1
-        }
+    private fun logOverlaySourceState(@Suppress("UNUSED_PARAMETER") style: Style) {
         val position = mapLibreMap?.cameraPosition
+        val overlayFeatureCount = mergedOverlayFeatures()?.features()?.size ?: 0
+        val overlayRuntimeCount = renderableOverlayRuntimes().size
         Log.i(
             TAG,
-            "Overlay source state features=$featureCount runtimes=${renderableOverlayRuntimes().joinToString { it.packId }} zoom=${position?.zoom} center=${position?.target}",
+            "Overlay source state features=$overlayFeatureCount runtimes=$overlayRuntimeCount " +
+                "packs=${renderableOverlayRuntimes().joinToString { it.packId }} " +
+                "zoom=${position?.zoom} center=${position?.target}",
         )
     }
 
@@ -943,7 +981,7 @@ class MapRenderCoordinator(
     }
 
     private fun findTappedOverlaySelection(tappedPoint: LatLng): MapPlaceSelection? {
-        val map = mapLibreMap ?: return null
+        val map = mapLibreMap?.takeIf { !destroyed && currentStyle != null } ?: return null
         val screenPoint = map.projection.toScreenLocation(tappedPoint)
         val overlayFeatures = runCatching {
             map.queryRenderedFeatures(screenPoint, *ACTIVE_PACK_RENDER_LAYER_IDS)
@@ -993,6 +1031,7 @@ class MapRenderCoordinator(
     }
 
     private fun expandWaypointCluster(tappedPoint: LatLng): Boolean {
+        if (destroyed) return false
         val map = mapLibreMap ?: return false
         val style = currentStyle ?: return false
         val clusterSource = style.getSource(WAYPOINT_SOURCE_ID) as? GeoJsonSource ?: return false
@@ -1291,12 +1330,41 @@ class MapRenderCoordinator(
         const val LABEL_ANCHOR_OFFSET_X_PX = 12
         const val LABEL_VERTICAL_OFFSET_PX = 18
         const val LABEL_HEIGHT_PX = 32
+        const val STYLE_LOAD_TIMEOUT_MILLIS = 15_000L
         val BUILDING_SOURCE_IDS = listOf("composite", "openmaptiles", "tiles", "basemap")
     }
 }
 
 private const val MAX_OVERLAY_ANNOTATION_POLYLINES = 12
 private const val MAX_OVERLAY_ANNOTATION_POINTS = 240
+
+internal fun shouldAcceptMapCallback(
+    continuationActive: Boolean,
+    destroyed: Boolean,
+    isCurrentMap: Boolean,
+): Boolean = continuationActive && !destroyed && isCurrentMap
+
+internal class PendingMapRequest<T> {
+    private var pending: CancellableContinuation<T>? = null
+
+    fun begin(continuation: CancellableContinuation<T>) {
+        pending?.cancel(CancellationException("A newer map request superseded this request."))
+        pending = continuation
+    }
+
+    fun current(): CancellableContinuation<T>? = pending
+
+    fun clear(continuation: CancellableContinuation<T>): Boolean {
+        if (pending !== continuation) return false
+        pending = null
+        return true
+    }
+
+    fun cancel() {
+        pending?.cancel(CancellationException("Map renderer request was cancelled."))
+        pending = null
+    }
+}
 
 private fun overlayAnnotationSignature(
     runtimes: List<MapPackRuntime>,

@@ -1,5 +1,9 @@
 # Maps Complete Offline Rendering Implementation Plan
 
+## Current Status Notice
+
+Status date: 2026-05-14. This is the closest historical plan to the current in-progress archive-map work. Current code confirms archive metadata fields, OkHttp dependency, `OfflineArchiveTileProvider`, and tile readers, but shared package-store basemap entries and MapLibre renderer registration are not confirmed. Treat this plan as partial and continue only through `docs/next_updates.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Complete offline maps by adding production basemap catalog entries and archive-backed MapLibre rendering without removing any existing maps behavior.

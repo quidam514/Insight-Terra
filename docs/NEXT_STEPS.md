@@ -1,8 +1,35 @@
 # Next Steps
 
-Audit date: 2026-05-07
+Audit date: 2026-05-14
 
 This is the practical implementation order for future Codex passes. Each pass should preserve current behavior and avoid speculative feature work.
+
+This file is now a short historical next-steps list. Use `docs/next_updates.md` as the canonical detailed roadmap after this documentation package is generated.
+
+## Immediate Pass 0: Reconcile Dirty Working Tree
+
+Purpose: protect current in-progress user work and establish verified status before new implementation.
+
+Tasks:
+
+1. Run `git status --short` and classify every modified/deleted file as intended, generated, stale, or needing review.
+2. Run targeted tests for modified areas: app shell/onboarding, maps, core data, core llm, core network, backend, and Package Store.
+3. Record pass/fail results in `docs/Project Status/09_CURRENT_STATUS.md`.
+
+Validation:
+
+```bash
+git status --short
+./gradlew :app:testDebugUnitTest :feature:onboarding:testDebugUnitTest :feature:maps:testDebugUnitTest :core:data:testDebugUnitTest :core:llm:testDebugUnitTest :core:network:testDebugUnitTest
+cd backend && npm run build && npm test
+cd "../Insight Package Store" && npm run build && npm test
+```
+
+Acceptance criteria:
+
+- Dirty files are understood and preserved.
+- No release/status doc claims a clean tree until the tree is actually clean.
+- Partial archive-map work is explicitly tracked.
 
 ## Completed In This Implementation Pass
 

@@ -1,5 +1,9 @@
 # Insight Mesh Completion Design
 
+## Current Status Notice
+
+Status date: 2026-05-14. This design remains useful historical context for mesh architecture, but physical multi-device validation is still unresolved. Current execution guidance lives in `docs/next_updates.md`.
+
 ## Scope
 
 Complete the existing Insight Mesh workflow using Bitchat only as a reference for proven mesh patterns. Do not connect to Bitchat, import Bitchat code, or make Insight Mesh wire-compatible with Bitchat. Keep changes cohesive with the existing `feature/meshchat`, `core/data`, settings, maps, and app runtime structure.

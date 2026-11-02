@@ -24,6 +24,7 @@ import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportEvent
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportManager
 import com.vasyl.survivalai.feature.meshchat.transport.MeshMessageNotifier
 import com.vasyl.survivalai.feature.meshchat.transport.MeshNotificationManager
+import com.vasyl.survivalai.feature.meshchat.transport.ble.BleMeshConstants
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -63,6 +64,8 @@ class DefaultMeshChatRepository internal constructor(
         private const val minPathPointDistanceMeters = 8.0
         private const val minPathPointIntervalMs = 15_000L
         private const val minBroadcastDistanceMeters = 10.0
+        // Reserve room for envelope metadata and signing material before signing user text.
+        private const val maxOutboundTextPayloadBytes = BleMeshConstants.maxEnvelopeBytes - 4 * 1024
     }
 
     @Inject
@@ -121,10 +124,17 @@ class DefaultMeshChatRepository internal constructor(
         startLocationRuntime()
     }
 
+    @Suppress("ReturnCount")
     suspend fun sendMessage(
         conversationId: String,
         body: String,
     ): Result<Unit> {
+        val payload = body.encodeToByteArray()
+        if (payload.size > maxOutboundTextPayloadBytes) {
+            return Result.failure(
+                IllegalArgumentException("Message is too large for mesh transport."),
+            )
+        }
         val conversation = conversationStore.get(conversationId)
             ?: return Result.failure(IllegalArgumentException("Unknown conversation."))
         val timestampMs = System.currentTimeMillis()

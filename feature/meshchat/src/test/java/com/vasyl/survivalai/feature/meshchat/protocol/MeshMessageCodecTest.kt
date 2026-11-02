@@ -1,9 +1,13 @@
 package com.vasyl.survivalai.feature.meshchat.protocol
 
 import java.util.UUID
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import com.vasyl.survivalai.feature.meshchat.transport.ble.BleMeshConstants
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class MeshMessageCodecTest {
@@ -47,6 +51,50 @@ class MeshMessageCodecTest {
     }
 
     @Test
+    fun `decode rejects hostile payload lengths before allocation`() {
+        val maxInt = codec.decode(minimalEnvelope(payloadLength = Int.MAX_VALUE))
+        val negative = codec.decode(minimalEnvelope(payloadLength = -2))
+
+        assertTrue(maxInt.isFailure)
+        assertTrue(negative.isFailure)
+    }
+
+    @Test
+    fun `decode rejects oversized envelopes and trailing bytes`() {
+        val oversized = codec.decode(ByteArray(BleMeshConstants.maxEnvelopeBytes + 1))
+        val valid = codec.encode(
+            MeshEnvelope(
+                messageId = "message",
+                senderId = "sender",
+                recipientId = null,
+                conversationId = "conversation",
+                timestampMs = 1L,
+                type = MeshMessageType.Text,
+                payloadBytes = byteArrayOf(1),
+            ),
+        )
+        val trailing = codec.decode(valid + 0x7f.toByte())
+
+        assertTrue(oversized.isFailure)
+        assertTrue(trailing.isFailure)
+    }
+
+    @Test
+    fun `encode rejects envelopes larger than transport limit`() {
+        val envelope = MeshEnvelope(
+            messageId = "message",
+            senderId = "sender",
+            recipientId = null,
+            conversationId = "conversation",
+            timestampMs = 1L,
+            type = MeshMessageType.Text,
+            payloadBytes = ByteArray(BleMeshConstants.maxEnvelopeBytes),
+        )
+
+        assertThrows(IllegalArgumentException::class.java) { codec.encode(envelope) }
+    }
+
+    @Test
     fun `encode and decode preserves donor routing and thread metadata`() {
         val envelope = MeshEnvelope(
             version = 2,
@@ -77,4 +125,24 @@ class MeshMessageCodecTest {
         assertEquals("ENCRYPTED", decoded.securityMode)
         assertEquals(listOf("peer-hop-1", "peer-hop-2"), decoded.route)
     }
+
+    private fun minimalEnvelope(payloadLength: Int): ByteArray =
+        ByteArrayOutputStream().also { output ->
+            DataOutputStream(output).use { stream ->
+                stream.writeByte(1)
+                stream.writeByte(MeshMessageType.Text.code.toInt())
+                stream.writeByte(3)
+                stream.writeUTF("message")
+                stream.writeUTF("sender")
+                stream.writeBoolean(false)
+                stream.writeUTF("conversation")
+                stream.writeUTF("DIRECT")
+                stream.writeBoolean(false)
+                stream.writeUTF("BLE")
+                stream.writeUTF("PLAINTEXT")
+                stream.writeInt(0)
+                stream.writeLong(1L)
+                stream.writeInt(payloadLength)
+            }
+        }.toByteArray()
 }

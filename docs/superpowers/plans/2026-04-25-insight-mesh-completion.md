@@ -1,5 +1,9 @@
 # Insight Mesh Completion Implementation Plan
 
+## Current Status Notice
+
+Status date: 2026-05-14. This is a historical plan for mesh implementation. Unit-level mesh work is broad, but physical multi-device validation remains a release blocker in `ROADMAP.md`. Execute new mesh work from `docs/next_updates.md`, not from this checklist alone.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Complete the existing Insight-native mesh chat workflow with robust BLE transport, relay, identity, queueing, runtime, and UI integration while using Bitchat only as an architectural reference.

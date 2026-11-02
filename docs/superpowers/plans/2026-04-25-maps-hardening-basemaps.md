@@ -1,5 +1,9 @@
 # Maps Hardening And Basemap Support Implementation Plan
 
+## Current Status Notice
+
+Status date: 2026-05-14. This historical plan is mostly implemented, but its note that MBTiles/PMTiles rendering is future work is partially superseded by in-progress archive reader/provider code. Current source still does not confirm full renderer registration or package-store basemap publication; use `docs/next_updates.md` for the active archive-map decision.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Harden the MapLibre maps module and make offline style-bundle basemaps installable/selectable while keeping boundary downloads as overlays.

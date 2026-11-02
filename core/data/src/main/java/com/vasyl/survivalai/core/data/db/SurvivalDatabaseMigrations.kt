@@ -5,9 +5,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Central registry for explicit SurvivalDatabase migrations.
- *
- * AUDIT-012: Keep migration handling fail-closed and source-controlled instead
- * of allowing destructive fallback.
  */
 internal object SurvivalDatabaseMigrations {
     val ALL: Array<Migration> = arrayOf(

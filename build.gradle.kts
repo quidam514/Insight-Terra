@@ -53,6 +53,7 @@ tasks.register("testFeatureSuite") {
     dependsOn(
         ":feature:chat:testDebugUnitTest",
         ":feature:maps:testDebugUnitTest",
+        ":feature:meshchat:testDebugUnitTest",
         ":feature:onboarding:testDebugUnitTest",
         ":feature:packs:testDebugUnitTest",
         ":feature:settings:testDebugUnitTest",

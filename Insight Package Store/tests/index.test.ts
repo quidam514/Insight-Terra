@@ -140,7 +140,7 @@ test("GET /knowledge-vault-sources/:packId/options rejects non-catalog pack IDs"
     const { app } = buildApp();
     const response = await app.inject({
         method: "GET",
-        url: "/knowledge-vault-sources/vault-wikipedia-mini-2025-12/options",
+        url: "/knowledge-vault-sources/vault-wikipedia-mini-2026-09/options",
     });
 
     assert.equal(response.statusCode, 200);

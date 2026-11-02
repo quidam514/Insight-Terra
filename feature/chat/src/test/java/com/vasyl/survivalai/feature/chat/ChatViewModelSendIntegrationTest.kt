@@ -412,8 +412,11 @@ class ChatViewModelSendIntegrationTest {
     fun `vision capable active model routes image attachments through native multimodal request`() {
         runBlocking {
             val harness = createHarness()
-            val validModel = File.createTempFile("chat-vision", ".gguf")
+            val modelDirectory = java.nio.file.Files.createTempDirectory("chat-vision").toFile()
+            val validModel = File(modelDirectory, "qwen2.5-vl-field.gguf")
+            val projector = File(modelDirectory, "mmproj-qwen2.5-vl-field.gguf")
             writeMinimalGguf(validModel)
+            writeMinimalGguf(projector)
             harness.packsDao.upsert(
                 PackEntity(
                     id = "chat-pack",
@@ -448,12 +451,14 @@ class ChatViewModelSendIntegrationTest {
 
             val request = harness.llamaEngine.requests.last()
             assertTrue(request.useNativeVision)
+            assertEquals(validModel.absolutePath, request.modelPath)
+            assertEquals(projector.absolutePath, request.visionProjectorPath)
             assertEquals(1, request.imagePaths.size)
             assertTrue(request.imagePaths.single().endsWith(".jpg"))
             assertFalse(request.systemPrompt.contains("On-device vision:"))
 
             collectionJob.cancel()
-            validModel.delete()
+            modelDirectory.deleteRecursively()
         }
     }
 
@@ -639,7 +644,7 @@ class ChatViewModelSendIntegrationTest {
     }
 
     @Test
-    fun `export current session writes a transcript file`() {
+    fun `export preserves transcript and reports an unavailable share provider`() {
         runBlocking {
             val harness = createHarness()
             val validModel = File.createTempFile("chat-valid-export", ".gguf")
@@ -666,10 +671,14 @@ class ChatViewModelSendIntegrationTest {
             viewModel.exportCurrentSession()
 
             val exportedState = awaitState(viewModel) {
-                it.message?.startsWith("Transcript exported to ") == true
+                it.message?.startsWith("Transcript export failed.") == true
             }
-            val exportPath = exportedState.message!!.removePrefix("Transcript exported to ")
-            val exportFile = File(exportPath)
+            // Config.NONE deliberately has no FileProvider. A share failure must not
+            // crash the ViewModel or discard the successfully written transcript.
+            assertTrue(exportedState.message!!.contains("try again"))
+            val exportFile = StorageManager(RuntimeEnvironment.getApplication())
+                .chatExportsDirectory().listFiles().orEmpty()
+                .first { it.readText().contains("Assess the ridgeline shelter options") }
 
             assertTrue(exportFile.exists())
             assertTrue(exportFile.readText().contains("Assess the ridgeline shelter options"))
