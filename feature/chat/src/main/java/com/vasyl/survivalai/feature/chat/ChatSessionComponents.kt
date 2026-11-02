@@ -1,20 +1,16 @@
 package com.vasyl.survivalai.feature.chat
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,162 +18,76 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vasyl.survivalai.core.data.repository.ChatSessionHistoryItem
-import com.vasyl.survivalai.core.ui.components.terraGlassCard
+import com.vasyl.survivalai.core.ui.components.AppBadge
+import com.vasyl.survivalai.core.ui.components.AppButton
+import com.vasyl.survivalai.core.ui.components.AppButtonStyle
+import com.vasyl.survivalai.core.ui.components.AppEmptyState
+import com.vasyl.survivalai.core.ui.components.AppRow
+import com.vasyl.survivalai.core.ui.components.AppSection
+import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
-import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
-import com.vasyl.survivalai.core.ui.theme.TerraSurface2
-import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
-import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
-import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
 
+/** One plain row: the session name, New, and an overflow menu with History, Export and Clear. */
 @Composable
 internal fun ChatSessionToolbar(
     currentSessionTitle: String,
-    sessionCount: Int,
     onOpenHistory: () -> Unit,
     onStartNewSession: () -> Unit,
     onExportCurrentSession: () -> Unit,
     onClearCurrentSession: () -> Unit,
 ) {
     val spacing = LocalSpacing.current
+    var menuExpanded by rememberSaveable { mutableStateOf(false) }
 
-    Surface(
-        color = Color.Transparent,
-        shape = RoundedCornerShape(16.dp),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        Column(
+        Text(
+            text = currentSessionTitle.ifBlank { "New chat" },
+            style = MaterialTheme.typography.titleMedium,
+            color = AppText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .fillMaxWidth()
-                .terraGlassCard()
-                .padding(horizontal = spacing.md, vertical = spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
-        ) {
-            Text(
-                text = "CURRENT CHAT",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = currentSessionTitle.ifBlank { "New chat" },
-                style = MaterialTheme.typography.headlineSmall,
-                color = TerraTextPrimary,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = if (sessionCount == 1) "1 saved session" else "$sessionCount saved sessions",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TerraTextMuted,
+                .weight(1f)
+                .padding(start = 4.dp),
+        )
+        AppButton(text = "New", onClick = onStartNewSession, style = AppButtonStyle.Text)
+        Column {
+            AppButton(text = "More", onClick = { menuExpanded = true }, style = AppButtonStyle.Text)
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text("History") },
+                    onClick = {
+                        menuExpanded = false
+                        onOpenHistory()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Export") },
+                    onClick = {
+                        menuExpanded = false
+                        onExportCurrentSession()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Clear") },
+                    onClick = {
+                        menuExpanded = false
+                        onClearCurrentSession()
+                    },
                 )
             }
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-            ) {
-                ChatToolbarActionChip(title = "History", onClick = onOpenHistory)
-                ChatToolbarActionChip(title = "New", onClick = onStartNewSession)
-                ChatToolbarActionChip(title = "Export", onClick = onExportCurrentSession)
-                ChatToolbarActionChip(title = "Clear", onClick = onClearCurrentSession)
-            }
         }
-    }
-}
-
-@Composable
-private fun ChatToolbarActionChip(
-    title: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        color = TerraSurface2,
-        shape = RoundedCornerShape(999.dp),
-        modifier = Modifier.clickable(onClick = onClick),
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = TerraTextSecondary,
-        )
-    }
-}
-
-@Composable
-private fun ChatHistorySearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-) {
-    Surface(
-        color = TerraSurface2,
-        shape = RoundedCornerShape(18.dp),
-    ) {
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            placeholder = { Text("Search sessions") },
-        )
-    }
-}
-
-@Composable
-private fun ChatHistoryMetaChip(
-    label: String,
-) {
-    Surface(
-        color = TerraSurface2,
-        shape = RoundedCornerShape(999.dp),
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelSmall,
-            color = TerraTextMuted,
-        )
-    }
-}
-
-@Composable
-private fun ChatHistoryAction(
-    title: String,
-    onClick: () -> Unit,
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.clickable(onClick = onClick),
-    )
-}
-
-@Composable
-private fun ChatHistorySelectionChip(
-    selected: Boolean,
-) {
-    Surface(
-        color = if (selected) {
-            TerraAccentDim
-        } else {
-            TerraSurface2
-        },
-        shape = RoundedCornerShape(999.dp),
-    ) {
-        Text(
-            text = if (selected) "Active" else "Saved",
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) MaterialTheme.colorScheme.primary else TerraTextMuted,
-        )
     }
 }
 
@@ -202,36 +112,24 @@ internal fun ChatHistorySheet(
         Text(
             text = "Session history",
             style = MaterialTheme.typography.headlineSmall,
-            color = TerraTextPrimary,
+            color = AppText,
         )
         Text(
             text = "Reopen recent chats or remove old ones.",
             style = MaterialTheme.typography.bodyMedium,
-            color = TerraTextMuted,
+            color = AppTextSecondary,
         )
         if (sessions.isNotEmpty()) {
-            ChatHistorySearchField(
+            AppTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
+                label = "Search sessions",
+                singleLine = true,
             )
         }
         when {
-            sessions.isEmpty() -> {
-                Text(
-                    text = "No saved chat sessions yet.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TerraTextMuted,
-                )
-            }
-
-            filteredSessions.isEmpty() -> {
-                Text(
-                    text = "No sessions match that search.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TerraTextMuted,
-                )
-            }
-
+            sessions.isEmpty() -> AppEmptyState(message = "No saved chat sessions yet.")
+            filteredSessions.isEmpty() -> AppEmptyState(message = "No sessions match that search.")
             else -> {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     items(filteredSessions, key = { it.id }) { session ->
@@ -257,63 +155,35 @@ private fun ChatHistoryRow(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val spacing = LocalSpacing.current
+    val preview = session.lastMessagePreview
+        .lineSequence()
+        .map(String::trim)
+        .firstOrNull(String::isNotBlank)
+        ?.take(96)
+        .orEmpty()
+        .ifBlank { "No messages yet." }
+    val details = "${session.messageCount} msg, " +
+        formatChatHistoryTimestamp(session.lastMessageTimestamp ?: session.updatedAt)
 
-    Surface(
-        color = if (selected) {
-            TerraAccentDim
-        } else {
-            TerraSurface2
-        },
-        shape = RoundedCornerShape(22.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen),
-    ) {
-        Column(
+    AppSection {
+        AppRow(
+            title = session.title,
+            summary = "$preview\n$details",
+            onClick = onOpen,
+            trailing = if (selected) {
+                { AppBadge(text = "Active") }
+            } else {
+                null
+            },
+        )
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = spacing.md, vertical = spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.End,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                ) {
-                    Text(
-                        text = session.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TerraTextPrimary,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        ChatHistorySelectionChip(selected = selected)
-                        ChatHistoryMetaChip(label = "${session.messageCount} msg")
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                    ChatHistoryAction(title = "Rename", onClick = onRename)
-                    ChatHistoryAction(title = "Delete", onClick = onDelete)
-                }
-            }
-            Text(
-                text = session.lastMessagePreview
-                    .lineSequence()
-                    .map(String::trim)
-                    .firstOrNull(String::isNotBlank)
-                    ?.take(96)
-                    .orEmpty()
-                    .ifBlank { "No messages yet." },
-                style = MaterialTheme.typography.bodySmall,
-                color = TerraTextMuted,
-            )
-            ChatHistoryMetaChip(
-                label = formatChatHistoryTimestamp(session.lastMessageTimestamp ?: session.updatedAt),
-            )
+            AppButton(text = "Rename", onClick = onRename, style = AppButtonStyle.Text)
+            AppButton(text = "Delete", onClick = onDelete, style = AppButtonStyle.Text)
         }
     }
 }

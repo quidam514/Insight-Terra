@@ -79,7 +79,7 @@ private fun ChatActionRow(
         } else {
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f)
         },
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
