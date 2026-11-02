@@ -1,21 +1,19 @@
 package com.vasyl.survivalai.feature.maps
 
 import android.Manifest
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
-import android.content.ComponentCallbacks2
-import android.net.Uri
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.net.Uri
 import android.provider.Settings
-import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +29,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,62 +43,61 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
-import com.vasyl.survivalai.core.common.model.calculateNavigationVector
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
-import com.vasyl.survivalai.core.common.model.haversineDistanceMeters
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
+import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
 import com.vasyl.survivalai.core.common.model.OfflineMapActivationOutcome
 import com.vasyl.survivalai.core.common.model.OfflineMapCatalogState
-import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
-import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
+import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.RecentMapPlaceSummary
+import com.vasyl.survivalai.core.common.model.SavedLocationSummary
 import com.vasyl.survivalai.core.common.model.SavedMapTrackSummary
 import com.vasyl.survivalai.core.common.model.SavedMapViewport
-import com.vasyl.survivalai.core.common.model.SavedLocationSummary
-import com.vasyl.survivalai.core.common.model.totalTrailDistanceMeters
-import com.vasyl.survivalai.core.common.model.toReadableSize
+import com.vasyl.survivalai.core.common.model.calculateNavigationVector
+import com.vasyl.survivalai.core.common.model.haversineDistanceMeters
 import com.vasyl.survivalai.core.common.model.toLocationSnapshotOrNull
+import com.vasyl.survivalai.core.common.model.toReadableSize
+import com.vasyl.survivalai.core.common.model.totalTrailDistanceMeters
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
 import com.vasyl.survivalai.core.data.repository.MapPackLifecycleManager
+import com.vasyl.survivalai.core.data.repository.MapsRepository
 import com.vasyl.survivalai.core.data.repository.MeshMapContact
 import com.vasyl.survivalai.core.data.repository.MeshMapOverlayState
 import com.vasyl.survivalai.core.data.repository.MeshMapPath
 import com.vasyl.survivalai.core.data.repository.MeshMapRepository
-import com.vasyl.survivalai.core.data.repository.MapsRepository
 import com.vasyl.survivalai.core.data.repository.PacksRepository
 import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentRepository
 import com.vasyl.survivalai.core.ui.components.buttons.GhostButton
 import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
 import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
+import com.vasyl.survivalai.core.ui.theme.AppBackground
+import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppMonoFamily
+import com.vasyl.survivalai.core.ui.theme.AppRaised
+import com.vasyl.survivalai.core.ui.theme.AppSurface
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
-import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
-import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
-import com.vasyl.survivalai.core.ui.theme.TerraBase
-import com.vasyl.survivalai.core.ui.theme.TerraBorder
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
-import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
-import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
-import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.net.URLEncoder
@@ -118,8 +117,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -2066,7 +2065,7 @@ private fun MapsScreenContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(TerraBase)
+            .background(AppBackground)
             .imePadding(),
     ) {
         OfflineMapPanel(
@@ -2130,9 +2129,9 @@ private fun MapsScreenContent(
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Surface(
-                color = TerraSurface,
+                color = AppSurface,
                 shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppBorder),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
@@ -2145,8 +2144,8 @@ private fun MapsScreenContent(
                     )
                     Text(
                         text = formatCoordinates(uiState.telemetry),
-                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = DmMonoFamily),
-                        color = TerraTextPrimary,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = AppMonoFamily),
+                        color = AppText,
                     )
                     Text(
                         text = buildString {
@@ -2155,15 +2154,15 @@ private fun MapsScreenContent(
                             append(if (uiState.followGps) "Follow GPS" else "Manual view")
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = TerraTextMuted,
+                        color = AppTextSecondary,
                     )
                 }
             }
 
             Surface(
-                color = TerraSurface,
+                color = AppSurface,
                 shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppBorder),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
@@ -2177,20 +2176,20 @@ private fun MapsScreenContent(
                     Text(
                         text = uiState.activePack?.displayName ?: "Maps",
                         style = MaterialTheme.typography.labelLarge,
-                        color = TerraTextPrimary,
+                        color = AppText,
                     )
                     Text(
                         text = "${pipelineStatus.installLabel} | ${pipelineStatus.activationLabel} | ${pipelineStatus.renderLabel}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = TerraTextMuted,
+                        color = AppTextSecondary,
                     )
                 }
             }
 
             Surface(
-                color = TerraSurface,
+                color = AppSurface,
                 shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -2436,7 +2435,7 @@ private fun MapsScreenContent(
         } else {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -3850,21 +3849,21 @@ private fun StreetLabelOverlay(
     Box(modifier = modifier) {
         labels.forEach { label ->
             val backgroundColor = when (label.emphasis) {
-                MapStreetLabelEmphasis.Highway -> TerraWarnDim.copy(alpha = 0.8f)
-                MapStreetLabelEmphasis.Arterial -> TerraAccentDim.copy(alpha = 0.8f)
-                MapStreetLabelEmphasis.Street -> TerraBase.copy(alpha = 0.82f)
-                MapStreetLabelEmphasis.Poi -> TerraWarnDim.copy(alpha = 0.62f)
+                MapStreetLabelEmphasis.Highway -> AppRaised.copy(alpha = 0.8f)
+                MapStreetLabelEmphasis.Arterial -> AppRaised.copy(alpha = 0.8f)
+                MapStreetLabelEmphasis.Street -> AppBackground.copy(alpha = 0.82f)
+                MapStreetLabelEmphasis.Poi -> AppRaised.copy(alpha = 0.62f)
             }
             val contentColor = when (label.emphasis) {
-                MapStreetLabelEmphasis.Highway -> TerraTextPrimary
-                MapStreetLabelEmphasis.Arterial -> TerraTextPrimary
-                MapStreetLabelEmphasis.Street -> TerraTextPrimary
-                MapStreetLabelEmphasis.Poi -> TerraTextPrimary
+                MapStreetLabelEmphasis.Highway -> AppText
+                MapStreetLabelEmphasis.Arterial -> AppText
+                MapStreetLabelEmphasis.Street -> AppText
+                MapStreetLabelEmphasis.Poi -> AppText
             }
             Surface(
                 color = backgroundColor,
                 contentColor = contentColor,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.offset {
                     IntOffset(
                         x = label.xPx.roundToInt(),

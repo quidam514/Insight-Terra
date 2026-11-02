@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +13,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.vasyl.survivalai.core.ui.components.AppButton
-import com.vasyl.survivalai.core.ui.components.AppButtonStyle
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,14 +26,18 @@ import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Navigation
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,14 +45,15 @@ import androidx.compose.ui.unit.sp
 import com.vasyl.survivalai.core.common.model.NavigationVector
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackStatus
-import com.vasyl.survivalai.core.ui.theme.TerraAccent
-import com.vasyl.survivalai.core.ui.theme.TerraBorder
-import com.vasyl.survivalai.core.ui.theme.TerraDanger
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
-import com.vasyl.survivalai.core.ui.theme.TerraSurface2
-import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
-import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
-import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
+import com.vasyl.survivalai.core.ui.components.AppButton
+import com.vasyl.survivalai.core.ui.components.AppButtonStyle
+import com.vasyl.survivalai.core.ui.theme.AppAccent
+import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppDanger
+import com.vasyl.survivalai.core.ui.theme.AppRaised
+import com.vasyl.survivalai.core.ui.theme.AppSurface
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import kotlin.math.abs
 
 internal data class MapsBottomSheetUi(
@@ -753,16 +752,16 @@ private fun SheetSecondaryButton(
     )
 }
 
-private val SheetSurface = TerraSurface
-private val ActionSurface = TerraSurface2
-private val ActionBorder = TerraBorder
-private val SheetHandleColor = TerraTextPrimary.copy(alpha = 0.32f)
-private val SheetTextPrimary = TerraTextPrimary
-private val SheetTextSecondary = TerraTextSecondary
-private val SheetTextDisabled = TerraTextMuted
-private val AccentColor = TerraAccent
-private val BadgeColor = TerraDanger
-private val ErrorColor = TerraDanger
+private val SheetSurface = AppSurface
+private val ActionSurface = AppRaised
+private val ActionBorder = AppBorder
+private val SheetHandleColor = AppText.copy(alpha = 0.32f)
+private val SheetTextPrimary = AppText
+private val SheetTextSecondary = AppTextSecondary
+private val SheetTextDisabled = AppTextSecondary
+private val AccentColor = AppAccent
+private val BadgeColor = AppDanger
+private val ErrorColor = AppDanger
 
 private fun resolvePlaceSourceLabel(place: MapPlaceSelection): String = when (place.source) {
     MapPlaceSource.CurrentFix -> "Current fix"

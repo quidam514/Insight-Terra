@@ -5,17 +5,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Guards the calm design system: no gradients, large radii, uppercase or tracked labels, or raw
- * colour literals outside the theme. Files that still violate a rule are listed in [allowedFiles];
- * each migration task removes its files from that set until it is empty.
+ * Guards the calm design system: no gradients, large radii, uppercase or tracked labels in
+ * composable UI, raw colour literals outside the theme, or the retired token and font names.
+ * Files that still violate a rule would be listed in [allowedFiles], which is now empty.
  */
 class UiConsistencyTest {
     private val rules = listOf(
         "Brush." to Regex("""\bBrush\."""),
-        ".uppercase()" to Regex("""\.uppercase\(\)"""),
         "letterSpacing" to Regex("""letterSpacing"""),
+        "OutfitFamily" to Regex("""\bOutfitFamily\b"""),
+        "SpaceGroteskFamily" to Regex("""\bSpaceGroteskFamily\b"""),
+        "DmMonoFamily" to Regex("""\bDmMonoFamily\b"""),
+        "retired colour token" to Regex(
+            """\b(Terra(Bg|Base|Surface|Border|Accent|Warn|Danger|Info|Purple|Gold|Text|OnAccent|Logo)\w*""" +
+                """|Bg(Deep|Card)\w*|Accent(Teal|Amber|Red|Green|Blue|Purple|Gold)\w*""" +
+                """|Text(Primary|Secondary|Muted)|Border(Subtle|Accent)|Console[A-Z]\w*)\b""",
+        ),
     )
-    private val cornerRadius = Regex("""RoundedCornerShape\(\s*(\d+(?:\.\d+)?)\.dp\s*\)""")
+
+    /** Uppercasing is a display concern, so only composable UI files are checked for it. */
+    private val uppercase = Regex("""\.uppercase\(\)""")
+    private val composable = Regex("""@Composable""")
+
+    /** Matches the whole argument list so named corners such as `topStart = 16.dp` are caught. */
+    private val cornerShape = Regex("""RoundedCornerShape\(([^)]*)\)""")
+    private val dpValue = Regex("""(\d+(?:\.\d+)?)\.dp""")
     private val colorLiteral = Regex("""Color\(0x""")
 
     @Test
@@ -46,9 +60,11 @@ class UiConsistencyTest {
         val text = file.readText()
         val found = mutableListOf<String>()
         rules.forEach { (name, regex) -> if (regex.containsMatchIn(text)) found += name }
-        if (cornerRadius.findAll(text).any { it.groupValues[1].toDouble() > 12.0 }) {
-            found += "RoundedCornerShape above 12dp"
+        val tooRound = cornerShape.findAll(text).any { shape ->
+            dpValue.findAll(shape.groupValues[1]).any { it.groupValues[1].toDouble() > 12.0 }
         }
+        if (tooRound) found += "RoundedCornerShape above 12dp"
+        if (composable.containsMatchIn(text) && uppercase.containsMatchIn(text)) found += ".uppercase() in UI"
         if (!path.contains("/theme/") && colorLiteral.containsMatchIn(text)) found += "Color(0x outside theme"
         return found
     }
@@ -65,15 +81,5 @@ class UiConsistencyTest {
                 .toList()
         }
 
-    val allowedFiles: Set<String> = setOf(
-        "core/common/src/main/kotlin/com/vasyl/survivalai/core/common/model/RemoteModelSupport.kt",
-        "core/data/src/main/java/com/vasyl/survivalai/core/data/repository/PacksRepository.kt",
-        "core/data/src/main/java/com/vasyl/survivalai/core/data/repository/VaultRepository.kt",
-        "core/storage/src/main/java/com/vasyl/survivalai/core/storage/DeviceCapabilityAnalyzer.kt",
-        "core/ui/src/main/java/com/vasyl/survivalai/core/ui/components/TerraVisuals.kt",
-        "core/ui/src/main/java/com/vasyl/survivalai/core/ui/components/cards/FeatureCard.kt",
-        "core/ui/src/main/java/com/vasyl/survivalai/core/ui/icons/AppIcons.kt",
-        "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/transport/nostr/NostrInternetTransportManager.kt",
-        "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/transport/nostr/NostrMeshBridge.kt",
-    )
+    val allowedFiles: Set<String> = emptySet()
 }

@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.vasyl.survivalai.core.ui.theme
 
 import androidx.compose.material3.Typography
@@ -15,10 +17,10 @@ private val InterFamily = FontFamily(
     Font(R.font.inter_variable, FontWeight.Bold),
 )
 
-val OutfitFamily = InterFamily
+val AppFontFamily = InterFamily
 
 /** Monospace is reserved for coordinates, IDs and file sizes. */
-val DmMonoFamily = FontFamily(
+val AppMonoFamily = FontFamily(
     Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
     Font(R.font.jetbrains_mono_bold, FontWeight.Medium),
 )

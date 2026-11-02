@@ -13,28 +13,23 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.FullscreenExit
@@ -61,8 +56,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -70,15 +69,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import com.vasyl.survivalai.core.ui.theme.TerraAccent
-import com.vasyl.survivalai.core.ui.theme.TerraBase
-import com.vasyl.survivalai.core.ui.theme.TerraBorder
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
-import com.vasyl.survivalai.core.ui.theme.TerraSurface2
-import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
-import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
-import com.vasyl.survivalai.core.ui.theme.TerraWarn
-import com.vasyl.survivalai.core.ui.theme.TerraWarnRing
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vasyl.survivalai.core.ui.theme.AppAccent
+import com.vasyl.survivalai.core.ui.theme.AppBackground
+import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppRaised
+import com.vasyl.survivalai.core.ui.theme.AppSurface
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
+import com.vasyl.survivalai.core.ui.theme.AppWarning
 
 @Composable
 internal fun MapsNavigationScreenContent(
@@ -217,7 +216,7 @@ internal fun MapsNavigationScreenContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(TerraBase),
+            .background(AppBackground),
     ) {
         OfflineMapPanel(
             telemetry = uiState.telemetry,
@@ -386,7 +385,6 @@ internal fun MapsNavigationScreenContent(
             FloatingIconButton(
                 label = "Follow location",
                 active = uiState.followGps,
-                warning = locateControl.action != MapLocateControlAction.FollowGps,
                 icon = {
                     Icon(
                         imageVector = Icons.Outlined.MyLocation,
@@ -416,7 +414,6 @@ internal fun MapsNavigationScreenContent(
             FloatingIconButton(
                 label = if (uiState.headingUp) "Heading up, switch to north up" else "North up, switch to heading up",
                 active = uiState.headingUp,
-                warning = uiState.headingUp && uiState.activeNavigationPlace == null,
                 icon = {
                     Text(
                         text = if (uiState.headingUp) "Head" else "North",
@@ -733,14 +730,13 @@ private fun FloatingIconButton(
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
     active: Boolean = false,
-    warning: Boolean = false,
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(48.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (active) TerraSurface2 else Color.Transparent)
+            .background(if (active) AppRaised else Color.Transparent)
             .semantics(mergeDescendants = true) { contentDescription = label }
             .clickable(role = Role.Button, onClick = onClick),
     ) {
@@ -757,16 +753,15 @@ private fun iconTint(
     else -> IconTint
 }
 
-private val ChromeSurface = TerraSurface
-private val ChromeResultSurface = TerraSurface2
-private val ChromeBorder = TerraBorder
-private val ChromeSnackbarSurface = TerraSurface
-private val ChromeTextPrimary = TerraTextPrimary.copy(alpha = 0.87f)
-private val ChromeTextSecondary = TerraTextPrimary.copy(alpha = 0.75f)
-private val ChromeTextMuted = TerraTextPrimary.copy(alpha = 0.6f)
-private val ChromeTextPlaceholder = TerraTextPrimary.copy(alpha = 0.56f)
-private val IconTint = TerraTextPrimary
-private val SearchIconTint = TerraTextSecondary
-private val AccentColor = TerraAccent
-private val WarningTint = TerraWarn
-private val WarningBorder = TerraWarnRing
+private val ChromeSurface = AppSurface
+private val ChromeResultSurface = AppRaised
+private val ChromeBorder = AppBorder
+private val ChromeSnackbarSurface = AppSurface
+private val ChromeTextPrimary = AppText.copy(alpha = 0.87f)
+private val ChromeTextSecondary = AppText.copy(alpha = 0.75f)
+private val ChromeTextMuted = AppText.copy(alpha = 0.6f)
+private val ChromeTextPlaceholder = AppText.copy(alpha = 0.56f)
+private val IconTint = AppText
+private val SearchIconTint = AppTextSecondary
+private val AccentColor = AppAccent
+private val WarningTint = AppWarning

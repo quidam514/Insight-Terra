@@ -2,28 +2,28 @@
 
 package com.vasyl.survivalai.feature.chat
 
-import android.graphics.BitmapFactory
-import android.graphics.Bitmap
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,14 +39,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -67,13 +67,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,8 +87,8 @@ import com.vasyl.survivalai.core.common.model.ChatMessageType
 import com.vasyl.survivalai.core.common.model.ChatMode
 import com.vasyl.survivalai.core.common.model.DraftChatAttachment
 import com.vasyl.survivalai.core.common.model.HardwareProfile
-import com.vasyl.survivalai.core.common.model.LocalImageAttachment
 import com.vasyl.survivalai.core.common.model.LlmRuntimeSettings
+import com.vasyl.survivalai.core.common.model.LocalImageAttachment
 import com.vasyl.survivalai.core.common.model.PlantAssetInstallState
 import com.vasyl.survivalai.core.common.model.PlantAssetStatus
 import com.vasyl.survivalai.core.common.model.PlantAssetsRequiredCardData
@@ -106,17 +108,17 @@ import com.vasyl.survivalai.core.data.repository.ChatMessage
 import com.vasyl.survivalai.core.data.repository.ChatRepository
 import com.vasyl.survivalai.core.data.repository.ChatSessionHistoryItem
 import com.vasyl.survivalai.core.data.repository.DEFAULT_CHAT_SESSION_TITLE_PREFIX
-import com.vasyl.survivalai.core.data.repository.isDefaultChatSessionTitle
 import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentRepository
 import com.vasyl.survivalai.core.data.repository.VaultRepository
+import com.vasyl.survivalai.core.data.repository.isDefaultChatSessionTitle
 import com.vasyl.survivalai.core.data.repository.toChatMessageMetadataJson
 import com.vasyl.survivalai.core.data.repository.toMetadataJson
 import com.vasyl.survivalai.core.llm.LlamaEngine
 import com.vasyl.survivalai.core.llm.ModelPreflightReport
 import com.vasyl.survivalai.core.llm.ModelPreflightService
 import com.vasyl.survivalai.core.llm.ModelPreflightStatus
-import com.vasyl.survivalai.core.llm.PromptTemplateLayer
 import com.vasyl.survivalai.core.llm.PromptRequest
+import com.vasyl.survivalai.core.llm.PromptTemplateLayer
 import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
 import com.vasyl.survivalai.core.storage.StorageManager
 import com.vasyl.survivalai.core.ui.components.AppBadge
@@ -125,28 +127,17 @@ import com.vasyl.survivalai.core.ui.components.AppBanner
 import com.vasyl.survivalai.core.ui.components.AppButton
 import com.vasyl.survivalai.core.ui.components.AppButtonStyle
 import com.vasyl.survivalai.core.ui.components.AppEmptyState
-import com.vasyl.survivalai.core.ui.components.PulsingStatusDot
 import com.vasyl.survivalai.core.ui.components.TerraScreenBackground
 import com.vasyl.survivalai.core.ui.theme.AppAccent
+import com.vasyl.survivalai.core.ui.theme.AppBackground
 import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppFontFamily
 import com.vasyl.survivalai.core.ui.theme.AppOnAccent
 import com.vasyl.survivalai.core.ui.theme.AppRaised
 import com.vasyl.survivalai.core.ui.theme.AppSurface
-import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
-import com.vasyl.survivalai.core.ui.theme.OutfitFamily
-import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
-import com.vasyl.survivalai.core.ui.theme.TerraAccentRing
-import com.vasyl.survivalai.core.ui.theme.TerraBase
-import com.vasyl.survivalai.core.ui.theme.TerraBorder
-import com.vasyl.survivalai.core.ui.theme.TerraDangerDim
-import com.vasyl.survivalai.core.ui.theme.TerraDangerRing
-import com.vasyl.survivalai.core.ui.theme.TerraOnAccent
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
-import com.vasyl.survivalai.core.ui.theme.TerraSurface2
-import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
-import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
-import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
 import com.vasyl.survivalai.core.vision.VisionAnalyzer
 import com.vasyl.survivalai.feature.chat.plant.PlantChatOrchestrator
 import com.vasyl.survivalai.feature.chat.plant.PlantToolPreparation
@@ -159,10 +150,10 @@ import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -170,8 +161,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -2168,9 +2159,9 @@ private fun ArcSpinnerBubble() {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         Surface(
             modifier = Modifier.size(width = 64.dp, height = 40.dp),
-            color = TerraSurface,
+            color = AppSurface,
             shape = RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp, bottomEnd = 12.dp, bottomStart = 12.dp),
-            border = BorderStroke(1.dp, TerraBorder),
+            border = BorderStroke(1.dp, AppBorder),
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
         ) {
@@ -2192,7 +2183,7 @@ private fun ArcSpinnerBubble() {
                         .graphicsLayer { rotationZ = rotation },
                 ) {
                     drawCircle(
-                        color = TerraBorder,
+                        color = AppBorder,
                         radius = 9.dp.toPx(),
                         style = Stroke(width = 2.dp.toPx()),
                     )
@@ -2217,9 +2208,9 @@ private fun ArcSpinnerBubble() {
 private fun StreamingAssistantBubble(content: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         Surface(
-            color = TerraSurface,
+            color = AppSurface,
             shape = RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp, bottomEnd = 12.dp, bottomStart = 12.dp),
-            border = BorderStroke(1.dp, TerraBorder),
+            border = BorderStroke(1.dp, AppBorder),
             modifier = Modifier.widthIn(max = 560.dp),
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
@@ -2233,16 +2224,16 @@ private fun StreamingAssistantBubble(content: String) {
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
-                    fontFamily = OutfitFamily,
+                    fontFamily = AppFontFamily,
                 )
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = content,
-                        color = TerraTextPrimary,
+                        color = AppText,
                         fontSize = 12.sp,
                         lineHeight = 19.sp,
                         fontWeight = FontWeight.Normal,
-                        fontFamily = OutfitFamily,
+                        fontFamily = AppFontFamily,
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Box(
@@ -2276,16 +2267,16 @@ private fun ChatTextMessageCard(
     ) {
         Surface(
             color = if (isUser) {
-                TerraAccentDim
+                AppRaised
             } else {
-                TerraSurface
+                AppSurface
             },
             shape = if (isUser) {
                 RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomEnd = 4.dp, bottomStart = 12.dp)
             } else {
                 RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp, bottomEnd = 12.dp, bottomStart = 12.dp)
             },
-            border = BorderStroke(1.dp, if (isUser) TerraAccentRing else TerraBorder),
+            border = BorderStroke(1.dp, AppBorder),
             modifier = Modifier.widthIn(max = 560.dp),
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
@@ -2306,11 +2297,8 @@ private fun ChatTextMessageCard(
                     ) {
                         Text(
                             text = formatChatHistoryTimestamp(message.timestamp),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = DmMonoFamily,
-                                fontSize = 11.sp,
-                            ),
-                            color = TerraTextMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppTextSecondary,
                         )
                         AppButton(
                             text = "Actions",
@@ -2321,7 +2309,7 @@ private fun ChatTextMessageCard(
                 }
                 ChatMarkdownText(
                     markdown = message.content,
-                    textColor = TerraTextPrimary,
+                    textColor = AppText,
                 )
             }
         }
@@ -2392,12 +2380,15 @@ internal fun CompactChatComposer(
                                 Text(
                                     text = "${attachment.typeLabel}: ${attachment.name}",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = TerraTextSecondary,
+                                    color = AppTextSecondary,
                                 )
                                 AppButton(
                                     text = "Remove",
                                     onClick = { onRemoveAttachment(attachment.id) },
                                     style = AppButtonStyle.Text,
+                                    modifier = Modifier.semantics {
+                                        contentDescription = "Remove ${attachment.name}"
+                                    },
                                 )
                             }
                         }
@@ -2428,7 +2419,9 @@ internal fun CompactChatComposer(
                         text = "+",
                         onClick = { attachmentMenuExpanded = true },
                         style = AppButtonStyle.Secondary,
-                        modifier = Modifier.testTag(chatComposerAttachButtonTag),
+                        modifier = Modifier
+                            .testTag(chatComposerAttachButtonTag)
+                            .semantics { contentDescription = "Attach" },
                     )
 
                     DropdownMenu(
@@ -2484,10 +2477,10 @@ internal fun CompactChatComposer(
                         focusedContainerColor = AppRaised,
                         unfocusedContainerColor = AppRaised,
                         disabledContainerColor = AppRaised,
-                        focusedTextColor = TerraTextPrimary,
-                        unfocusedTextColor = TerraTextPrimary,
-                        focusedPlaceholderColor = TerraTextMuted,
-                        unfocusedPlaceholderColor = TerraTextMuted,
+                        focusedTextColor = AppText,
+                        unfocusedTextColor = AppText,
+                        focusedPlaceholderColor = AppTextSecondary,
+                        unfocusedPlaceholderColor = AppTextSecondary,
                         cursorColor = AppAccent,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,

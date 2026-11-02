@@ -22,7 +22,7 @@ import com.vasyl.survivalai.core.ui.theme.AppBorder
 import com.vasyl.survivalai.core.ui.theme.AppSurface
 import com.vasyl.survivalai.core.ui.theme.AppText
 import com.vasyl.survivalai.core.ui.theme.AppWarning
-import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
+import com.vasyl.survivalai.core.ui.theme.AppMonoFamily
 
 @Composable
 internal fun StatusPillRow(
@@ -41,7 +41,7 @@ internal fun StatusPillRow(
     ) {
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(fontFamily = DmMonoFamily)) { append(coordinates) }
+                withStyle(SpanStyle(fontFamily = AppMonoFamily)) { append(coordinates) }
                 append("  |  ")
                 append(accuracy)
             },

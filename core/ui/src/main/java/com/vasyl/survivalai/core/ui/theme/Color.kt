@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.vasyl.survivalai.core.ui.theme
 
 import androidx.compose.material3.darkColorScheme
@@ -29,100 +31,6 @@ private fun relativeLuminance(color: Color): Double {
     }
     return 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
 }
-
-// Legacy names below are aliases onto the calm tokens above and are removed in the last task.
-val TerraBgBase = AppBackground
-val TerraBgSurface1 = AppSurface
-val TerraBgSurface2 = AppRaised
-val TerraBgSurface3 = AppRaised
-val TerraBgMidnight = AppBackground
-val TerraBgForest = AppBackground
-
-val TerraBase = TerraBgBase
-val TerraSurface = TerraBgSurface1
-val TerraSurface2 = TerraBgSurface2
-val TerraSurface3 = TerraBgSurface3
-val TerraBorder = AppBorder
-val TerraBorderSubtle = AppBorder
-
-val TerraAccent = AppAccent
-val TerraAccentDim = AppRaised
-val TerraAccentRing = AppBorder
-val TerraAccentTealDim = AppRaised
-val TerraAccentGlow = AppRaised
-
-val TerraWarn = AppWarning
-val TerraWarnDim = AppRaised
-val TerraWarnRing = AppBorder
-
-val TerraDanger = AppDanger
-val TerraDangerDim = AppRaised
-val TerraDangerRing = AppBorder
-
-val TerraInfo = AppTextSecondary
-val TerraInfoDim = AppRaised
-val TerraInfoRing = AppBorder
-val TerraPurple = AppTextSecondary
-val TerraPurpleDim = AppRaised
-val TerraPurpleRing = AppBorder
-val TerraGold = AppTextSecondary
-val TerraGoldDim = AppRaised
-val TerraGoldRing = AppBorder
-
-val TerraTextPrimary = AppText
-val TerraTextSecondary = AppTextSecondary
-val TerraTextMuted = AppTextSecondary
-val TerraOnAccent = AppOnAccent
-val TerraLogoGradientStart = AppAccent
-val TerraLogoGradientEnd = AppAccent
-
-val BgDeep = TerraBgBase
-val BgCard = TerraSurface
-val BgCardElevated = TerraSurface2
-val BgCardAccent = TerraSurface2
-
-val AccentTeal = TerraAccent
-val AccentTealDim = TerraAccentDim
-val AccentTealMuted = TerraAccentRing
-
-val AccentAmber = TerraWarn
-val AccentAmberDim = TerraWarnDim
-
-val AccentRed = TerraDanger
-val AccentRedDim = TerraDangerDim
-
-val AccentGreen = TerraAccent
-val AccentGreenDim = TerraAccentDim
-val AccentBlue = TerraInfo
-val AccentBlueDim = TerraInfoDim
-val AccentPurple = TerraPurple
-val AccentPurpleDim = TerraPurpleDim
-val AccentGold = TerraGold
-val AccentGoldDim = TerraGoldDim
-
-val TextPrimary = TerraTextPrimary
-val TextSecondary = TerraTextSecondary
-val TextMuted = TerraTextMuted
-
-val BorderSubtle = TerraBorderSubtle
-val BorderAccent = TerraAccentRing
-
-val ConsoleSurfaceDim = BgDeep
-val ConsoleSurface = BgCard
-val ConsoleSurfaceLow = BgCard
-val ConsoleSurfaceHigh = BgCardElevated
-val ConsoleSurfaceHighest = BgCardElevated
-val ConsoleSurfaceLowest = BgDeep
-val ConsolePrimary = AccentTeal
-val ConsolePrimaryBright = AccentTeal
-val ConsoleSecondary = TextSecondary
-val ConsoleTertiary = AccentGreen
-val ConsoleOnDark = TextPrimary
-val ConsoleOutline = BorderSubtle
-val ConsoleOutlineSoft = TextMuted
-val ConsoleVariant = TextSecondary
-val ConsoleError = AccentRed
-
 
 val DarkColors = darkColorScheme(
     primary = AppAccent,

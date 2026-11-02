@@ -24,8 +24,8 @@ object AppIcons {
                 viewportHeight = 24f,
             ).apply {
                 path(
-                    fill = SolidColor(Color(0x00000000)),
-                    stroke = SolidColor(Color(0xFF000000)),
+                    fill = SolidColor(Color.Transparent),
+                    stroke = SolidColor(Color.Black),
                     strokeLineWidth = 1.75f,
                     strokeLineCap = StrokeCap.Round,
                     strokeLineJoin = StrokeJoin.Round,

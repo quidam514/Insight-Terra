@@ -1,7 +1,7 @@
 package com.vasyl.survivalai.feature.meshchat.ui
 
-import android.annotation.SuppressLint
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -29,6 +29,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Radar
@@ -55,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -75,14 +78,14 @@ import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
 import com.vasyl.survivalai.core.ui.theme.AppAccent
 import com.vasyl.survivalai.core.ui.theme.AppBackground
 import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppMonoFamily
 import com.vasyl.survivalai.core.ui.theme.AppRaised
 import com.vasyl.survivalai.core.ui.theme.AppSurface
 import com.vasyl.survivalai.core.ui.theme.AppText
 import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import com.vasyl.survivalai.core.ui.theme.AppWarning
-import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
-import com.vasyl.survivalai.feature.meshchat.data.MeshConversationSummary
 import com.vasyl.survivalai.feature.meshchat.data.MeshContactSummary
+import com.vasyl.survivalai.feature.meshchat.data.MeshConversationSummary
 import com.vasyl.survivalai.feature.meshchat.data.MeshPeerSummary
 import com.vasyl.survivalai.feature.meshchat.transport.MeshForegroundServiceStarter
 import com.vasyl.survivalai.feature.meshchat.transport.MeshTransportAvailability
@@ -612,6 +615,8 @@ fun MeshConversationScreen(
                 onValueChange = { if (it.length <= 2000) input = it },
                 label = "Message",
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { sendInput() }),
                 trailingIcon = {
                     IconButton(onClick = ::sendInput) {
                         Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send", tint = AppAccent)
@@ -692,6 +697,8 @@ fun MeshSettingsScreen(
                         label = "Display name",
                         singleLine = true,
                         modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { saveDisplayName() }),
                     )
                     AppButton(
                         text = "Save",
@@ -752,7 +759,7 @@ fun MeshSettingsScreen(
                     Text("Local ID", style = MaterialTheme.typography.bodyLarge, color = AppText)
                     Text(
                         text = uiState.settings.localPeerId.ifBlank { "Pending" },
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DmMonoFamily),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppMonoFamily),
                         color = AppTextSecondary,
                     )
                 }
