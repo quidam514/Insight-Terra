@@ -223,19 +223,18 @@ class MainViewModel @Inject constructor(
         )
 }
 
-private enum class RootStage { Splash, Onboarding, Shell }
-
 @Composable
 fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     // Saved so rotation and process restore do not replay the splash; a real cold start begins false.
     var splashFinished by rememberSaveable { mutableStateOf(false) }
-    val stage = when {
-        !splashFinished -> RootStage.Splash
-        shouldShowOnboarding(uiState.preferencesLoaded, uiState.preferences.onboardingComplete) ->
-            RootStage.Onboarding
-        else -> RootStage.Shell
-    }
+    // A restored session starts finished but with a fresh view model, so it still waits for preferences.
+    val restoredSession = remember { splashFinished }
+    val stage = rootStageFor(
+        splashFinished = splashFinished,
+        preferencesLoaded = uiState.preferencesLoaded,
+        onboardingComplete = uiState.preferences.onboardingComplete,
+    )
 
     Crossfade(
         targetState = stage,
@@ -248,6 +247,7 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
         when (visibleStage) {
             RootStage.Splash -> StartupSplash(
                 preferencesLoaded = uiState.preferencesLoaded,
+                skipHold = restoredSession,
                 onFinished = { splashFinished = true },
             )
             RootStage.Onboarding -> OnboardingRoute()

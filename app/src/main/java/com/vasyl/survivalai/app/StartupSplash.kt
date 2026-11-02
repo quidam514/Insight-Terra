@@ -39,11 +39,26 @@ private const val SplashLineWidthDp = 96
 internal fun splashCanExit(elapsedMillis: Long, preferencesLoaded: Boolean, animationsEnabled: Boolean): Boolean =
     preferencesLoaded && (!animationsEnabled || elapsedMillis >= SplashMinimumMillis)
 
+internal enum class RootStage { Splash, Onboarding, Shell }
+
+/** Nothing but the splash may show before preferences load, including after a process-death restore. */
+internal fun rootStageFor(
+    splashFinished: Boolean,
+    preferencesLoaded: Boolean,
+    onboardingComplete: Boolean,
+): RootStage = when {
+    !splashFinished || shouldShowStartupLoading(preferencesLoaded) -> RootStage.Splash
+    shouldShowOnboarding(preferencesLoaded, onboardingComplete) -> RootStage.Onboarding
+    else -> RootStage.Shell
+}
+
+/** [skipHold] is for a restored session: no motion, leave as soon as preferences are ready. */
 @Composable
-fun StartupSplash(preferencesLoaded: Boolean, onFinished: () -> Unit) {
+fun StartupSplash(preferencesLoaded: Boolean, skipHold: Boolean = false, onFinished: () -> Unit) {
     val context = LocalContext.current
     val animationsEnabled = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        !skipHold &&
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
     val currentLoaded by rememberUpdatedState(preferencesLoaded)
     val currentOnFinished by rememberUpdatedState(onFinished)
