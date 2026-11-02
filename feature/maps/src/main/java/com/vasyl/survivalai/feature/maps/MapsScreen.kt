@@ -2139,7 +2139,7 @@ private fun MapsScreenContent(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "LIVE FIX",
+                        text = "Live fix",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -2170,7 +2170,7 @@ private fun MapsScreenContent(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "MAP SOURCE",
+                        text = "Map source",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -5044,10 +5044,10 @@ internal fun buildTacticalSectorSummary(
     return TacticalSectorSummary(
         centerCoordinates = formatCoordinates(effectiveCenter.latitude, effectiveCenter.longitude),
         focusModeLabel = when {
-            manualCenter != null -> "MANUAL SEARCH"
-            activeNavigationTarget != null -> "TARGET LOCK"
-            telemetry.latitude != null && telemetry.longitude != null -> "LIVE GNSS"
-            else -> "BASIC MAP"
+            manualCenter != null -> "Manual search"
+            activeNavigationTarget != null -> "Target set"
+            telemetry.latitude != null && telemetry.longitude != null -> "Live location"
+            else -> "Basic map"
         },
         accuracyLabel = telemetry.accuracyMeters?.let { "${it.format(1)} m" } ?: "Awaiting fix",
         altitudeLabel = telemetry.altitudeMeters?.let { String.format(Locale.US, "%.0f m", it) } ?: "No altitude",

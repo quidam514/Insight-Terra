@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vasyl.survivalai.core.ui.components.AppButton
 import com.vasyl.survivalai.core.ui.components.AppButtonStyle
 import androidx.compose.foundation.layout.padding
@@ -462,8 +464,9 @@ private fun BottomSheetIconAction(
                 color = ActionSurface,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
-                    .size(44.dp)
-                    .clickable(enabled = enabled, onClick = onClick),
+                    .size(48.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = label }
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
                 border = androidx.compose.foundation.BorderStroke(
                     width = 1.dp,
                     color = if (highlighted) AccentColor.copy(alpha = 0.72f) else ActionBorder,

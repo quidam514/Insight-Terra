@@ -9,7 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,7 +30,9 @@ internal fun StatusPillRow(
     modifier: Modifier = Modifier,
 ) {
     val hasFix = telemetry.latitude != null && telemetry.longitude != null
-    val text = "${telemetry.coordinateLabel()}  |  ${telemetry.accuracyLabel()}"
+    val coordinates = telemetry.coordinateLabel()
+    val accuracy = telemetry.accuracyLabel()
+    val text = "$coordinates  |  $accuracy"
     Surface(
         color = AppSurface,
         shape = RoundedCornerShape(8.dp),
@@ -35,7 +40,11 @@ internal fun StatusPillRow(
         modifier = modifier,
     ) {
         Text(
-            text = text,
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(fontFamily = DmMonoFamily)) { append(coordinates) }
+                append("  |  ")
+                append(accuracy)
+            },
             style = StatusText,
             color = if (hasFix) AppText else AppWarning,
             maxLines = 1,
@@ -63,4 +72,4 @@ private fun GpsTelemetry.accuracyLabel(): String = when {
     else -> statusLabel.ifBlank { "Searching" }
 }
 
-private val StatusText = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = DmMonoFamily)
+private val StatusText = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium)

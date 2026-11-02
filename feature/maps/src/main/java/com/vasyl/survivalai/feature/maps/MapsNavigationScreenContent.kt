@@ -12,6 +12,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -266,6 +273,8 @@ internal fun MapsNavigationScreenContent(
             modifier = Modifier.fillMaxSize(),
         )
 
+        var sheetHeightPx by remember { mutableIntStateOf(0) }
+
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -323,6 +332,11 @@ internal fun MapsNavigationScreenContent(
             onClick = { resetNorthUpRequestId += 1 },
         )
 
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val controlsMaxHeight = (
+            maxHeight - statusTop - 124.dp - with(LocalDensity.current) { sheetHeightPx.toDp() } - 24.dp
+            ).coerceAtLeast(96.dp)
         Surface(
             color = ChromeSurface,
             shape = RoundedCornerShape(8.dp),
@@ -330,7 +344,8 @@ internal fun MapsNavigationScreenContent(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 124.dp, end = 12.dp),
+                .padding(top = 124.dp, end = 12.dp)
+                .heightIn(max = controlsMaxHeight),
         ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -463,6 +478,7 @@ internal fun MapsNavigationScreenContent(
             )
         }
         }
+        }
 
         if (shouldShowBlockingMapOverlay(uiState.renderState, uiState.supportingOverlayPacks.isNotEmpty())) {
             MapStateOverlay(
@@ -553,7 +569,8 @@ internal fun MapsNavigationScreenContent(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .onSizeChanged { sheetHeightPx = it.height },
         )
     }
 }
