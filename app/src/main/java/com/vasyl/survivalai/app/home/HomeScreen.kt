@@ -47,6 +47,7 @@ import com.vasyl.survivalai.feature.maps.OfflineGpsTracker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
@@ -99,20 +101,25 @@ class HomeViewModel @Inject constructor(
                 emit(HomeModelSnapshot(summary = "No AI model selected."))
                 return@transformLatest
             }
-            val report = modelPreflightService.inspect(
-                modelPath = activeAgent.packLocalPath,
-                modelFileName = activeAgent.packFileName,
+            val base = HomeModelSnapshot(
+                agentName = activeAgent.name,
+                packFileName = activeAgent.packFileName,
+                supportModelName = activeAgent.supportModelFileName.ifBlank { activeAgent.supportModelName },
+                supportsVision = activeAgent.supportsVision,
             )
-            emit(
-                HomeModelSnapshot(
-                    agentName = activeAgent.name,
-                    packFileName = activeAgent.packFileName,
-                    supportModelName = activeAgent.supportModelFileName.ifBlank { activeAgent.supportModelName },
-                    supportsVision = activeAgent.supportsVision,
-                    ready = report.ready,
-                    summary = report.summary,
-                ),
-            )
+            // Show everything else straight away; the model item stays pending until the check ends.
+            emit(base.copy(checking = true))
+            val report = try {
+                modelPreflightService.inspect(
+                    modelPath = activeAgent.packLocalPath,
+                    modelFileName = activeAgent.packFileName,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            emit(base.copy(ready = report?.ready == true, summary = report?.summary.orEmpty()))
         }
         val catalog = combine(
             mapPackLifecycleManager.observeCatalogState(),
@@ -147,8 +154,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** Last good content, kept across resubscribes so returning to Home never flashes a spinner. */
+    private var lastReady: HomeUiState? = null
+
     val uiState: StateFlow<HomeUiState> = loadAttempt
-        .flatMapLatest { homeLoadFlow(contentFlow()) }
+        .flatMapLatest { homeLoadFlow(contentFlow(), previous = lastReady) }
+        .onEach { if (it.contentState == HomeContentState.Ready) lastReady = it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     init {
@@ -166,6 +177,7 @@ class HomeViewModel @Inject constructor(
 
     /** Starts the load again from the sources, showing the loading state until real data arrives. */
     fun retry() {
+        lastReady = null
         refreshStorageTelemetry()
         loadAttempt.update { it + 1 }
     }
@@ -197,11 +209,15 @@ class HomeViewModel @Inject constructor(
 
     private fun refreshStorageTelemetry() {
         viewModelScope.launch {
-            val reading = runCatching {
+            val reading = try {
                 withContext(Dispatchers.IO) {
                     storageMonitor.availableAppBytes() to storageMonitor.totalAppBytes()
                 }
-            }.getOrDefault(null to null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null to null
+            }
             storage.value = reading
         }
     }
@@ -251,21 +267,9 @@ fun HomeScreen(
         onRetry = viewModel::retry,
         onAction = { action ->
             when (action) {
-                HomeAction.NewChat -> {
-                    viewModel.queueChatEntry(ChatEntryAction.NewSession)
-                    onOpenChat()
-                }
-
                 HomeAction.OpenMaps -> onOpenMaps()
-                HomeAction.OpenMyFiles,
-                HomeAction.OpenVault,
-                -> {
+                HomeAction.OpenVault -> {
                     viewModel.queueChatEntry(ChatEntryAction.AttachFiles)
-                    onOpenChat()
-                }
-
-                HomeAction.ScanIdentify -> {
-                    viewModel.queueChatEntry(ChatEntryAction.AttachImages)
                     onOpenChat()
                 }
 
@@ -428,6 +432,7 @@ private fun statusLabel(status: ReadinessStatus): String = when (status) {
     ReadinessStatus.PARTIAL -> "Partial"
     ReadinessStatus.READY -> "Ready"
     ReadinessStatus.NEEDS_SETUP -> "Needs setup"
+    ReadinessStatus.CHECKING -> "Checking"
 }
 
 private fun statusTone(status: ReadinessStatus): AppBadgeTone = when (status) {
@@ -436,7 +441,9 @@ private fun statusTone(status: ReadinessStatus): AppBadgeTone = when (status) {
     ReadinessStatus.NEEDS_SETUP,
     -> AppBadgeTone.Warning
 
-    ReadinessStatus.READY -> AppBadgeTone.Neutral
+    ReadinessStatus.READY,
+    ReadinessStatus.CHECKING,
+    -> AppBadgeTone.Neutral
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF121315)

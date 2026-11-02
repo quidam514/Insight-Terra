@@ -23,23 +23,13 @@ private const val LEGACY_HOME_AGENT_NAME = "INSIGHT TERRA"
 private const val DEFAULT_HOME_AGENT_NAME = "INSIGHT TERRA Companion"
 
 enum class HomeAction {
-    NewChat,
     OpenMaps,
-    OpenMyFiles,
-    ScanIdentify,
     OpenLibrary,
     OpenVault,
     OpenCatalog,
     OpenSettings,
     ResumeChat,
     SaveLocation,
-}
-
-enum class HomeTone {
-    Ready,
-    Attention,
-    Critical,
-    Neutral,
 }
 
 enum class HomeContentState {
@@ -68,22 +58,33 @@ internal fun homeContentStateFor(hasEmitted: Boolean, failed: Boolean, elapsedMi
 internal fun homeLoadFlow(
     upstream: Flow<HomeUiState>,
     timeoutMillis: Long = HomeLoadTimeoutMillis,
+    previous: HomeUiState? = null,
 ): Flow<HomeUiState> = channelFlow {
-    send(HomeUiState(contentState = HomeContentState.Loading))
-    val timeout = launch {
-        delay(timeoutMillis)
-        send(HomeUiState(contentState = HomeContentState.Failed))
+    // With content already on screen, keep it: no spinner flash and no timeout failure on a restart.
+    if (previous != null) send(previous) else send(HomeUiState(contentState = HomeContentState.Loading))
+    val timeout = if (previous == null) {
+        launch {
+            delay(timeoutMillis)
+            send(HomeUiState(contentState = HomeContentState.Failed))
+        }
+    } else {
+        null
     }
+    var settled = previous != null
     upstream
         .catch {
-            timeout.cancel()
+            timeout?.cancel()
+            settled = true
             send(HomeUiState(contentState = HomeContentState.Failed))
         }
         .collect { content ->
-            timeout.cancel()
+            timeout?.cancel()
+            settled = true
             send(content)
         }
-    timeout.cancel()
+    timeout?.cancel()
+    // The source ended without ever producing anything: report it instead of loading forever.
+    if (!settled) send(HomeUiState(contentState = HomeContentState.Failed))
 }
 
 enum class ReadinessStatus {
@@ -91,6 +92,7 @@ enum class ReadinessStatus {
     PARTIAL,
     READY,
     NEEDS_SETUP,
+    CHECKING,
 }
 
 enum class GpsSignalStrength {
@@ -125,13 +127,9 @@ data class HomeAttention(
 data class GpsState(
     val signalStrength: GpsSignalStrength = GpsSignalStrength.NONE,
     val bars: Int = 0,
-    val tone: HomeTone = HomeTone.Critical,
-    val accuracyMeters: Int? = null,
     val coordinateLabel: String = "--",
-    val fixAgeMinutes: Long? = null,
     val fixAgeLabel: String = "Updated -- ago",
     val lockLabel: String = "No location",
-    val lockTone: HomeTone = HomeTone.Critical,
     val latitude: Double? = null,
     val longitude: Double? = null,
 )
@@ -257,31 +255,20 @@ internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
         return GpsState(
             signalStrength = GpsSignalStrength.NONE,
             bars = 0,
-            tone = HomeTone.Critical,
-            accuracyMeters = null,
             coordinateLabel = "--",
-            fixAgeMinutes = null,
             fixAgeLabel = "Updated -- ago",
             lockLabel = "No location",
-            lockTone = HomeTone.Critical,
             latitude = null,
             longitude = null,
         )
     }
 
     val ageMillis = (snapshot.nowMillis - currentLocation.capturedAtEpochMillis).coerceAtLeast(0L)
-    val ageMinutes = ageMillis / 60_000L
     val accuracy = currentLocation.accuracyMeters?.roundToInt()
     val signalStrength = when {
         ageMillis <= 120_000L && (accuracy ?: Int.MAX_VALUE) <= 12 -> GpsSignalStrength.STRONG
         ageMillis <= 600_000L && (accuracy ?: Int.MAX_VALUE) <= 40 -> GpsSignalStrength.WEAK
         else -> GpsSignalStrength.NONE
-    }
-
-    val signalTone = when (signalStrength) {
-        GpsSignalStrength.STRONG -> HomeTone.Ready
-        GpsSignalStrength.WEAK -> HomeTone.Attention
-        GpsSignalStrength.NONE -> HomeTone.Critical
     }
 
     val lockLabel = when (signalStrength) {
@@ -297,13 +284,9 @@ internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
             GpsSignalStrength.WEAK -> 2
             GpsSignalStrength.NONE -> 0
         },
-        tone = signalTone,
-        accuracyMeters = accuracy,
         coordinateLabel = formatCoordinatePair(currentLocation.latitude, currentLocation.longitude),
-        fixAgeMinutes = ageMinutes,
         fixAgeLabel = formatFixAgeLabel(ageMillis),
         lockLabel = lockLabel,
-        lockTone = signalTone,
         latitude = currentLocation.latitude,
         longitude = currentLocation.longitude,
     )
@@ -316,6 +299,7 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
     val vaultReady = snapshot.vaultDocumentCount > 0 || snapshot.knowledgePackCount > 0
 
     val modelStatus = when {
+        snapshot.model.checking -> ReadinessStatus.CHECKING
         snapshot.model.ready -> ReadinessStatus.READY
         snapshot.model.agentName.isNotBlank() -> ReadinessStatus.NEEDS_SETUP
         else -> ReadinessStatus.MISSING

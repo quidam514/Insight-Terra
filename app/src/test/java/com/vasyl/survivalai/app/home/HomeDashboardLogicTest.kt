@@ -17,12 +17,14 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Test
 
 class HomeDashboardLogicTest {
@@ -280,35 +282,88 @@ class HomeDashboardLogicTest {
     }
 
     @Test
-    fun `load flow stays loading then emits the real content`() = runBlocking {
+    fun `load flow stays loading then emits the real content`() = runTest {
         val content = buildHomeUiState(HomeSnapshot(nowMillis = NOW))
         val emitted = homeLoadFlow(flowOf(content), timeoutMillis = 5_000L).toList()
         assertEquals(listOf(HomeContentState.Loading, HomeContentState.Ready), emitted.map { it.contentState })
     }
 
     @Test
-    fun `load flow turns an upstream failure into failed without crashing`() = runBlocking {
+    fun `load flow turns an upstream failure into failed without crashing`() = runTest {
         val emitted = homeLoadFlow(flow<HomeUiState> { throw IllegalStateException("boom") }, timeoutMillis = 5_000L).toList()
-        assertEquals(HomeContentState.Failed, emitted.last().contentState)
-    }
-
-    @Test
-    fun `load flow times out when upstream never emits`() = runBlocking {
-        val emitted = withTimeout(3_000L) {
-            homeLoadFlow(flow<HomeUiState> { awaitCancellation() }, timeoutMillis = 100L).take(2).toList()
-        }
         assertEquals(listOf(HomeContentState.Loading, HomeContentState.Failed), emitted.map { it.contentState })
     }
 
     @Test
-    fun `load flow does not time out once content arrived`() = runBlocking {
+    fun `load flow times out when upstream never emits`() = runTest {
+        val emitted = homeLoadFlow(flow<HomeUiState> { awaitCancellation() }, timeoutMillis = 10_000L).take(2).toList()
+        assertEquals(listOf(HomeContentState.Loading, HomeContentState.Failed), emitted.map { it.contentState })
+        assertEquals(10_000L, currentTime)
+    }
+
+    @Test
+    fun `load flow fails when upstream completes without ever emitting`() = runTest {
+        val emitted = homeLoadFlow(emptyFlow(), timeoutMillis = 10_000L).toList()
+        assertEquals(listOf(HomeContentState.Loading, HomeContentState.Failed), emitted.map { it.contentState })
+        assertEquals(0L, currentTime)
+    }
+
+    @Test
+    fun `late emission replaces a timeout failure with ready`() = runTest {
+        val content = buildHomeUiState(HomeSnapshot(nowMillis = NOW))
+        val upstream = flow {
+            delay(15_000L)
+            emit(content)
+        }
+        val emitted = homeLoadFlow(upstream, timeoutMillis = 10_000L).toList()
+        assertEquals(
+            listOf(HomeContentState.Loading, HomeContentState.Failed, HomeContentState.Ready),
+            emitted.map { it.contentState },
+        )
+    }
+
+    @Test
+    fun `load flow does not time out once content arrived`() = runTest {
         val content = buildHomeUiState(HomeSnapshot(nowMillis = NOW))
         val upstream = flow {
             emit(content)
-            delay(300L)
+            delay(30_000L)
         }
-        val emitted = homeLoadFlow(upstream, timeoutMillis = 100L).toList()
+        val emitted = homeLoadFlow(upstream, timeoutMillis = 10_000L).toList()
         assertEquals(listOf(HomeContentState.Loading, HomeContentState.Ready), emitted.map { it.contentState })
+    }
+
+    @Test
+    fun `load flow keeps previous content instead of flashing loading on restart`() = runTest {
+        val previous = buildHomeUiState(HomeSnapshot(nowMillis = NOW))
+        val emitted = homeLoadFlow(
+            flow<HomeUiState> { awaitCancellation() },
+            timeoutMillis = 10_000L,
+            previous = previous,
+        ).take(1).toList()
+        assertEquals(listOf(HomeContentState.Ready), emitted.map { it.contentState })
+        // Never times out into Failed while content is already on screen.
+        val later = withTimeoutOrNull(60_000L) {
+            homeLoadFlow(flow<HomeUiState> { awaitCancellation() }, 10_000L, previous).take(2).toList()
+        }
+        assertEquals(null, later)
+    }
+
+    @Test
+    fun `pending model check is not reported as a missing assistant`() {
+        val state = buildHomeUiState(
+            HomeSnapshot(
+                nowMillis = NOW,
+                model = HomeModelSnapshot(agentName = "INSIGHT TERRA", checking = true),
+                mapCatalog = OfflineMapCatalogState(activePackId = "ontario", packs = listOf(activeMapPack())),
+                knowledgePackCount = 1,
+                vaultDocumentCount = 1,
+                freeStorageBytes = 9_000_000_000L,
+                totalStorageBytes = 12_000_000_000L,
+            ),
+        )
+        assertEquals(ReadinessStatus.CHECKING, state.fieldReadinessItems.first { it.id == "ai_model" }.status)
+        assertEquals(null, state.attention)
     }
 
     @Test
