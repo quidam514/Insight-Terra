@@ -3,9 +3,6 @@ package com.vasyl.survivalai.app.home
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
 import com.vasyl.survivalai.core.common.model.OfflineMapCatalogState
-import com.vasyl.survivalai.core.common.model.PlantAssetInstallState
-import com.vasyl.survivalai.core.common.model.PlantAssetStatus
-import com.vasyl.survivalai.core.common.model.SavedLocationSummary
 import com.vasyl.survivalai.core.common.model.toReadableSize
 import com.vasyl.survivalai.core.data.repository.ChatSessionHistoryItem
 import java.time.Instant
@@ -14,6 +11,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
 
 const val homeRoute = "home"
 
@@ -40,22 +42,48 @@ enum class HomeTone {
     Neutral,
 }
 
-enum class HomeGlyph {
-    Chat,
-    Map,
-    Folder,
-    Camera,
-    Refresh,
-    Timer,
-    Robot,
-    Layers,
-    Book,
-    Inventory,
-    Vision,
-    Storage,
-    Navigation,
-    Location,
-    Warning,
+enum class HomeContentState {
+    Loading,
+    Ready,
+    Failed,
+}
+
+internal const val HomeLoadTimeoutMillis = 10_000L
+
+/**
+ * Home never shows readiness until real data has arrived: [hasEmitted] is only true once the data
+ * sources have produced content, never for default values, clocks, battery or GPS ticks.
+ */
+internal fun homeContentStateFor(hasEmitted: Boolean, failed: Boolean, elapsedMillis: Long): HomeContentState = when {
+    failed -> HomeContentState.Failed
+    hasEmitted -> HomeContentState.Ready
+    elapsedMillis >= HomeLoadTimeoutMillis -> HomeContentState.Failed
+    else -> HomeContentState.Loading
+}
+
+/**
+ * Wraps [upstream] so the first value is always Loading, a failing upstream becomes Failed instead of
+ * crashing, and a source that never emits becomes Failed after [timeoutMillis].
+ */
+internal fun homeLoadFlow(
+    upstream: Flow<HomeUiState>,
+    timeoutMillis: Long = HomeLoadTimeoutMillis,
+): Flow<HomeUiState> = channelFlow {
+    send(HomeUiState(contentState = HomeContentState.Loading))
+    val timeout = launch {
+        delay(timeoutMillis)
+        send(HomeUiState(contentState = HomeContentState.Failed))
+    }
+    upstream
+        .catch {
+            timeout.cancel()
+            send(HomeUiState(contentState = HomeContentState.Failed))
+        }
+        .collect { content ->
+            timeout.cancel()
+            send(content)
+        }
+    timeout.cancel()
 }
 
 enum class ReadinessStatus {
@@ -72,25 +100,26 @@ enum class GpsSignalStrength {
 }
 
 data class HomeUiState(
-    val time: String = "--:--",
-    val batteryPct: Int = 0,
-    val batterySparkline: List<Int> = emptyList(),
-    val uptimeFormatted: String = "Up --",
-    val gpsState: GpsState = GpsState(),
+    val contentState: HomeContentState = HomeContentState.Loading,
     val agentName: String? = null,
     val agentModel: String? = null,
     val agentSummary: String? = null,
     val activeMapName: String? = null,
     val knowledgeSourceCount: Int = 0,
+    val libraryPackCount: Int = 0,
     val fieldReadinessItems: List<ReadinessItem> = emptyList(),
-    val fieldReadinessPct: Int = 0,
     val recentSession: SessionSummary? = null,
     val agentSetupRequired: Boolean = true,
-    val quickActions: List<QuickActionChip> = emptyList(),
     val location: HomeLocationUi = HomeLocationUi(),
-    val knowledge: HomeKnowledgeUi = HomeKnowledgeUi(),
     val readinessSummary: ReadinessSummary = ReadinessSummary(),
-    val storageUsedRatio: Float = 0f,
+    val attention: HomeAttention? = null,
+)
+
+/** The one thing Home asks the user to fix first, naming the item and linking to it. */
+data class HomeAttention(
+    val text: String,
+    val actionLabel: String,
+    val action: HomeAction,
 )
 
 data class GpsState(
@@ -109,18 +138,10 @@ data class GpsState(
 
 data class ReadinessItem(
     val id: String,
-    val icon: HomeGlyph,
     val label: String,
     val status: ReadinessStatus,
     val detail: String? = null,
     val action: HomeAction,
-)
-
-data class QuickActionChip(
-    val label: String,
-    val icon: HomeGlyph,
-    val action: HomeAction,
-    val active: Boolean = false,
 )
 
 data class SessionSummary(
@@ -129,37 +150,14 @@ data class SessionSummary(
 )
 
 data class HomeLocationUi(
-    val lockLabel: String = "No location",
-    val lockTone: HomeTone = HomeTone.Critical,
-    val fixMetaLabel: String = "Updated -- ago - -- m",
-    val coordinateLabel: String = "--",
+    val coordinateLabel: String? = null,
     val saveEnabled: Boolean = false,
     val message: String? = null,
-)
-
-data class HomeKnowledgeUi(
-    val totalBadgeLabel: String = "0 packs",
-    val rows: List<KnowledgeRowUi> = emptyList(),
-)
-
-data class KnowledgeRowUi(
-    val id: String,
-    val icon: HomeGlyph,
-    val label: String,
-    val valueLabel: String,
-    val tone: HomeTone,
-    val action: HomeAction,
 )
 
 data class ReadinessSummary(
     val label: String = "Ready",
     val status: ReadinessStatus = ReadinessStatus.READY,
-)
-
-internal data class HomeBatterySnapshot(
-    val levelPercent: Int? = null,
-    val charging: Boolean = false,
-    val available: Boolean = false,
 )
 
 internal data class HomeModelSnapshot(
@@ -174,32 +172,13 @@ internal data class HomeModelSnapshot(
 
 internal data class HomeSnapshot(
     val nowMillis: Long,
-    val elapsedRealtimeMillis: Long,
-    val battery: HomeBatterySnapshot = HomeBatterySnapshot(),
-    val batterySparkline: List<Int> = emptyList(),
     val telemetry: GpsTelemetry = GpsTelemetry(),
     val currentLocation: LocationSnapshot? = null,
     val model: HomeModelSnapshot = HomeModelSnapshot(),
     val mapCatalog: OfflineMapCatalogState = OfflineMapCatalogState(),
     val knowledgePackCount: Int = 0,
-    val latestKnowledgePackTitle: String? = null,
-    val installedPackCount: Int = 0,
     val vaultDocumentCount: Int = 0,
-    val latestVaultDocumentName: String? = null,
     val sessions: List<ChatSessionHistoryItem> = emptyList(),
-    val savedLocations: List<SavedLocationSummary> = emptyList(),
-    val plantAssetStatus: PlantAssetStatus = PlantAssetStatus(
-        enabled = false,
-        toolEnabled = false,
-        installState = PlantAssetInstallState.NotInstalled,
-        assetVersion = "",
-        checksum = "",
-        sourceChannel = "",
-        installedAt = null,
-        lastVerifiedAt = null,
-    ),
-    val visionSupportConfigured: Boolean = false,
-    val visionSupportName: String = "",
     val freeStorageBytes: Long? = null,
     val totalStorageBytes: Long? = null,
     val statusMessage: String? = null,
@@ -208,30 +187,48 @@ internal data class HomeSnapshot(
 internal fun buildHomeUiState(snapshot: HomeSnapshot): HomeUiState {
     val gpsState = deriveGpsState(snapshot)
     val readinessItems = buildReadinessItems(snapshot)
-    val readinessPct = buildReadinessPct(readinessItems)
     val readinessSummary = buildReadinessSummary(readinessItems)
-    val recentSession = buildRecentSession(snapshot)
     return HomeUiState(
-        time = formatHomeTime(snapshot.nowMillis),
-        batteryPct = snapshot.battery.levelPercent ?: 0,
-        batterySparkline = snapshot.batterySparkline,
-        uptimeFormatted = "Up ${formatCompactDuration(snapshot.elapsedRealtimeMillis)}",
-        gpsState = gpsState,
+        contentState = HomeContentState.Ready,
         agentName = normalizeHomeAgentName(snapshot.model.agentName),
         agentModel = selectAgentModel(snapshot),
         agentSummary = resolveAgentSummary(snapshot),
         activeMapName = snapshot.mapCatalog.activePack?.pack?.title,
         knowledgeSourceCount = snapshot.knowledgePackCount + snapshot.vaultDocumentCount,
+        libraryPackCount = snapshot.knowledgePackCount,
         fieldReadinessItems = readinessItems,
-        fieldReadinessPct = readinessPct,
-        recentSession = recentSession,
+        recentSession = buildRecentSession(snapshot),
         agentSetupRequired = snapshot.model.agentName.isBlank(),
-        quickActions = buildQuickActions(snapshot),
         location = buildLocationUi(snapshot, gpsState),
-        knowledge = buildKnowledgeUi(snapshot),
         readinessSummary = readinessSummary,
-        storageUsedRatio = deriveStorageUsedRatio(snapshot.freeStorageBytes, snapshot.totalStorageBytes),
+        attention = buildHomeAttention(readinessItems, readinessSummary),
     )
+}
+
+/** Names the first item that is missing or needs setup and links to it, or null when nothing does. */
+internal fun buildHomeAttention(items: List<ReadinessItem>, summary: ReadinessSummary): HomeAttention? {
+    if (summary.status != ReadinessStatus.MISSING && summary.status != ReadinessStatus.NEEDS_SETUP) return null
+    val pending = items.filter { it.status == ReadinessStatus.MISSING || it.status == ReadinessStatus.NEEDS_SETUP }
+    val first = pending.firstOrNull() ?: return null
+    val problem = when {
+        first.id == "storage" -> "Storage is almost full"
+        first.status == ReadinessStatus.NEEDS_SETUP -> "${first.label} needs setup"
+        else -> "${first.label} is missing"
+    }
+    val more = pending.size - 1
+    val text = when {
+        more <= 0 -> problem
+        more == 1 -> "$problem, and 1 more item needs attention"
+        else -> "$problem, and $more more items need attention"
+    }
+    val actionLabel = when (first.action) {
+        HomeAction.OpenSettings -> "Open settings"
+        HomeAction.OpenCatalog -> "Open Store"
+        HomeAction.OpenLibrary -> "Open Library"
+        HomeAction.OpenMaps -> "Open Maps"
+        else -> "Fix"
+    }
+    return HomeAttention(text = text, actionLabel = actionLabel, action = first.action)
 }
 
 private fun selectAgentModel(snapshot: HomeSnapshot): String? {
@@ -312,40 +309,6 @@ internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
     )
 }
 
-internal fun buildQuickActions(snapshot: HomeSnapshot): List<QuickActionChip> {
-    return buildList {
-        add(
-            QuickActionChip(
-                label = "Assistant",
-                icon = HomeGlyph.Chat,
-                action = HomeAction.NewChat,
-            ),
-        )
-        add(
-            QuickActionChip(
-                label = "Maps",
-                icon = HomeGlyph.Map,
-                action = HomeAction.OpenMaps,
-                active = snapshot.mapCatalog.activePack != null,
-            ),
-        )
-        add(
-            QuickActionChip(
-                label = "Store",
-                icon = HomeGlyph.Inventory,
-                action = HomeAction.OpenCatalog,
-            ),
-        )
-        add(
-            QuickActionChip(
-                label = "Library",
-                icon = HomeGlyph.Folder,
-                action = HomeAction.OpenLibrary,
-            ),
-        )
-    }
-}
-
 internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
     val mapReady = snapshot.mapCatalog.activePack != null
     val mapAvailable = snapshot.mapCatalog.renderReadyPacks.isNotEmpty()
@@ -381,42 +344,36 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
     return listOf(
         ReadinessItem(
             id = "ai_model",
-            icon = HomeGlyph.Robot,
             label = "Assistant",
             status = modelStatus,
             action = HomeAction.OpenSettings,
         ),
         ReadinessItem(
             id = "offline_stack",
-            icon = HomeGlyph.Layers,
             label = "Offline content",
             status = offlineStackStatus,
             action = HomeAction.OpenCatalog,
         ),
         ReadinessItem(
             id = "maps",
-            icon = HomeGlyph.Map,
             label = "Maps",
             status = mapsStatus,
             action = if (mapReady || mapAvailable) HomeAction.OpenMaps else HomeAction.OpenCatalog,
         ),
         ReadinessItem(
             id = "library",
-            icon = HomeGlyph.Book,
             label = "Library",
             status = if (libraryReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
             action = HomeAction.OpenLibrary,
         ),
         ReadinessItem(
             id = "vault",
-            icon = HomeGlyph.Inventory,
             label = "Knowledge",
             status = if (vaultReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
             action = HomeAction.OpenVault,
         ),
         ReadinessItem(
             id = "storage",
-            icon = HomeGlyph.Storage,
             label = "Storage",
             status = storageStatus,
             detail = snapshot.freeStorageBytes?.toReadableSize(),
@@ -425,28 +382,13 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
     )
 }
 
-internal fun buildReadinessPct(items: List<ReadinessItem>): Int {
-    if (items.isEmpty()) {
-        return 0
-    }
-    val score = items.sumOf { item ->
-        when (item.status) {
-            ReadinessStatus.READY -> 1.0
-            ReadinessStatus.PARTIAL -> 0.55
-            ReadinessStatus.NEEDS_SETUP -> 0.35
-            ReadinessStatus.MISSING -> 0.0
-        }
-    }
-    return ((score / items.size) * 100.0).roundToInt().coerceIn(0, 100)
-}
-
 internal fun buildReadinessSummary(items: List<ReadinessItem>): ReadinessSummary {
     val missingCount = items.count { it.status == ReadinessStatus.MISSING }
     val setupCount = items.count { it.status == ReadinessStatus.NEEDS_SETUP }
     val partialCount = items.count { it.status == ReadinessStatus.PARTIAL }
     return when {
         missingCount > 0 -> ReadinessSummary(
-            label = if (missingCount == 1) "1 critical" else "$missingCount critical",
+            label = if (missingCount == 1) "1 item missing" else "$missingCount items missing",
             status = ReadinessStatus.MISSING,
         )
 
@@ -477,60 +419,11 @@ internal fun buildRecentSession(snapshot: HomeSnapshot): SessionSummary? {
 }
 
 internal fun buildLocationUi(snapshot: HomeSnapshot, gpsState: GpsState): HomeLocationUi {
-    val fixMetaLabel = buildString {
-        append(gpsState.fixAgeLabel)
-        append(" - ")
-        append(gpsState.accuracyMeters?.let { "$it m" } ?: "-- m")
-    }
+    val hasFix = gpsState.latitude != null && gpsState.longitude != null
     return HomeLocationUi(
-        lockLabel = gpsState.lockLabel,
-        lockTone = gpsState.lockTone,
-        fixMetaLabel = fixMetaLabel,
-        coordinateLabel = gpsState.coordinateLabel,
-        saveEnabled = gpsState.latitude != null && gpsState.longitude != null,
+        coordinateLabel = if (hasFix) gpsState.coordinateLabel else null,
+        saveEnabled = hasFix,
         message = snapshot.statusMessage,
-    )
-}
-
-internal fun buildKnowledgeUi(snapshot: HomeSnapshot): HomeKnowledgeUi {
-    val libraryLabel = if (snapshot.knowledgePackCount > 0) {
-        "${snapshot.knowledgePackCount} ${pluralize(snapshot.knowledgePackCount, "pack", "packs")}"
-    } else {
-        "No packages"
-    }
-    val vaultLabel = if (snapshot.vaultDocumentCount > 0) {
-        "${snapshot.vaultDocumentCount} ${pluralize(snapshot.vaultDocumentCount, "file", "files")}"
-    } else {
-        "No files"
-    }
-    return HomeKnowledgeUi(
-        totalBadgeLabel = "${snapshot.knowledgePackCount} ${pluralize(snapshot.knowledgePackCount, "pack", "packs")}",
-        rows = listOf(
-            KnowledgeRowUi(
-                id = "library",
-                icon = HomeGlyph.Book,
-                label = "Library",
-                valueLabel = libraryLabel,
-                tone = if (snapshot.knowledgePackCount > 0) HomeTone.Ready else HomeTone.Attention,
-                action = HomeAction.OpenLibrary,
-            ),
-            KnowledgeRowUi(
-                id = "vault",
-                icon = HomeGlyph.Inventory,
-                label = "Knowledge",
-                valueLabel = vaultLabel,
-                tone = if (snapshot.vaultDocumentCount > 0) HomeTone.Ready else HomeTone.Attention,
-                action = HomeAction.OpenVault,
-            ),
-            KnowledgeRowUi(
-                id = "packs",
-                icon = HomeGlyph.Map,
-                label = "Packs",
-                valueLabel = "${snapshot.installedPackCount} installed",
-                tone = HomeTone.Neutral,
-                action = HomeAction.OpenCatalog,
-            ),
-        ),
     )
 }
 
@@ -542,26 +435,16 @@ internal fun deriveStorageUsedRatio(freeBytes: Long?, totalBytes: Long?): Float 
     return used.coerceIn(0f, 1f)
 }
 
-internal fun toneForReadiness(status: ReadinessStatus): HomeTone = when (status) {
-    ReadinessStatus.MISSING -> HomeTone.Critical
-    ReadinessStatus.PARTIAL -> HomeTone.Attention
-    ReadinessStatus.READY -> HomeTone.Ready
-    ReadinessStatus.NEEDS_SETUP -> HomeTone.Neutral
-}
-
 internal fun formatHomeTime(nowMillis: Long): String = Instant.ofEpochMilli(nowMillis)
     .atZone(ZoneId.systemDefault())
     .format(DateTimeFormatter.ofPattern("HH:mm"))
-
-internal fun formatCoordinate(value: Double, decimals: Int): String =
-    String.format(Locale.US, "%.${decimals}f", value)
 
 internal fun formatCoordinatePair(latitude: Double, longitude: Double): String {
     val latHemisphere = if (latitude >= 0.0) "N" else "S"
     val lonHemisphere = if (longitude >= 0.0) "E" else "W"
     val latLabel = String.format(Locale.US, "%.4f", abs(latitude))
     val lonLabel = String.format(Locale.US, "%.4f", abs(longitude))
-    return "${latLabel}deg $latHemisphere  ${lonLabel}deg $lonHemisphere"
+    return "${latLabel}° $latHemisphere  ${lonLabel}° $lonHemisphere"
 }
 
 internal fun formatFixAgeLabel(ageMillis: Long): String = "Updated ${formatCompactDuration(ageMillis)} ago"
@@ -577,17 +460,6 @@ internal fun formatCompactDuration(durationMillis: Long): String {
         else -> "${minutes}M"
     }
 }
-
-internal fun formatRelativeTimestamp(timestamp: Long, nowMillis: Long): String {
-    val delta = (nowMillis - timestamp).coerceAtLeast(0L)
-    return when {
-        delta < 60_000L -> "just now"
-        else -> "${formatCompactDuration(delta)} ago"
-    }
-}
-
-private fun pluralize(count: Int, singular: String, plural: String): String =
-    if (count == 1) singular else plural
 
 private fun normalizeHomeAgentName(agentName: String): String? {
     val normalized = agentName.trim()

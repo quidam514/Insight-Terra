@@ -10,13 +10,19 @@ import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackSource
 import com.vasyl.survivalai.core.common.model.PackStatus
 import com.vasyl.survivalai.core.common.model.PackSummary
-import com.vasyl.survivalai.core.common.model.PlantAssetInstallState
-import com.vasyl.survivalai.core.common.model.PlantAssetStatus
 import com.vasyl.survivalai.core.data.repository.ChatSessionHistoryItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Test
 
 class HomeDashboardLogicTest {
@@ -26,7 +32,6 @@ class HomeDashboardLogicTest {
         val gps = deriveGpsState(
             HomeSnapshot(
                 nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
                 telemetry = GpsTelemetry(
                     permissionGranted = false,
                     precisePermissionGranted = false,
@@ -46,7 +51,6 @@ class HomeDashboardLogicTest {
         val gps = deriveGpsState(
             HomeSnapshot(
                 nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
                 telemetry = GpsTelemetry(
                     permissionGranted = true,
                     precisePermissionGranted = true,
@@ -70,18 +74,17 @@ class HomeDashboardLogicTest {
     }
 
     @Test
-    fun `readiness summary counts critical items`() {
+    fun `readiness summary reports missing items without internal wording`() {
         val items = buildReadinessItems(
             HomeSnapshot(
                 nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
             ),
         )
 
         val summary = buildReadinessSummary(items)
 
         assertEquals(ReadinessStatus.MISSING, summary.status)
-        assertTrue(summary.label.contains("critical"))
+        assertFalse(summary.label.lowercase().contains("critical"))
     }
 
     @Test
@@ -89,7 +92,6 @@ class HomeDashboardLogicTest {
         val readiness = buildReadinessItems(
             HomeSnapshot(
                 nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
                 model = HomeModelSnapshot(
                     agentName = "INSIGHT TERRA",
                     ready = true,
@@ -100,19 +102,7 @@ class HomeDashboardLogicTest {
                     packs = listOf(activeMapPack()),
                 ),
                 knowledgePackCount = 1,
-                installedPackCount = 4,
                 vaultDocumentCount = 3,
-                visionSupportConfigured = true,
-                plantAssetStatus = PlantAssetStatus(
-                    enabled = true,
-                    toolEnabled = true,
-                    installState = PlantAssetInstallState.Ready,
-                    assetVersion = "1",
-                    checksum = "abc",
-                    sourceChannel = "bundled",
-                    installedAt = NOW - 1_000L,
-                    lastVerifiedAt = NOW,
-                ),
                 freeStorageBytes = 9_000_000_000L,
                 totalStorageBytes = 12_000_000_000L,
             ),
@@ -129,7 +119,6 @@ class HomeDashboardLogicTest {
         val readiness = buildReadinessItems(
             HomeSnapshot(
                 nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
                 knowledgePackCount = 1,
                 vaultDocumentCount = 0,
             ),
@@ -143,9 +132,6 @@ class HomeDashboardLogicTest {
         val uiState = buildHomeUiState(
             HomeSnapshot(
                 nowMillis = NOW,
-                elapsedRealtimeMillis = 3_600_000L,
-                battery = HomeBatterySnapshot(levelPercent = 72, charging = false, available = true),
-                batterySparkline = listOf(80, 78, 76, 74, 73, 72),
                 model = HomeModelSnapshot(
                     agentName = "INSIGHT TERRA",
                     ready = true,
@@ -156,7 +142,6 @@ class HomeDashboardLogicTest {
                 ),
                 knowledgePackCount = 2,
                 vaultDocumentCount = 1,
-                installedPackCount = 5,
                 sessions = listOf(
                     ChatSessionHistoryItem(
                         id = 336L,
@@ -173,68 +158,12 @@ class HomeDashboardLogicTest {
             ),
         )
 
-        assertEquals("72", uiState.batteryPct.toString())
-        assertEquals(6, uiState.batterySparkline.size)
+        assertEquals(HomeContentState.Ready, uiState.contentState)
         assertFalse(uiState.agentSetupRequired)
         assertEquals("INSIGHT TERRA Companion", uiState.agentName)
         assertNotNull(uiState.recentSession)
         assertEquals(3, uiState.knowledgeSourceCount)
-        assertEquals(
-            listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenCatalog, HomeAction.OpenLibrary),
-            uiState.quickActions.map { it.action },
-        )
-    }
-
-    @Test
-    fun `quick actions exclude field session even when recent session exists`() {
-        val withoutSession = buildQuickActions(
-            HomeSnapshot(
-                nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
-            ),
-        )
-        assertFalse(withoutSession.any { it.action == HomeAction.ResumeChat })
-
-        val withSession = buildQuickActions(
-            HomeSnapshot(
-                nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
-                sessions = listOf(
-                    ChatSessionHistoryItem(
-                        id = 7L,
-                        title = "Route brief",
-                        createdAt = NOW - 120_000L,
-                        updatedAt = NOW - 30_000L,
-                        lastMessagePreview = "Check the alternate route.",
-                        lastMessageTimestamp = NOW - 30_000L,
-                        messageCount = 6,
-                    ),
-                ),
-            ),
-        )
-
-        assertFalse(withSession.any { it.action == HomeAction.ResumeChat })
-    }
-
-    @Test
-    fun `quick actions match redesigned dashboard action set`() {
-        val actions = buildQuickActions(
-            HomeSnapshot(
-                nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
-                mapCatalog = OfflineMapCatalogState(
-                    activePackId = "toronto",
-                    packs = listOf(activeMapPack().copy(pack = activeMapPack().pack.copy(title = "Toronto Street Detail"))),
-                ),
-            ),
-        )
-
-        assertEquals(listOf("Assistant", "Maps", "Store", "Library"), actions.map { it.label })
-        assertEquals(
-            listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenCatalog, HomeAction.OpenLibrary),
-            actions.map { it.action },
-        )
-        assertTrue(actions.single { it.action == HomeAction.OpenMaps }.active)
+        assertEquals("Ontario", uiState.activeMapName)
     }
 
     @Test
@@ -242,7 +171,6 @@ class HomeDashboardLogicTest {
         val state = buildHomeUiState(
             HomeSnapshot(
                 nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
                 sessions = listOf(
                     ChatSessionHistoryItem(
                         id = 7L,
@@ -260,7 +188,7 @@ class HomeDashboardLogicTest {
         val text = buildString {
             state.agentName?.let(::append)
             state.recentSession?.label?.let(::append)
-            state.quickActions.forEach { append(it.label) }
+            state.attention?.let { append(it.text).append(it.actionLabel) }
             state.fieldReadinessItems.forEach { append(it.label).append(it.detail.orEmpty()) }
         }.lowercase()
         listOf("mission", "field session", "provisioning", "tactical", "command", "operation", "deployment", "runtime", "inference", "engine", "backend", "diagnostics").forEach { blocked ->
@@ -269,19 +197,118 @@ class HomeDashboardLogicTest {
     }
 
     @Test
-    fun `map quick action keeps generic label even when active map is available`() {
-        val actions = buildQuickActions(
+    fun `content state is loading before anything has emitted`() {
+        assertEquals(HomeContentState.Loading, homeContentStateFor(hasEmitted = false, failed = false, elapsedMillis = 0L))
+    }
+
+    @Test
+    fun `content state is ready once real content has emitted`() {
+        assertEquals(HomeContentState.Ready, homeContentStateFor(hasEmitted = true, failed = false, elapsedMillis = 50L))
+    }
+
+    @Test
+    fun `content state is failed when the upstream failed`() {
+        assertEquals(HomeContentState.Failed, homeContentStateFor(hasEmitted = false, failed = true, elapsedMillis = 5L))
+    }
+
+    @Test
+    fun `content state is failed when nothing emitted before the timeout`() {
+        assertEquals(
+            HomeContentState.Loading,
+            homeContentStateFor(hasEmitted = false, failed = false, elapsedMillis = HomeLoadTimeoutMillis - 1),
+        )
+        assertEquals(
+            HomeContentState.Failed,
+            homeContentStateFor(hasEmitted = false, failed = false, elapsedMillis = HomeLoadTimeoutMillis),
+        )
+        assertEquals(10_000L, HomeLoadTimeoutMillis)
+    }
+
+    @Test
+    fun `default ui state is loading and carries no attention`() {
+        val state = HomeUiState()
+        assertEquals(HomeContentState.Loading, state.contentState)
+        assertEquals(null, state.attention)
+    }
+
+    @Test
+    fun `built ui state is ready`() {
+        assertEquals(HomeContentState.Ready, buildHomeUiState(HomeSnapshot(nowMillis = NOW)).contentState)
+    }
+
+    @Test
+    fun `attention names the first item that needs setup and links to its action`() {
+        val state = buildHomeUiState(
             HomeSnapshot(
                 nowMillis = NOW,
-                elapsedRealtimeMillis = 60_000L,
-                mapCatalog = OfflineMapCatalogState(
-                    activePackId = "bc-terrain",
-                    packs = listOf(activeMapPack().copy(pack = activeMapPack().pack.copy(title = "BC Terrain"))),
-                ),
+                model = HomeModelSnapshot(agentName = "INSIGHT TERRA", ready = false),
+                knowledgePackCount = 1,
+                mapCatalog = OfflineMapCatalogState(activePackId = "ontario", packs = listOf(activeMapPack())),
+                freeStorageBytes = 9_000_000_000L,
+                totalStorageBytes = 12_000_000_000L,
             ),
         )
 
-        assertEquals("Maps", actions.single { it.action == HomeAction.OpenMaps }.label)
+        val attention = state.attention
+        assertNotNull(attention)
+        assertTrue(attention!!.text.contains("Assistant"))
+        assertEquals(HomeAction.OpenSettings, attention.action)
+        assertFalse(attention.text.lowercase().contains("critical"))
+    }
+
+    @Test
+    fun `attention mentions how many more items need attention`() {
+        val state = buildHomeUiState(HomeSnapshot(nowMillis = NOW))
+        val attention = state.attention!!
+        assertTrue(attention.text.contains("more"))
+    }
+
+    @Test
+    fun `attention is absent when everything is ready`() {
+        val state = buildHomeUiState(
+            HomeSnapshot(
+                nowMillis = NOW,
+                model = HomeModelSnapshot(agentName = "INSIGHT TERRA", ready = true),
+                mapCatalog = OfflineMapCatalogState(activePackId = "ontario", packs = listOf(activeMapPack())),
+                knowledgePackCount = 1,
+                vaultDocumentCount = 1,
+                freeStorageBytes = 9_000_000_000L,
+                totalStorageBytes = 12_000_000_000L,
+            ),
+        )
+        assertEquals(null, state.attention)
+    }
+
+    @Test
+    fun `load flow stays loading then emits the real content`() = runBlocking {
+        val content = buildHomeUiState(HomeSnapshot(nowMillis = NOW))
+        val emitted = homeLoadFlow(flowOf(content), timeoutMillis = 5_000L).toList()
+        assertEquals(listOf(HomeContentState.Loading, HomeContentState.Ready), emitted.map { it.contentState })
+    }
+
+    @Test
+    fun `load flow turns an upstream failure into failed without crashing`() = runBlocking {
+        val emitted = homeLoadFlow(flow<HomeUiState> { throw IllegalStateException("boom") }, timeoutMillis = 5_000L).toList()
+        assertEquals(HomeContentState.Failed, emitted.last().contentState)
+    }
+
+    @Test
+    fun `load flow times out when upstream never emits`() = runBlocking {
+        val emitted = withTimeout(3_000L) {
+            homeLoadFlow(flow<HomeUiState> { awaitCancellation() }, timeoutMillis = 100L).take(2).toList()
+        }
+        assertEquals(listOf(HomeContentState.Loading, HomeContentState.Failed), emitted.map { it.contentState })
+    }
+
+    @Test
+    fun `load flow does not time out once content arrived`() = runBlocking {
+        val content = buildHomeUiState(HomeSnapshot(nowMillis = NOW))
+        val upstream = flow {
+            emit(content)
+            delay(300L)
+        }
+        val emitted = homeLoadFlow(upstream, timeoutMillis = 100L).toList()
+        assertEquals(listOf(HomeContentState.Loading, HomeContentState.Ready), emitted.map { it.contentState })
     }
 
     @Test
