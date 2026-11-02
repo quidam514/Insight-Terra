@@ -1,6 +1,8 @@
 package com.vasyl.survivalai.core.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,5 +36,14 @@ class ThemeTokensTest {
     fun onAccentMeetsContrastOnAccent() {
         val ratio = contrastRatio(AppOnAccent, AppAccent)
         assertTrue("On accent on Accent is $ratio", ratio >= 4.5)
+    }
+
+    @Test
+    fun everyShapeSlotUsesTheRadiusScale() {
+        assertEquals(RoundedCornerShape(6.dp), AppShapes.extraSmall)
+        assertEquals(RoundedCornerShape(6.dp), AppShapes.small)
+        assertEquals(RoundedCornerShape(8.dp), AppShapes.medium)
+        assertEquals(RoundedCornerShape(12.dp), AppShapes.large)
+        assertEquals(RoundedCornerShape(12.dp), AppShapes.extraLarge)
     }
 }
