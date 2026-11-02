@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -28,7 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.vasyl.survivalai.core.common.model.ChatMode
@@ -242,6 +247,8 @@ fun MainSettingsScreen(
                         label = "Username",
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { viewModel.updateMeshUsername(meshUsername) }),
                     )
                     Text(
                         text = "Used for messages, discovery, QR exchange, contacts, and map labels.",
@@ -320,8 +327,9 @@ fun MainSettingsScreen(
             AppSection(title = "About") {
                 AppRow(
                     title = "Details",
-                    summary = "Version, device and catalog source.",
+                    summary = "Version, device and download source.",
                     onClick = { showDetails = !showDetails },
+                    modifier = Modifier.semantics { stateDescription = if (showDetails) "Expanded" else "Collapsed" },
                     trailing = {
                         Text(
                             text = if (showDetails) "Hide" else "Show",

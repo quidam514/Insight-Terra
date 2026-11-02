@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.vasyl.survivalai.feature.settings
 
 /** Developer-facing facts shown behind the Details row in Settings. Blank or zero values are left out. */

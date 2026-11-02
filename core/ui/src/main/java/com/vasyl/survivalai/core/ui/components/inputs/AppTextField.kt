@@ -3,12 +3,15 @@ package com.vasyl.survivalai.core.ui.components.inputs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vasyl.survivalai.core.ui.theme.AppAccent
 import com.vasyl.survivalai.core.ui.theme.AppBorder
@@ -17,8 +20,13 @@ import com.vasyl.survivalai.core.ui.theme.AppSurface
 import com.vasyl.survivalai.core.ui.theme.AppText
 import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 
-/** Text input with its label above the field; the border turns Danger only when [isError]. */
+/**
+ * Text input with its label above the field; the border turns Danger only when [isError]. The label
+ * and field share one semantics node, so TalkBack announces the label together with the value.
+ * A field with a trailing action keeps separate nodes so that the action stays reachable.
+ */
 @Composable
+@Suppress("LongParameterList")
 fun AppTextField(
     value: String,
     onValueChange: (String) -> Unit,
@@ -31,8 +39,13 @@ fun AppTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     isError: Boolean = false,
     trailingIcon: (@Composable () -> Unit)? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = modifier.semantics(mergeDescendants = trailingIcon == null) {},
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
@@ -54,6 +67,8 @@ fun AppTextField(
                 }
             },
             trailingIcon = trailingIcon,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             singleLine = singleLine,
             minLines = minLines,
             maxLines = maxLines,

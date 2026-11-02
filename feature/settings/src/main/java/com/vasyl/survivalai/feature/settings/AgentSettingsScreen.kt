@@ -28,6 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.vasyl.survivalai.core.common.model.AgentPersonaPreset
@@ -240,7 +242,7 @@ fun AgentSettingsScreen(
                 if (state.visionSupportPacks.isEmpty()) {
                     AppRow(
                         title = if (nativeVision) {
-                            "Native vision stays with the active agent model."
+                            "Native vision stays with the active Assistant model."
                         } else {
                             "No replacement model"
                         },
@@ -288,7 +290,7 @@ fun AgentSettingsScreen(
         item {
             AppSection(title = "Knowledge") {
                 AppSwitchRow(
-                    title = "Use Knowledge Vault in Agent",
+                    title = "Use Knowledge in Assistant",
                     summary = null,
                     checked = state.preferences.retrievalContextEnabled,
                     onCheckedChange = viewModel::setRetrievalContextEnabled,
@@ -332,6 +334,7 @@ fun AgentSettingsScreen(
                     title = "Runtime settings",
                     summary = "Sampling, context window and threads.",
                     onClick = { showAdvanced = !showAdvanced },
+                    modifier = Modifier.semantics { stateDescription = if (showAdvanced) "Expanded" else "Collapsed" },
                     trailing = {
                         Text(
                             text = if (showAdvanced) "Hide" else "Show",
@@ -491,7 +494,7 @@ fun AgentSettingsScreen(
 
         item {
             AppButton(
-                text = "Save agent",
+                text = "Save Assistant",
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     val currentAgentId = state.selectedAgentId

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -205,6 +206,7 @@ fun OnboardingScreen(
                 onRetryItem = actions.onRetryItem,
             )
         }
+        HorizontalDivider(color = AppBorder)
         OnboardingFooter(
             completedCount = completedCount,
             totalCount = totalCount,
@@ -238,6 +240,7 @@ private fun OnboardingFooter(
                 .height(1.dp),
             color = AppAccent,
             trackColor = AppBorder,
+            drawStopIndicator = {},
         )
         Text(
             text = if (allComplete) "Setup complete" else "$completedCount of $totalCount components ready",
@@ -379,8 +382,17 @@ private fun ProvisioningSection(
             AppRow(
                 title = titleForItem(item),
                 summary = subtitleForItem(item),
-                onClick = if (item.retryAvailable) ({ onRetryItem(item.id) }) else null,
-                trailing = { AppBadge(text = chipLabel, tone = chipTone) },
+                trailing = {
+                    if (item.status == ProvisioningItemStatus.Failed && item.retryAvailable) {
+                        AppButton(
+                            text = "Retry",
+                            onClick = { onRetryItem(item.id) },
+                            style = AppButtonStyle.Secondary,
+                        )
+                    } else {
+                        AppBadge(text = chipLabel, tone = chipTone)
+                    }
+                },
             )
         }
     }
@@ -402,7 +414,7 @@ private fun chipForItem(item: ProvisioningItemUiModel): Pair<String, AppBadgeTon
     -> "${(item.progress.coerceIn(0f, 1f) * PERCENT).toInt()}%" to AppBadgeTone.Neutral
     ProvisioningItemStatus.Complete -> "Ready" to AppBadgeTone.Neutral
     ProvisioningItemStatus.Skipped -> "Skipped" to AppBadgeTone.Neutral
-    ProvisioningItemStatus.Failed -> "Retry" to AppBadgeTone.Danger
+    ProvisioningItemStatus.Failed -> "Failed" to AppBadgeTone.Danger
 }
 
 private fun titleForItem(item: ProvisioningItemUiModel): String = when (item.id) {

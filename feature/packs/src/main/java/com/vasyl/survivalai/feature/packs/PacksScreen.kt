@@ -133,9 +133,11 @@ enum class CatalogContentState { Loading, Empty, Error, Ready }
 
 fun mergeCatalogError(storeError: String?, modelsError: String?): String? = storeError ?: modelsError
 
-/** A remote list failure matters even when installed items keep the screen non-empty. */
-fun remoteCatalogFailed(error: String?, loading: Boolean, remoteItemCount: Int): Boolean =
-    error != null && !loading && remoteItemCount == 0
+/**
+ * A remote list failure matters even when installed items keep the screen non-empty, and even when
+ * only one of the two catalogs failed and the other still returned items.
+ */
+fun remoteCatalogFailed(error: String?, loading: Boolean): Boolean = error != null && !loading
 
 fun catalogSummaryVisible(state: CatalogContentState): Boolean = state == CatalogContentState.Ready
 
@@ -928,7 +930,10 @@ private fun File.deleteDownloadedPayload() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PacksScreen(viewModel: PacksViewModel = hiltViewModel()) {
+fun PacksScreen(
+    viewModel: PacksViewModel = hiltViewModel(),
+    onOpenStore: (() -> Unit)? = null,
+) {
     val uiState by viewModel.uiState.collectAsState()
     val spacing = LocalSpacing.current
     val context = LocalContext.current
@@ -1131,6 +1136,8 @@ fun PacksScreen(viewModel: PacksViewModel = hiltViewModel()) {
                             PackCategory.Maps -> "map package"
                         }
                     } file.",
+                    actionLabel = onOpenStore?.let { "Open Store" },
+                    onAction = onOpenStore,
                 )
             }
             CatalogContentState.Ready -> items(libraryPacks) { pack ->

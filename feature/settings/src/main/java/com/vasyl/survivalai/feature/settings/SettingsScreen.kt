@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.vasyl.survivalai.feature.settings
 
 import androidx.compose.runtime.Composable

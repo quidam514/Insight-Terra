@@ -668,10 +668,9 @@ class CompatibleModelCatalogUiLogicTest {
 
     @Test
     fun `remote catalog failure shows even when installed items exist`() {
-        assertTrue(remoteCatalogFailed(error = "offline", loading = false, remoteItemCount = 0))
-        assertFalse(remoteCatalogFailed(error = "offline", loading = true, remoteItemCount = 0))
-        assertFalse(remoteCatalogFailed(error = null, loading = false, remoteItemCount = 0))
-        assertFalse(remoteCatalogFailed(error = "offline", loading = false, remoteItemCount = 2))
+        assertTrue(remoteCatalogFailed(error = "offline", loading = false))
+        assertFalse(remoteCatalogFailed(error = "offline", loading = true))
+        assertFalse(remoteCatalogFailed(error = null, loading = false))
     }
 
     @Test

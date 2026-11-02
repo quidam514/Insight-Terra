@@ -133,10 +133,9 @@ internal fun settingsMapStorePackTypeLabel(pack: PackStoreSummary): String = whe
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Suppress("LongMethod", "CyclomaticComplexMethod", "UNUSED_PARAMETER")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 fun PackageStoreScreen(
     settingsViewModel: SettingsViewModel,
-    onBack: () -> Unit,
     packsViewModel: PacksViewModel = hiltViewModel(),
 ) {
     val uiState by packsViewModel.uiState.collectAsState()
@@ -248,7 +247,9 @@ fun PackageStoreScreen(
         error = uiState.catalogError.takeIf { uiState.storePacks.isEmpty() && uiState.compatibleModels.isEmpty() },
         itemCount = catalogItemCount,
     )
-    fun countLabel(count: Int): String? = if (catalogLoading) null else "$count available"
+    val remoteFailed = remoteCatalogFailed(error = uiState.catalogError, loading = catalogLoading)
+    // An empty count beside the failure banner would read as "nothing exists", so it stays hidden.
+    fun countLabel(count: Int): String? = if (catalogLoading || (remoteFailed && count == 0)) null else "$count available"
 
     AppContentColumn {
         item {
@@ -276,12 +277,7 @@ fun PackageStoreScreen(
                 )
             }
             CatalogContentState.Ready -> {
-                if (remoteCatalogFailed(
-                        error = uiState.catalogError,
-                        loading = catalogLoading,
-                        remoteItemCount = uiState.storePacks.size + uiState.compatibleModels.size,
-                    )
-                ) {
+                if (remoteFailed) {
                     item {
                         AppBanner(
                             text = "Could not load the online catalog. Installed items are still available.",

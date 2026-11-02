@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -45,21 +44,27 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavHostController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import com.vasyl.survivalai.R
+import com.vasyl.survivalai.app.home.HomeScreen
+import com.vasyl.survivalai.app.home.homeRoute
+import com.vasyl.survivalai.core.common.model.SupportedModelFamily
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
 import com.vasyl.survivalai.core.data.repository.AgentRepository
 import com.vasyl.survivalai.core.data.repository.MapPackLifecycleManager
-import com.vasyl.survivalai.core.common.model.SupportedModelFamily
 import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
 import com.vasyl.survivalai.core.ui.components.AppBadge
 import com.vasyl.survivalai.core.ui.components.AppBadgeTone
@@ -71,31 +76,29 @@ import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import com.vasyl.survivalai.core.ui.theme.AppTheme
 import com.vasyl.survivalai.feature.chat.ChatScreen
 import com.vasyl.survivalai.feature.chat.chatRoute
+import com.vasyl.survivalai.feature.maps.MapsScreen
+import com.vasyl.survivalai.feature.maps.mapsFullscreenRoute
+import com.vasyl.survivalai.feature.maps.mapsRoute
 import com.vasyl.survivalai.feature.meshchat.MeshRoutes
+import com.vasyl.survivalai.feature.meshchat.meshChatRoute
 import com.vasyl.survivalai.feature.meshchat.ui.MeshChatScreen
 import com.vasyl.survivalai.feature.meshchat.ui.MeshConversationScreen
 import com.vasyl.survivalai.feature.meshchat.ui.MeshSettingsScreen
 import com.vasyl.survivalai.feature.meshchat.ui.NearbyPeersScreen
-import com.vasyl.survivalai.feature.meshchat.meshChatRoute
-import com.vasyl.survivalai.app.home.HomeScreen
-import com.vasyl.survivalai.app.home.homeRoute
-import com.vasyl.survivalai.feature.maps.MapsScreen
-import com.vasyl.survivalai.feature.maps.mapsFullscreenRoute
-import com.vasyl.survivalai.feature.maps.mapsRoute
 import com.vasyl.survivalai.feature.onboarding.OnboardingRoute
 import com.vasyl.survivalai.feature.packs.InsightStoreScreen
 import com.vasyl.survivalai.feature.packs.PacksScreen
 import com.vasyl.survivalai.feature.packs.insightStoreRoute
 import com.vasyl.survivalai.feature.packs.packsRoute
-import com.vasyl.survivalai.feature.settings.SettingsScreen
-import com.vasyl.survivalai.feature.settings.PackageStoreScreen
-import com.vasyl.survivalai.feature.settings.settingsRoute
-import com.vasyl.survivalai.feature.settings.MapsSettingsScreen
 import com.vasyl.survivalai.feature.settings.AgentSettingsScreen
+import com.vasyl.survivalai.feature.settings.MapsSettingsScreen
+import com.vasyl.survivalai.feature.settings.PackageStoreScreen
 import com.vasyl.survivalai.feature.settings.SETTINGS_AGENT_ROUTE
 import com.vasyl.survivalai.feature.settings.SETTINGS_MAPS_ROUTE
 import com.vasyl.survivalai.feature.settings.SETTINGS_PACKAGE_STORE_ROUTE
+import com.vasyl.survivalai.feature.settings.SettingsScreen
 import com.vasyl.survivalai.feature.settings.SettingsViewModel
+import com.vasyl.survivalai.feature.settings.settingsRoute
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
@@ -104,7 +107,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import com.vasyl.survivalai.R
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -398,7 +400,7 @@ private fun SurvivalShell(setupReady: Boolean) {
                 }
                 composable(SETTINGS_AGENT_ROUTE) { entry ->
                     // Shared with the Settings root so edits survive moving between its pages.
-                    val settingsEntry = remember(entry) { navController.getBackStackEntry(settingsRoute) }
+                    val settingsEntry = remember(entry) { navController.backStackEntryOr(settingsRoute, entry) }
                     AgentSettingsScreen(
                         viewModel = hiltViewModel(settingsEntry),
                         onBack = navController::navigateUpIfResumed,
@@ -406,7 +408,7 @@ private fun SurvivalShell(setupReady: Boolean) {
                     )
                 }
                 composable(SETTINGS_MAPS_ROUTE) { entry ->
-                    val settingsEntry = remember(entry) { navController.getBackStackEntry(settingsRoute) }
+                    val settingsEntry = remember(entry) { navController.backStackEntryOr(settingsRoute, entry) }
                     MapsSettingsScreen(
                         viewModel = hiltViewModel(settingsEntry),
                         onBack = navController::navigateUpIfResumed,
@@ -414,17 +416,18 @@ private fun SurvivalShell(setupReady: Boolean) {
                 }
                 composable(SETTINGS_PACKAGE_STORE_ROUTE) {
                     val settingsViewModel: SettingsViewModel = hiltViewModel()
-                    PackageStoreScreen(
-                        settingsViewModel = settingsViewModel,
-                        onBack = navController::navigateUpIfResumed,
-                    )
+                    PackageStoreScreen(settingsViewModel = settingsViewModel)
                 }
-                composable(packsRoute) { PacksScreen() }
+                composable(packsRoute) { PacksScreen(onOpenStore = { navigateTo(insightStoreRoute) }) }
                 composable(insightStoreRoute) { InsightStoreScreen() }
             }
         }
     }
 }
+
+/** The entry for [route] if it is on the back stack, otherwise [fallback], so deep links never crash. */
+internal fun NavController.backStackEntryOr(route: String, fallback: NavBackStackEntry): NavBackStackEntry =
+    runCatching { getBackStackEntry(route) }.getOrDefault(fallback)
 
 internal fun isSetupReady(
     modelRequirementSatisfied: Boolean,
