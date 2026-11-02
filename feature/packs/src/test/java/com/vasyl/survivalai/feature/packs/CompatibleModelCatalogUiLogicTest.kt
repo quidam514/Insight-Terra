@@ -659,6 +659,29 @@ class CompatibleModelCatalogUiLogicTest {
         assertEquals(CatalogContentState.Ready, catalogContentState(loading = false, error = null, itemCount = 1))
     }
 
+    @Test
+    fun `merge catalog error prefers the store error and keeps either one`() {
+        assertEquals("store", mergeCatalogError("store", "models"))
+        assertEquals("models", mergeCatalogError(null, "models"))
+        assertEquals(null, mergeCatalogError(null, null))
+    }
+
+    @Test
+    fun `remote catalog failure shows even when installed items exist`() {
+        assertTrue(remoteCatalogFailed(error = "offline", loading = false, remoteItemCount = 0))
+        assertFalse(remoteCatalogFailed(error = "offline", loading = true, remoteItemCount = 0))
+        assertFalse(remoteCatalogFailed(error = null, loading = false, remoteItemCount = 0))
+        assertFalse(remoteCatalogFailed(error = "offline", loading = false, remoteItemCount = 2))
+    }
+
+    @Test
+    fun `category summaries only show once the catalog is ready`() {
+        assertTrue(catalogSummaryVisible(CatalogContentState.Ready))
+        assertFalse(catalogSummaryVisible(CatalogContentState.Loading))
+        assertFalse(catalogSummaryVisible(CatalogContentState.Empty))
+        assertFalse(catalogSummaryVisible(CatalogContentState.Error))
+    }
+
     private fun hardwareProfile(): HardwareProfile = HardwareProfile(
         totalRamGb = 12.0,
         availableRamGb = 7.0,

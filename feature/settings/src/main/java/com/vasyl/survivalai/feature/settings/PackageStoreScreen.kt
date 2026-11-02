@@ -60,6 +60,7 @@ import com.vasyl.survivalai.core.common.model.PackUploadType
 import com.vasyl.survivalai.core.common.model.toReadableSize
 import com.vasyl.survivalai.core.ui.components.AppBadge
 import com.vasyl.survivalai.core.ui.components.AppBadgeTone
+import com.vasyl.survivalai.core.ui.components.AppBanner
 import com.vasyl.survivalai.core.ui.components.AppButton
 import com.vasyl.survivalai.core.ui.components.AppButtonStyle
 import com.vasyl.survivalai.core.ui.components.AppContentColumn
@@ -80,6 +81,7 @@ import com.vasyl.survivalai.feature.packs.MapSourceSelectorState
 import com.vasyl.survivalai.feature.packs.PacksUiState
 import com.vasyl.survivalai.feature.packs.PacksViewModel
 import com.vasyl.survivalai.feature.packs.catalogContentState
+import com.vasyl.survivalai.feature.packs.remoteCatalogFailed
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -243,7 +245,7 @@ fun PackageStoreScreen(
         filteredMapPacks.size + filteredKnowledgePacks.size + installedCount
     val contentState = catalogContentState(
         loading = catalogLoading,
-        error = uiState.message.takeIf { uiState.storePacks.isEmpty() && uiState.compatibleModels.isEmpty() },
+        error = uiState.catalogError.takeIf { uiState.storePacks.isEmpty() && uiState.compatibleModels.isEmpty() },
         itemCount = catalogItemCount,
     )
     fun countLabel(count: Int): String? = if (catalogLoading) null else "$count available"
@@ -260,7 +262,7 @@ fun PackageStoreScreen(
             CatalogContentState.Loading -> item { AppLoadingState() }
             CatalogContentState.Error -> item {
                 AppErrorState(
-                    message = uiState.message ?: "Could not load the package catalog.",
+                    message = uiState.catalogError ?: "Could not load the package catalog.",
                     onRetry = {
                         packsViewModel.clearMessage()
                         packsViewModel.refreshStoreCatalog()
@@ -274,6 +276,25 @@ fun PackageStoreScreen(
                 )
             }
             CatalogContentState.Ready -> {
+                if (remoteCatalogFailed(
+                        error = uiState.catalogError,
+                        loading = catalogLoading,
+                        remoteItemCount = uiState.storePacks.size + uiState.compatibleModels.size,
+                    )
+                ) {
+                    item {
+                        AppBanner(
+                            text = "Could not load the online catalog. Installed items are still available.",
+                            tone = AppBadgeTone.Warning,
+                            actionLabel = "Retry",
+                            onAction = {
+                                packsViewModel.clearMessage()
+                                packsViewModel.refreshStoreCatalog()
+                                packsViewModel.refreshCompatibleModelCatalog(forceRefresh = true)
+                            },
+                        )
+                    }
+                }
                 item {
                     PackageSectionHeader(
                         title = "Assistant models",

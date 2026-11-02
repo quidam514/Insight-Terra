@@ -131,6 +131,14 @@ private const val packsViewModelTag = "PacksViewModel"
 /** What a catalog list should show: a spinner only while there is nothing yet, never a false empty. */
 enum class CatalogContentState { Loading, Empty, Error, Ready }
 
+fun mergeCatalogError(storeError: String?, modelsError: String?): String? = storeError ?: modelsError
+
+/** A remote list failure matters even when installed items keep the screen non-empty. */
+fun remoteCatalogFailed(error: String?, loading: Boolean, remoteItemCount: Int): Boolean =
+    error != null && !loading && remoteItemCount == 0
+
+fun catalogSummaryVisible(state: CatalogContentState): Boolean = state == CatalogContentState.Ready
+
 fun catalogContentState(loading: Boolean, error: String?, itemCount: Int): CatalogContentState = when {
     itemCount > 0 -> CatalogContentState.Ready
     loading -> CatalogContentState.Loading
@@ -149,6 +157,7 @@ data class PacksUiState(
     val agents: List<AgentSummary> = emptyList(),
     val hardwareProfile: HardwareProfile? = null,
     val packsLoaded: Boolean = false,
+    val catalogError: String? = null,
     val loadingStoreCatalog: Boolean = true,
     val loadingCompatibleModels: Boolean = true,
     val compatibleModelDetail: CompatibleModelDetailState? = null,
@@ -234,6 +243,8 @@ class PacksViewModel @Inject constructor(
     private val downloadProgressByPackId = MutableStateFlow<Map<String, Float>>(emptyMap())
     private val removingPackIds = MutableStateFlow<Set<String>>(emptySet())
     private val message = MutableStateFlow<String?>(null)
+    private val storeCatalogError = MutableStateFlow<String?>(null)
+    private val compatibleCatalogError = MutableStateFlow<String?>(null)
     private val activeDownloadJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
 
     private data class PackStoreUiState(
@@ -253,6 +264,7 @@ class PacksViewModel @Inject constructor(
         val downloadProgressByPackId: Map<String, Float>,
         val removingPackIds: Set<String>,
         val message: String?,
+        val catalogError: String?,
     )
 
     private data class CompatibleCatalogState(
@@ -260,6 +272,7 @@ class PacksViewModel @Inject constructor(
         val defaultCompatibleModels: List<CompatibleModelSummary>,
         val loadingCompatibleModels: Boolean,
         val compatibleModelDetail: CompatibleModelDetailState?,
+        val catalogError: String?,
     )
 
     private val compatibleCatalogState = combine(
@@ -267,12 +280,14 @@ class PacksViewModel @Inject constructor(
         defaultCompatibleModels,
         loadingCompatibleModels,
         compatibleModelDetail,
-    ) { compatibleModels, defaultCompatibleModels, loadingCompatibleModels, compatibleModelDetail ->
+        compatibleCatalogError,
+    ) { compatibleModels, defaultCompatibleModels, loadingCompatibleModels, compatibleModelDetail, compatibleError ->
         CompatibleCatalogState(
             compatibleModels = compatibleModels,
             defaultCompatibleModels = defaultCompatibleModels,
             loadingCompatibleModels = loadingCompatibleModels,
             compatibleModelDetail = compatibleModelDetail,
+            catalogError = compatibleError,
         )
     }
 
@@ -281,7 +296,8 @@ class PacksViewModel @Inject constructor(
         packageStoreRepository.sourceStatus,
         loadingStoreCatalog,
         compatibleCatalogState,
-    ) { storePacks, packageStoreSourceStatus, loadingStoreCatalog, compatibleCatalogState ->
+        storeCatalogError,
+    ) { storePacks, packageStoreSourceStatus, loadingStoreCatalog, compatibleCatalogState, storeError ->
         RemoteCatalogState(
             storePacks = storePacks,
             packageStoreSourceStatus = packageStoreSourceStatus,
@@ -290,6 +306,7 @@ class PacksViewModel @Inject constructor(
             defaultCompatibleModels = compatibleCatalogState.defaultCompatibleModels,
             loadingCompatibleModels = compatibleCatalogState.loadingCompatibleModels,
             compatibleModelDetail = compatibleCatalogState.compatibleModelDetail,
+            catalogError = mergeCatalogError(storeError, compatibleCatalogState.catalogError),
         )
     }
 
@@ -301,6 +318,7 @@ class PacksViewModel @Inject constructor(
         val defaultCompatibleModels: List<CompatibleModelSummary>,
         val loadingCompatibleModels: Boolean,
         val compatibleModelDetail: CompatibleModelDetailState?,
+        val catalogError: String?,
     )
 
     private val selectionState = combine(
@@ -350,6 +368,7 @@ class PacksViewModel @Inject constructor(
             downloadProgressByPackId = emptyMap(),
             removingPackIds = emptySet(),
             message = null,
+            catalogError = remoteCatalogState.catalogError,
         )
     }
 
@@ -400,6 +419,7 @@ class PacksViewModel @Inject constructor(
             agents = agents,
             hardwareProfile = hardware,
             packsLoaded = true,
+            catalogError = packStoreUiState.catalogError,
             loadingStoreCatalog = packStoreUiState.loadingStoreCatalog,
             loadingCompatibleModels = packStoreUiState.loadingCompatibleModels,
             compatibleModelDetail = packStoreUiState.compatibleModelDetail,
@@ -466,8 +486,11 @@ class PacksViewModel @Inject constructor(
                 }
             }.onSuccess { catalog ->
                 compatibleModels.value = catalog
+                compatibleCatalogError.value = null
             }.onFailure { throwable ->
-                message.value = throwable.message ?: "Compatible Hugging Face model refresh failed."
+                val failure = throwable.message ?: "Compatible Hugging Face model refresh failed."
+                compatibleCatalogError.value = failure
+                message.value = failure
             }
             loadingCompatibleModels.value = false
         }
@@ -497,8 +520,11 @@ class PacksViewModel @Inject constructor(
                 packageStoreRepository.fetchCatalog()
             }.onSuccess { catalog ->
                 storePacks.value = catalog
+                storeCatalogError.value = null
             }.onFailure { throwable ->
-                message.value = throwable.message ?: "INSIGHT TERRA Package Store refresh failed."
+                val failure = throwable.message ?: "INSIGHT TERRA Package Store refresh failed."
+                storeCatalogError.value = failure
+                message.value = failure
             }
             loadingStoreCatalog.value = false
         }
@@ -1665,10 +1691,19 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
         val storePacks = uiState.storePacks.filter { it.category == selectedCategory }
         val storeState = catalogContentState(
             loading = uiState.loadingStoreCatalog,
-            error = uiState.message.takeIf { uiState.storePacks.isEmpty() },
+            error = uiState.catalogError.takeIf { uiState.storePacks.isEmpty() },
             itemCount = storePacks.size,
         )
-        item {
+        val summaryState = if (selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.HuggingFace) {
+            catalogContentState(
+                loading = uiState.loadingCompatibleModels,
+                error = uiState.catalogError,
+                itemCount = benchmarkCatalog.size,
+            )
+        } else {
+            storeState
+        }
+        if (catalogSummaryVisible(summaryState)) item {
             when {
                 selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.Published -> {
                     PackCard(
@@ -1866,7 +1901,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
             }
             val compatibleState = catalogContentState(
                 loading = uiState.loadingCompatibleModels,
-                error = uiState.message.takeIf { uiState.compatibleModels.isEmpty() },
+                error = uiState.catalogError.takeIf { uiState.compatibleModels.isEmpty() },
                 itemCount = compatibleModels.size,
             )
             if (compatibleState != CatalogContentState.Ready) {
@@ -1878,7 +1913,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                         } else {
                             "No compatible models found for this search. Broaden the query or reset a filter."
                         },
-                        errorMessage = uiState.message ?: "Could not load compatible models.",
+                        errorMessage = uiState.catalogError ?: "Could not load compatible models.",
                         onRetry = {
                             viewModel.clearMessage()
                             viewModel.refreshCompatibleModelCatalog(forceRefresh = true)
@@ -1916,7 +1951,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                 CatalogStateBlock(
                     state = storeState,
                     emptyMessage = "No packages are published in this section yet.",
-                    errorMessage = uiState.message ?: "Could not load the package catalog.",
+                    errorMessage = uiState.catalogError ?: "Could not load the package catalog.",
                     onRetry = {
                         viewModel.clearMessage()
                         viewModel.refreshStoreCatalog()
