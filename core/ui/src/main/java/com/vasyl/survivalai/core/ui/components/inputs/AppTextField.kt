@@ -30,6 +30,7 @@ fun AppTextField(
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     isError: Boolean = false,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -52,6 +53,7 @@ fun AppTextField(
                     )
                 }
             },
+            trailingIcon = trailingIcon,
             singleLine = singleLine,
             minLines = minLines,
             maxLines = maxLines,

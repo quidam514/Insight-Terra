@@ -85,7 +85,5 @@ class UiConsistencyTest {
         "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/transport/nostr/NostrMeshBridge.kt",
         "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/ui/MeshScreens.kt",
         "feature/onboarding/src/main/java/com/vasyl/survivalai/feature/onboarding/OnboardingScreen.kt",
-        "feature/packs/src/main/java/com/vasyl/survivalai/feature/packs/PacksScreen.kt",
-        "feature/settings/src/main/java/com/vasyl/survivalai/feature/settings/PackageStoreScreen.kt",
     )
 }

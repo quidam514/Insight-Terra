@@ -644,6 +644,21 @@ class CompatibleModelCatalogUiLogicTest {
         recommendationReason = "reason",
     )
 
+    @Test
+    fun `catalog content state shows loading only while there is nothing to show`() {
+        assertEquals(CatalogContentState.Loading, catalogContentState(loading = true, error = null, itemCount = 0))
+        assertEquals(CatalogContentState.Loading, catalogContentState(loading = true, error = "offline", itemCount = 0))
+        assertEquals(CatalogContentState.Ready, catalogContentState(loading = true, error = null, itemCount = 2))
+    }
+
+    @Test
+    fun `catalog content state separates empty error and ready`() {
+        assertEquals(CatalogContentState.Empty, catalogContentState(loading = false, error = null, itemCount = 0))
+        assertEquals(CatalogContentState.Error, catalogContentState(loading = false, error = "offline", itemCount = 0))
+        assertEquals(CatalogContentState.Ready, catalogContentState(loading = false, error = "offline", itemCount = 3))
+        assertEquals(CatalogContentState.Ready, catalogContentState(loading = false, error = null, itemCount = 1))
+    }
+
     private fun hardwareProfile(): HardwareProfile = HardwareProfile(
         totalRamGb = 12.0,
         availableRamGb = 7.0,
