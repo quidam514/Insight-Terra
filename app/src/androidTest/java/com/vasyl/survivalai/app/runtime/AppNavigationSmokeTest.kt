@@ -163,9 +163,7 @@ class AppNavigationSmokeTest {
         composeRule.onNodeWithTag("home_chip_OpenCatalog", useUnmergedTree = true).performClick()
         waitForText("Store")
 
-        composeRule.onAllNodesWithContentDescription("Home", useUnmergedTree = true)
-            .onFirst()
-            .performClick()
+        composeRule.onNodeWithTag("bottom_nav_home").performClick()
         waitForShellEntry()
 
         composeRule.onNodeWithTag("home_chip_OpenLibrary", useUnmergedTree = true).performClick()

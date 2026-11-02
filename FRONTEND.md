@@ -22,6 +22,14 @@ Secondary routes:
 - `insight-store`
 - `settings/package-store`
 
+## Navigation Behaviour
+
+- Switching tabs restores that tab's saved stack. Re-tapping the selected tab returns to its root.
+- Every non-tab route stacks on the current tab, so Back returns to the caller. Library and Store keep the tab they were opened from selected.
+- Tab routes show the logo in the top bar; nested routes show a back arrow in its place.
+- The `NavHost` owns system back. Do not add a shell-level `BackHandler`.
+- Use `navigateUpIfResumed` for on-screen back actions so a double tap pops one screen.
+
 ## Shell Chrome Rules
 
 Defined in `app/src/main/java/com/vasyl/survivalai/app/MainActivity.kt`:

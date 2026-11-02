@@ -1,11 +1,13 @@
 package com.vasyl.survivalai.app
 
 import android.os.Bundle
-import androidx.activity.compose.BackHandler
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,12 +41,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -59,6 +65,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
@@ -73,8 +80,6 @@ import com.vasyl.survivalai.core.ui.theme.ConsolePrimary
 import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
 import com.vasyl.survivalai.core.ui.theme.TerraBase
 import com.vasyl.survivalai.core.ui.theme.TerraBorder
-import com.vasyl.survivalai.core.ui.theme.TerraLogoGradientEnd
-import com.vasyl.survivalai.core.ui.theme.TerraLogoGradientStart
 import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
 import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
 import com.vasyl.survivalai.core.ui.theme.TerraWarn
@@ -156,10 +161,28 @@ internal enum class NavigationRouteMode {
 internal fun routeBelongsToRootFamily(route: String?, rootRoute: String): Boolean =
     route == rootRoute || route?.startsWith("$rootRoute/") == true
 
-internal fun navigationModeForRoute(route: String): NavigationRouteMode = when (route) {
-    mapsFullscreenRoute -> NavigationRouteMode.Stack
-    else -> NavigationRouteMode.Root
+internal enum class TabTapAction {
+    None,
+    PopToRoot,
+    Switch,
 }
+
+private val shellTabRoutes = listOf(homeRoute, chatRoute, meshChatRoute, mapsRoute, settingsRoute)
+
+internal fun navigationModeForRoute(route: String): NavigationRouteMode =
+    if (route in shellTabRoutes) NavigationRouteMode.Root else NavigationRouteMode.Stack
+
+/** Library and Store have no tab of their own, so they stay under the tab they were opened from. */
+internal fun selectedTabForRoute(route: String?, lastTab: String): String =
+    shellTabRoutes.firstOrNull { tab -> routeBelongsToRootFamily(route, tab) } ?: lastTab
+
+internal fun tabTapActionFor(tab: String, currentRoute: String?, selectedTab: String): TabTapAction = when {
+    tab == currentRoute -> TabTapAction.None
+    tab == selectedTab -> TabTapAction.PopToRoot
+    else -> TabTapAction.Switch
+}
+
+internal fun routeShowsBackArrow(route: String?): Boolean = route != null && route !in shellTabRoutes
 
 internal fun shellChromeStateForRoute(route: String?): ShellChromeState = when (route) {
     mapsFullscreenRoute -> ShellChromeState(
@@ -232,7 +255,15 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val canNavigateBack = navController.previousBackStackEntry != null
+    var lastTab by rememberSaveable { mutableStateOf(homeRoute) }
+    val selectedTab = selectedTabForRoute(currentRoute, lastTab)
+    SideEffect { lastTab = selectedTab }
+    var settingsReselections by rememberSaveable { mutableIntStateOf(0) }
+    val navigateTo: (String) -> Unit = { route ->
+        // A tab can restore a saved Library or Store screen, whose route does not identify the tab.
+        if (navigationModeForRoute(route) == NavigationRouteMode.Root) lastTab = route
+        navController.navigateToDestination(route)
+    }
     val shellChrome = remember(currentRoute) {
         shellChromeStateForRoute(currentRoute)
     }
@@ -242,10 +273,6 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
         add(BottomDestination(meshChatRoute, stringResource(R.string.destination_mesh), Icons.Outlined.Forum))
         add(BottomDestination(mapsRoute, stringResource(R.string.destination_maps), Icons.Outlined.Map))
         add(BottomDestination(settingsRoute, stringResource(R.string.destination_settings), Icons.Outlined.Settings))
-    }
-
-    BackHandler(enabled = canNavigateBack) {
-        navController.navigateUp()
     }
 
     Box(
@@ -262,9 +289,7 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
                     InsightTerraTopBar(
                         currentRoute = currentRoute,
                         setupReady = uiState.setupReady,
-                        canNavigateBack = canNavigateBack,
-                        onNavigateBack = { navController.navigateUp() },
-                        onNavigateHome = { navController.navigateToDestination(homeRoute) },
+                        onNavigateBack = navController::navigateUpIfResumed,
                     )
                 }
             },
@@ -273,8 +298,18 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
             } else {
                 {
                     SurvivalBottomBar(
-                        navController = navController,
+                        selectedTab = selectedTab,
                         destinations = destinations,
+                        onTabClick = { tab ->
+                            val action = tabTapActionFor(tab, currentRoute, selectedTab)
+                            if (tab == settingsRoute && action != TabTapAction.Switch) settingsReselections++
+                            when (action) {
+                                TabTapAction.None -> Unit
+                                TabTapAction.PopToRoot ->
+                                    if (!navController.popBackStack(tab, inclusive = false)) navigateTo(tab)
+                                TabTapAction.Switch -> navigateTo(tab)
+                            }
+                        },
                     )
                 }
             },
@@ -288,34 +323,37 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
                     // Tell nested screens the Scaffold already handled these insets, otherwise their own
                     // navigationBarsPadding()/imePadding() would be added on top of the bottom bar.
                     .consumeWindowInsets(paddingValues),
+                // The old screen is gone before the new one appears, so their text never overlaps.
+                enterTransition = { fadeIn(tween(ScreenFadeInMillis, delayMillis = ScreenFadeOutMillis)) },
+                exitTransition = { fadeOut(tween(ScreenFadeOutMillis)) },
             ) {
                 composable(homeRoute) {
                     HomeScreen(
-                        onOpenChat = { navController.navigateToDestination(chatRoute) },
-                        onOpenMaps = { navController.navigateToDestination(mapsRoute) },
-                        onOpenLibrary = { navController.navigateToDestination(packsRoute) },
-                        onOpenCatalog = { navController.navigateToDestination(insightStoreRoute) },
-                        onOpenSettings = { navController.navigateToDestination(settingsRoute) },
+                        onOpenChat = { navigateTo(chatRoute) },
+                        onOpenMaps = { navigateTo(mapsRoute) },
+                        onOpenLibrary = { navigateTo(packsRoute) },
+                        onOpenCatalog = { navigateTo(insightStoreRoute) },
+                        onOpenSettings = { navigateTo(settingsRoute) },
                     )
                 }
                 composable(chatRoute) {
                     ChatScreen(
-                        onOpenSettings = { navController.navigateToDestination(settingsRoute) },
+                        onOpenSettings = { navigateTo(settingsRoute) },
                     )
                 }
                 composable(meshChatRoute) {
                     MeshChatScreen(
-                        onOpenNearby = { navController.navigate(MeshRoutes.nearby) },
-                        onOpenSettings = { navController.navigate(MeshRoutes.settings) },
+                        onOpenNearby = { navigateTo(MeshRoutes.nearby) },
+                        onOpenSettings = { navigateTo(MeshRoutes.settings) },
                         onOpenConversation = { conversationId ->
-                            navController.navigate(MeshRoutes.conversationRoute(conversationId))
+                            navigateTo(MeshRoutes.conversationRoute(conversationId))
                         },
                     )
                 }
                 composable(MeshRoutes.nearby) {
                     NearbyPeersScreen(
                         onOpenConversation = { conversationId ->
-                            navController.navigate(MeshRoutes.conversationRoute(conversationId))
+                            navigateTo(MeshRoutes.conversationRoute(conversationId))
                         },
                     )
                 }
@@ -327,31 +365,32 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
                 }
                 composable(mapsRoute) {
                     MapsScreen(
-                        onEnterFullscreen = { navController.navigateToDestination(mapsFullscreenRoute) },
-                        onOpenChat = { navController.navigateToDestination(chatRoute) },
-                        onOpenPacks = { navController.navigateToDestination(packsRoute) },
-                        onOpenInsightStore = { navController.navigateToDestination(insightStoreRoute) },
+                        onEnterFullscreen = { navigateTo(mapsFullscreenRoute) },
+                        onOpenChat = { navigateTo(chatRoute) },
+                        onOpenPacks = { navigateTo(packsRoute) },
+                        onOpenInsightStore = { navigateTo(insightStoreRoute) },
                     )
                 }
                 composable(mapsFullscreenRoute) {
                     MapsScreen(
                         fullscreen = true,
-                        onExitFullscreen = { navController.navigateUp() },
-                        onOpenChat = { navController.navigateToDestination(chatRoute) },
-                        onOpenPacks = { navController.navigateToDestination(packsRoute) },
-                        onOpenInsightStore = { navController.navigateToDestination(insightStoreRoute) },
+                        onExitFullscreen = navController::navigateUpIfResumed,
+                        onOpenChat = { navigateTo(chatRoute) },
+                        onOpenPacks = { navigateTo(packsRoute) },
+                        onOpenInsightStore = { navigateTo(insightStoreRoute) },
                     )
                 }
                 composable(settingsRoute) {
                     SettingsScreen(
-                        onOpenPackageStore = { navController.navigateToDestination(SETTINGS_PACKAGE_STORE_ROUTE) },
+                        onOpenPackageStore = { navigateTo(SETTINGS_PACKAGE_STORE_ROUTE) },
+                        reselectCount = settingsReselections,
                     )
                 }
                 composable(SETTINGS_PACKAGE_STORE_ROUTE) {
                     val settingsViewModel: SettingsViewModel = hiltViewModel()
                     PackageStoreScreen(
                         settingsViewModel = settingsViewModel,
-                        onBack = { navController.navigateUp() },
+                        onBack = navController::navigateUpIfResumed,
                     )
                 }
                 composable(packsRoute) { PacksScreen() }
@@ -410,9 +449,7 @@ private fun StartupLoadingSurface() {
 private fun InsightTerraTopBar(
     currentRoute: String?,
     setupReady: Boolean,
-    canNavigateBack: Boolean,
     onNavigateBack: () -> Unit,
-    onNavigateHome: () -> Unit,
 ) {
     Surface(
         color = TerraBase,
@@ -430,7 +467,17 @@ private fun InsightTerraTopBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            InsightTerraTopBarMark()
+            if (routeShowsBackArrow(currentRoute)) {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = TerraTextPrimary,
+                    )
+                }
+            } else {
+                InsightTerraTopBarMark()
+            }
             Text(
                 text = routeLabel(currentRoute),
                 style = MaterialTheme.typography.titleLarge,
@@ -442,33 +489,17 @@ private fun InsightTerraTopBar(
             routeStatusLabel(setupReady = setupReady)?.let { status ->
                 TopBarStatusPill(text = status)
             }
-            InsightTerraTopBarActions(
-                currentRoute = currentRoute,
-                canNavigateBack = canNavigateBack,
-                onNavigateBack = onNavigateBack,
-                onNavigateHome = onNavigateHome,
-            )
         }
     }
 }
 
 @Composable
 private fun InsightTerraTopBarMark() {
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .background(
-                Brush.linearGradient(listOf(TerraLogoGradientStart, TerraLogoGradientEnd)),
-                RoundedCornerShape(9.dp),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_launcher_brand),
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-        )
-    }
+    Image(
+        painter = painterResource(id = R.drawable.ic_launcher_brand),
+        contentDescription = null,
+        modifier = Modifier.size(32.dp),
+    )
 }
 
 @Composable
@@ -489,64 +520,11 @@ private fun TopBarStatusPill(text: String) {
 }
 
 @Composable
-private fun InsightTerraTopBarActions(
-    currentRoute: String?,
-    canNavigateBack: Boolean,
-    onNavigateBack: () -> Unit,
-    onNavigateHome: () -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (canNavigateBack) {
-            HeaderActionButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = stringResource(R.string.action_back),
-                onClick = onNavigateBack,
-            )
-        }
-        if (currentRoute != homeRoute) {
-            HeaderActionButton(
-                icon = Icons.Outlined.Home,
-                contentDescription = stringResource(R.string.action_home),
-                onClick = onNavigateHome,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeaderActionButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(14.dp),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        IconButton(onClick = onClick) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
-
-@Composable
 private fun SurvivalBottomBar(
-    navController: NavHostController,
+    selectedTab: String,
     destinations: List<BottomDestination>,
+    onTabClick: (String) -> Unit,
 ) {
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
-
     Column {
         HorizontalDivider(color = TerraBorder)
         NavigationBar(
@@ -556,8 +534,8 @@ private fun SurvivalBottomBar(
         ) {
             destinations.forEach { destination ->
                 NavigationBarItem(
-                    selected = routeBelongsToRootFamily(currentRoute, destination.route),
-                    onClick = { navController.navigateToDestination(destination.route) },
+                    selected = destination.route == selectedTab,
+                    onClick = { onTabClick(destination.route) },
                     icon = { Icon(imageVector = destination.icon, contentDescription = null) },
                     label = {
                         Text(
@@ -596,6 +574,14 @@ internal fun routeLabel(route: String?): String = when {
 /** Status chip for the top bar. Only shown while setup is incomplete; a ready app needs no badge. */
 internal fun routeStatusLabel(setupReady: Boolean): String? =
     if (setupReady) null else "Needs setup"
+
+private const val ScreenFadeOutMillis = 70
+private const val ScreenFadeInMillis = 150
+
+/** The entry only resumes once its transition ends, so a double tap cannot pop two screens. */
+private fun NavHostController.navigateUpIfResumed() {
+    if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navigateUp()
+}
 
 private fun NavHostController.navigateToDestination(route: String) {
     if (currentDestination?.route == route) return

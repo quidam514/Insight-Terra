@@ -2,9 +2,11 @@ package com.vasyl.survivalai.feature.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 
@@ -31,10 +33,19 @@ const val SETTINGS_PACKAGE_STORE_ROUTE = "settings/package-store"
 @Composable
 fun SettingsScreen(
     onOpenPackageStore: () -> Unit = {},
+    reselectCount: Int = 0,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
-    var destination by remember { mutableStateOf(SettingsDestination.Main) }
+    var destination by rememberSaveable { mutableStateOf(SettingsDestination.Main) }
+    var handledReselectCount by rememberSaveable { mutableIntStateOf(reselectCount) }
     val packageActions = settingsPackageActions(onOpenPackageStore = onOpenPackageStore)
+
+    LaunchedEffect(reselectCount) {
+        if (reselectCount != handledReselectCount) {
+            handledReselectCount = reselectCount
+            destination = SettingsDestination.Main
+        }
+    }
 
     BackHandler(enabled = destination != SettingsDestination.Main) {
         destination = SettingsDestination.Main
