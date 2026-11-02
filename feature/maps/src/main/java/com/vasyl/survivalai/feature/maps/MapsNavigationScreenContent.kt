@@ -20,6 +20,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -318,15 +323,21 @@ internal fun MapsNavigationScreenContent(
             onClick = { resetNorthUpRequestId += 1 },
         )
 
-        Column(
+        Surface(
+            color = ChromeSurface,
+            shape = RoundedCornerShape(8.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, ChromeBorder),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(top = 124.dp, end = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.End,
         ) {
             FloatingIconButton(
+                label = "Zoom in",
                 icon = {
                     Text(
                         text = "+",
@@ -342,6 +353,7 @@ internal fun MapsNavigationScreenContent(
                 },
             )
             FloatingIconButton(
+                label = "Zoom out",
                 icon = {
                     Text(
                         text = "-",
@@ -357,6 +369,7 @@ internal fun MapsNavigationScreenContent(
                 },
             )
             FloatingIconButton(
+                label = "Follow location",
                 active = uiState.followGps,
                 warning = locateControl.action != MapLocateControlAction.FollowGps,
                 icon = {
@@ -373,6 +386,7 @@ internal fun MapsNavigationScreenContent(
             )
             if (uiState.activeNavigationPlace != null) {
                 FloatingIconButton(
+                    label = "Show route overview",
                     icon = {
                         Text(
                             text = "Route",
@@ -385,6 +399,7 @@ internal fun MapsNavigationScreenContent(
                 )
             }
             FloatingIconButton(
+                label = if (uiState.headingUp) "Heading up, switch to north up" else "North up, switch to heading up",
                 active = uiState.headingUp,
                 warning = uiState.headingUp && uiState.activeNavigationPlace == null,
                 icon = {
@@ -407,6 +422,7 @@ internal fun MapsNavigationScreenContent(
                 },
             )
             FloatingIconButton(
+                label = "Toggle tilt",
                 icon = {
                     Text(
                         text = "Tilt",
@@ -423,6 +439,7 @@ internal fun MapsNavigationScreenContent(
                 },
             )
             FloatingIconButton(
+                label = "Open layers",
                 active = sheetExpanded,
                 icon = {
                     Icon(
@@ -434,6 +451,7 @@ internal fun MapsNavigationScreenContent(
                 onClick = { sheetExpanded = !sheetExpanded },
             )
             FloatingIconButton(
+                label = if (fullscreen) "Exit fullscreen" else "Open fullscreen",
                 icon = {
                     Icon(
                         imageVector = if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.OpenInFull,
@@ -443,6 +461,7 @@ internal fun MapsNavigationScreenContent(
                 },
                 onClick = if (fullscreen) onExitFullscreen else onEnterFullscreen,
             )
+        }
         }
 
         if (shouldShowBlockingMapOverlay(uiState.renderState, uiState.supportingOverlayPacks.isNotEmpty())) {
@@ -463,7 +482,7 @@ internal fun MapsNavigationScreenContent(
         uiState.message?.let { message ->
             Surface(
                 color = ChromeSnackbarSurface,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(
@@ -550,11 +569,11 @@ private fun MapFloatingSearchBar(
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
         color = ChromeSurface,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(14.dp))
+            .height(48.dp)
+            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(8.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -606,13 +625,16 @@ private fun MapFloatingSearchBar(
                 imageVector = if (query.isNotBlank()) Icons.Outlined.Clear else Icons.Outlined.Mic,
                 contentDescription = if (query.isNotBlank()) "Clear search" else "Voice search",
                 tint = SearchIconTint,
-                modifier = Modifier.clickable {
-                    if (query.isNotBlank()) {
-                        onClearQuery()
-                    } else {
-                        onExpandedChange(!expanded)
+                modifier = Modifier
+                    .size(48.dp)
+                    .clickable {
+                        if (query.isNotBlank()) {
+                            onClearQuery()
+                        } else {
+                            onExpandedChange(!expanded)
+                        }
                     }
-                },
+                    .padding(12.dp),
             )
         }
     }
@@ -628,9 +650,9 @@ private fun SearchResultDropdown(
 ) {
     Surface(
         color = ChromeSurface,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier
-            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(16.dp)),
+            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(12.dp)),
     ) {
         Column(
             modifier = Modifier
@@ -690,29 +712,22 @@ private fun SearchResultDropdown(
 
 @Composable
 private fun FloatingIconButton(
+    label: String,
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
     active: Boolean = false,
     warning: Boolean = false,
 ) {
-    Surface(
-        color = ChromeSurface,
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = when {
-                warning -> WarningBorder
-                active -> AccentColor.copy(alpha = 0.7f)
-                else -> ChromeBorder
-            },
-        ),
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(38.dp)
-            .clickable(onClick = onClick),
+            .size(48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (active) TerraSurface2 else Color.Transparent)
+            .semantics(mergeDescendants = true) { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            icon()
-        }
+        icon()
     }
 }
 
@@ -726,7 +741,7 @@ private fun iconTint(
 }
 
 private val ChromeSurface = TerraSurface
-private val ChromeResultSurface = TerraSurface2.copy(alpha = 0.7f)
+private val ChromeResultSurface = TerraSurface2
 private val ChromeBorder = TerraBorder
 private val ChromeSnackbarSurface = TerraSurface
 private val ChromeTextPrimary = TerraTextPrimary.copy(alpha = 0.87f)

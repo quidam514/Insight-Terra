@@ -20,6 +20,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,11 +50,12 @@ internal fun CompassWidget(
 
     Box(
         modifier = modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .size(48.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(ChromeSurface)
-            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick),
+            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(8.dp))
+            .semantics(mergeDescendants = true) { contentDescription = "Compass, reset to north" }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(

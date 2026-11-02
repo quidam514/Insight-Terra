@@ -2131,7 +2131,7 @@ private fun MapsScreenContent(
         ) {
             Surface(
                 color = TerraSurface,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
             ) {
                 Column(
@@ -2162,7 +2162,7 @@ private fun MapsScreenContent(
 
             Surface(
                 color = TerraSurface,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
             ) {
                 Column(
@@ -2189,7 +2189,7 @@ private fun MapsScreenContent(
 
             Surface(
                 color = TerraSurface,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -2223,7 +2223,7 @@ private fun MapsScreenContent(
                             uiState.recentSearches.forEach { result ->
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { viewModel.selectRecentSearch(result.place) },
@@ -2247,7 +2247,7 @@ private fun MapsScreenContent(
                             uiState.searchResults.forEach { result ->
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { viewModel.selectSearchResult(result.place) },
@@ -2289,7 +2289,7 @@ private fun MapsScreenContent(
         if (degradedLocationAccessState != null) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = spacing.md, top = spacing.md * 10),
@@ -2422,7 +2422,7 @@ private fun MapsScreenContent(
         if (fullscreen) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = spacing.md, vertical = spacing.md),
@@ -2492,7 +2492,7 @@ private fun MapsScreenContent(
                     uiState.activeNavigationPlace?.let { target ->
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -2579,7 +2579,7 @@ private fun MapsScreenContent(
                                                     } else {
                                                         MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                                                     },
-                                                    shape = RoundedCornerShape(16.dp),
+                                                    shape = RoundedCornerShape(12.dp),
                                                     modifier = Modifier.clickable {
                                                         viewModel.selectRouteAlternative(alternative.index)
                                                     },
@@ -2692,7 +2692,7 @@ private fun MapsScreenContent(
                     uiState.selectedPlace?.let { selectedPlace ->
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -2738,7 +2738,7 @@ private fun MapsScreenContent(
                                             } else {
                                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                                             },
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.clickable { viewModel.setRouteMode(mode) },
                                         ) {
                                             Text(
@@ -2919,7 +2919,7 @@ private fun MapsScreenContent(
                         if (uiState.savedTracks.isNotEmpty()) {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
@@ -2930,7 +2930,7 @@ private fun MapsScreenContent(
                                     uiState.savedTracks.take(4).forEach { track ->
                                         Surface(
                                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Column(
@@ -3038,7 +3038,7 @@ private fun MapsScreenContent(
                         uiState.regionalMapDownload?.let { selector ->
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
@@ -3069,7 +3069,7 @@ private fun MapsScreenContent(
                                                     } else {
                                                         MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                                                     },
-                                                    shape = RoundedCornerShape(18.dp),
+                                                    shape = RoundedCornerShape(12.dp),
                                                     modifier = Modifier.clickable {
                                                         viewModel.selectRegionalMapSourcePack(sourcePack.id)
                                                     },
@@ -3098,7 +3098,7 @@ private fun MapsScreenContent(
                                                         } else {
                                                             MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                                                         },
-                                                        shape = RoundedCornerShape(18.dp),
+                                                        shape = RoundedCornerShape(12.dp),
                                                         modifier = Modifier.clickable {
                                                             viewModel.selectRegionalMapGroup(group.label)
                                                         },
@@ -3130,7 +3130,7 @@ private fun MapsScreenContent(
                                                     } else {
                                                         MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                                                     },
-                                                    shape = RoundedCornerShape(16.dp),
+                                                    shape = RoundedCornerShape(12.dp),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .clickable { viewModel.selectRegionalMapOption(option.id) },
@@ -3276,7 +3276,7 @@ private fun MapsScreenContent(
                                         } else {
                                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                                         },
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.clickable { viewModel.activateMapPack(pack.id) },
                                     ) {
                                         Column(
@@ -3295,7 +3295,7 @@ private fun MapsScreenContent(
                         } else if (uiState.mapPacks.isNotEmpty()) {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
@@ -3321,7 +3321,7 @@ private fun MapsScreenContent(
                                         } else {
                                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                                         },
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.clickable {
                                             viewModel.setBookmarkCategoryFilter(null)
                                         },
@@ -3339,7 +3339,7 @@ private fun MapsScreenContent(
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                                             },
-                                            shape = RoundedCornerShape(18.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.clickable {
                                                 viewModel.setBookmarkCategoryFilter(category)
                                             },
@@ -3356,7 +3356,7 @@ private fun MapsScreenContent(
                                 uiState.visibleSavedLocations.take(3).forEach { location ->
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Column(
@@ -3400,7 +3400,7 @@ private fun MapsScreenContent(
                                 if (uiState.visibleSavedLocations.isEmpty()) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Text(
@@ -3437,7 +3437,7 @@ private fun MapsScreenContent(
                         uiState.selectedPackIssue?.let { issue ->
                             Surface(
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.74f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
@@ -3453,7 +3453,7 @@ private fun MapsScreenContent(
                     uiState.message?.let { message ->
                         Surface(
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -3891,7 +3891,7 @@ private fun FloatingMapAction(
     Surface(
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
         Text(
@@ -4230,7 +4230,7 @@ private fun CompactMapStatusChip(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.64f),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier,
     ) {
         Column(
@@ -4238,7 +4238,7 @@ private fun CompactMapStatusChip(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = label.uppercase(),
+                text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -4275,7 +4275,7 @@ internal fun MapStateOverlay(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier,
     ) {
         Column(
@@ -4283,7 +4283,7 @@ internal fun MapStateOverlay(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "OFFLINE MAP STATUS",
+                text = "Offline map status",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )

@@ -73,11 +73,6 @@ class UiConsistencyTest {
         "core/ui/src/main/java/com/vasyl/survivalai/core/ui/components/TerraVisuals.kt",
         "core/ui/src/main/java/com/vasyl/survivalai/core/ui/components/cards/FeatureCard.kt",
         "core/ui/src/main/java/com/vasyl/survivalai/core/ui/icons/AppIcons.kt",
-        "feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/CompassWidget.kt",
-        "feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsBottomSheet.kt",
-        "feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsNavigationScreenContent.kt",
-        "feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/MapsScreen.kt",
-        "feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/StatusPillRow.kt",
         "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/transport/nostr/NostrInternetTransportManager.kt",
         "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/transport/nostr/NostrMeshBridge.kt",
     )

@@ -12,6 +12,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import com.vasyl.survivalai.core.ui.components.AppButton
+import com.vasyl.survivalai.core.ui.components.AppButtonStyle
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -303,7 +310,7 @@ internal fun MapsBottomSheet(
 ) {
     Surface(
         color = SheetSurface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize(),
@@ -323,7 +330,7 @@ internal fun MapsBottomSheet(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(2.dp))
                         .background(SheetHandleColor)
                         .padding(horizontal = 22.dp, vertical = 3.dp),
                 )
@@ -504,7 +511,7 @@ private fun NavigationSummaryCard(
 ) {
     Surface(
         color = ActionSurface,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(12.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, ActionBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -566,7 +573,7 @@ private fun NavigationSummaryCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 navigation.routeModes.forEach { routeMode ->
-                    SheetChoiceChip(
+                    SheetChoiceTab(
                         label = routeMode.mode.label,
                         selected = routeMode.selected,
                         onClick = { onSetRouteMode(routeMode.mode) },
@@ -588,7 +595,7 @@ private fun NavigationSummaryCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         navigation.alternatives.forEach { alternative ->
-                            SheetChoiceChip(
+                            SheetChoiceTab(
                                 label = alternative.label,
                                 supportingText = alternative.detail,
                                 selected = alternative.isSelected,
@@ -660,7 +667,7 @@ private fun SheetFactsGrid(
                 rowFacts.forEach { fact ->
                     Surface(
                         color = ActionSurface,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(8.dp),
                         border = androidx.compose.foundation.BorderStroke(
                             width = 1.dp,
                             color = if (fact.accent) AccentColor.copy(alpha = 0.6f) else ActionBorder,
@@ -695,39 +702,39 @@ private fun SheetFactsGrid(
 }
 
 @Composable
-private fun SheetChoiceChip(
+private fun SheetChoiceTab(
     label: String,
     selected: Boolean,
     supportingText: String? = null,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = if (selected) AccentColor.copy(alpha = 0.18f) else ActionSurface,
-        shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (selected) AccentColor.copy(alpha = 0.7f) else ActionBorder,
-        ),
-        modifier = Modifier.clickable(onClick = onClick),
+    Column(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
+        Text(
+            text = label,
+            color = if (selected) AccentColor else SheetTextPrimary,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+        supportingText?.let {
             Text(
-                text = label,
-                color = if (selected) AccentColor else SheetTextPrimary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                text = it,
+                color = SheetTextSecondary,
+                fontSize = 12.sp,
             )
-            supportingText?.let {
-                Text(
-                    text = it,
-                    color = SheetTextSecondary,
-                    fontSize = 11.sp,
-                )
-            }
         }
+        Box(
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(if (selected) AccentColor else Color.Transparent),
+        )
     }
 }
 
@@ -736,20 +743,11 @@ private fun SheetSecondaryButton(
     label: String,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = ActionSurface,
-        shape = RoundedCornerShape(14.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, ActionBorder),
-        modifier = Modifier.clickable(onClick = onClick),
-    ) {
-        Text(
-            text = label,
-            color = SheetTextPrimary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-    }
+    AppButton(
+        text = label,
+        onClick = onClick,
+        style = AppButtonStyle.Secondary,
+    )
 }
 
 private val SheetSurface = TerraSurface
