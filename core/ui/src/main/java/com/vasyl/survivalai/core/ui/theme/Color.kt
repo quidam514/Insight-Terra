@@ -3,51 +3,79 @@ package com.vasyl.survivalai.core.ui.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import kotlin.math.pow
 
-val TerraBgBase = Color(0xFF13161C)
-val TerraBgSurface1 = Color(0xFF181C25)
-val TerraBgSurface2 = Color(0xFF1E2330)
-val TerraBgSurface3 = Color(0xFF232A3A)
-val TerraBgMidnight = Color(0xFF0D1420)
-val TerraBgForest = Color(0xFF0E1A18)
+val AppBackground = Color(0xFF121315)
+val AppSurface = Color(0xFF18191C)
+val AppRaised = Color(0xFF1F2023)
+val AppBorder = Color(0xFF2A2C30)
+val AppText = Color(0xFFE8E9EB)
+val AppTextSecondary = Color(0xFFA3A6AD)
+val AppAccent = Color(0xFF5DBB9A)
+val AppOnAccent = Color(0xFF0B1410)
+val AppWarning = Color(0xFFD9A441)
+val AppDanger = Color(0xFFE0605F)
+
+/** WCAG 2.x contrast ratio between two opaque colours, from 1.0 to 21.0. */
+internal fun contrastRatio(foreground: Color, background: Color): Double {
+    val a = relativeLuminance(foreground)
+    val b = relativeLuminance(background)
+    return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+}
+
+private fun relativeLuminance(color: Color): Double {
+    fun channel(value: Float): Double {
+        val v = value.toDouble()
+        return if (v <= 0.03928) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
+    }
+    return 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
+}
+
+// Legacy names below are aliases onto the calm tokens above and are removed in the last task.
+val TerraBgBase = AppBackground
+val TerraBgSurface1 = AppSurface
+val TerraBgSurface2 = AppRaised
+val TerraBgSurface3 = AppRaised
+val TerraBgMidnight = AppBackground
+val TerraBgForest = AppBackground
 
 val TerraBase = TerraBgBase
 val TerraSurface = TerraBgSurface1
 val TerraSurface2 = TerraBgSurface2
 val TerraSurface3 = TerraBgSurface3
-val TerraBorder = Color(0x17FFFFFF)
-val TerraBorderSubtle = Color(0x0FFFFFFF)
+val TerraBorder = AppBorder
+val TerraBorderSubtle = AppBorder
 
-val TerraAccent = Color(0xFF00E5A0)
-val TerraAccentDim = Color(0x2600E5A0)
-val TerraAccentRing = Color(0x4D00E5A0)
-val TerraAccentTealDim = Color(0xFF00B07A)
-val TerraAccentGlow = Color(0x2E00E5A0)
+val TerraAccent = AppAccent
+val TerraAccentDim = AppRaised
+val TerraAccentRing = AppBorder
+val TerraAccentTealDim = AppRaised
+val TerraAccentGlow = AppRaised
 
-val TerraWarn = Color(0xFFF5A623)
-val TerraWarnDim = Color(0x26F5A623)
-val TerraWarnRing = Color(0x40F5A623)
+val TerraWarn = AppWarning
+val TerraWarnDim = AppRaised
+val TerraWarnRing = AppBorder
 
-val TerraDanger = Color(0xFFFF4D6D)
-val TerraDangerDim = Color(0x21FF4D6D)
-val TerraDangerRing = Color(0x4DFF4D6D)
+val TerraDanger = AppDanger
+val TerraDangerDim = AppRaised
+val TerraDangerRing = AppBorder
 
-val TerraInfo = Color(0xFF3B9EFF)
-val TerraInfoDim = Color(0x263B9EFF)
-val TerraInfoRing = Color(0x403B9EFF)
-val TerraPurple = Color(0xFF9B6DFF)
-val TerraPurpleDim = Color(0x269B6DFF)
-val TerraPurpleRing = Color(0x409B6DFF)
-val TerraGold = Color(0xFFE8C56A)
-val TerraGoldDim = Color(0x1FE8C56A)
-val TerraGoldRing = Color(0x40E8C56A)
+val TerraInfo = AppTextSecondary
+val TerraInfoDim = AppRaised
+val TerraInfoRing = AppBorder
+val TerraPurple = AppTextSecondary
+val TerraPurpleDim = AppRaised
+val TerraPurpleRing = AppBorder
+val TerraGold = AppTextSecondary
+val TerraGoldDim = AppRaised
+val TerraGoldRing = AppBorder
 
-val TerraTextPrimary = Color(0xFFE8EDF5)
-val TerraTextSecondary = Color(0xFF8A94A8)
-val TerraTextMuted = Color(0xFF7F8AA3)
-val TerraOnAccent = Color(0xFF001A12)
-val TerraLogoGradientStart = Color(0xFF00E5A0)
-val TerraLogoGradientEnd = Color(0xFF00C4B4)
+val TerraTextPrimary = AppText
+val TerraTextSecondary = AppTextSecondary
+val TerraTextMuted = AppTextSecondary
+val TerraOnAccent = AppOnAccent
+val TerraLogoGradientStart = AppAccent
+val TerraLogoGradientEnd = AppAccent
 
 val BgDeep = TerraBgBase
 val BgCard = TerraSurface
@@ -96,13 +124,14 @@ val ConsoleOutlineSoft = TextMuted
 val ConsoleVariant = TextSecondary
 val ConsoleError = AccentRed
 
+
 val LightColors = lightColorScheme(
     primary = AccentTeal,
-    onPrimary = Color(0xFF0A1A17),
+    onPrimary = AppOnAccent,
     secondary = TextSecondary,
-    onSecondary = Color(0xFF0D131A),
+    onSecondary = AppOnAccent,
     tertiary = AccentGreen,
-    onTertiary = Color(0xFF10261B),
+    onTertiary = AppOnAccent,
     background = BgDeep,
     onBackground = TextPrimary,
     surface = BgCard,
@@ -115,11 +144,11 @@ val LightColors = lightColorScheme(
 
 val DarkColors = darkColorScheme(
     primary = AccentTeal,
-    onPrimary = Color(0xFF0A1A17),
+    onPrimary = AppOnAccent,
     secondary = TextSecondary,
-    onSecondary = Color(0xFF0D131A),
+    onSecondary = AppOnAccent,
     tertiary = AccentGreen,
-    onTertiary = Color(0xFF10261B),
+    onTertiary = AppOnAccent,
     background = BgDeep,
     onBackground = TextPrimary,
     surface = BgCard,
