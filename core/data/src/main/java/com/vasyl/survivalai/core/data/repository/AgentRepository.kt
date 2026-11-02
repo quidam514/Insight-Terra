@@ -307,7 +307,7 @@ class AgentRepository @Inject constructor(
         const val DEFAULT_AGENT_NAME = "INSIGHT TERRA Companion"
         const val LEGACY_PREFERENCES_DEFAULT_AGENT_NAME = "INSIGHT TERRA"
         const val LEGACY_PREFERENCES_DEFAULT_AGENT_PERSONA =
-            "Field-ready offline survival intelligence agent focused on grounded, practical guidance."
+            "Offline assistant focused on grounded, practical guidance."
         const val LEGACY_DEFAULT_AGENT_NAME = "Insight Survival AI"
         const val LEGACY_DEFAULT_AGENT_DISPLAY_NAME = "Insight Survival Companion Q4"
         const val DEFAULT_CHAT_FILE_NAME = "Insight_Terra_Companion_Q4.gguf"

@@ -70,7 +70,7 @@ class OfflineGpsTrackerLogicTest {
             permissionMode = LocationPermissionMode.Approximate,
         )
 
-        assertEquals("Precise location required for GNSS tracking", label)
+        assertEquals("Precise location is required for tracking", label)
     }
 
     @Test

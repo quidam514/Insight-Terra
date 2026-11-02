@@ -12,7 +12,7 @@ data class AppPreferences(
     val locationContextEnabled: Boolean = true,
     val retrievalContextEnabled: Boolean = true,
     val agentName: String = "INSIGHT TERRA",
-    val agentPersona: String = "Field-ready offline survival intelligence agent focused on grounded, practical guidance.",
+    val agentPersona: String = "Offline assistant focused on grounded, practical guidance.",
     val agentCustomInstructions: String = "",
     val selectedVisionSupportPackId: String = "",
     val selectedMapPackId: String = "",

@@ -95,7 +95,7 @@ fun MapsSettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = selectedMapState?.pack?.title ?: "Built-in tactical grid",
+                                text = selectedMapState?.pack?.title ?: "Built-in basic map",
                                 color = SettingsTextPrimary,
                                 fontSize = 14.sp,
                             )
@@ -104,7 +104,7 @@ fun MapsSettingsScreen(
                                     ?.takeIf { it.isNotBlank() }
                                     ?: if (selectedMapIsValid) "No custom base map selected" else "Selected map is no longer render-ready",
                                 color = SettingsTextMuted,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -138,7 +138,7 @@ fun MapsSettingsScreen(
 
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 DropdownMenuItem(
-                    text = { Text("Built-in tactical grid", color = SettingsTextPrimary) },
+                    text = { Text("Built-in basic map", color = SettingsTextPrimary) },
                     onClick = {
                         selectedMapId = ""
                         menuExpanded = false
@@ -149,7 +149,7 @@ fun MapsSettingsScreen(
                         text = {
                             Column {
                                 Text(item.pack.title, color = SettingsTextPrimary)
-                                Text(item.pack.localPath, color = SettingsTextSecondary, fontSize = 10.sp)
+                                Text(item.pack.localPath, color = SettingsTextSecondary, fontSize = 11.sp)
                             }
                         },
                         onClick = {
@@ -177,7 +177,7 @@ fun MapsSettingsScreen(
             )
             SettingsDivider()
             SettingsToggleRow(
-                title = "Tactical grid backtracking",
+                title = "Return-path backtracking",
                 checked = backtrackingEnabled,
                 subtitle = "Store breadcrumb points during movement for recovery and export.",
                 onToggle = { backtrackingEnabled = !backtrackingEnabled },

@@ -32,21 +32,20 @@
     <ID>MaxLineLength:PacksScreen.kt$"${pack.fileName} | ${mapPackState.lifecycleStatus.label} | ${pack.sizeBytes.toReadableSize()} | ${pack.formatSpec}"</ID>
     <ID>MaxLineLength:PacksScreen.kt$"${pack.fileName} | ${pack.status.label} | ${pack.sizeBytes.toReadableSize()} | ${pack.formatSpec}"</ID>
     <ID>MaxLineLength:PacksScreen.kt$"${setup.modelTitle} is installed locally. Configure it as an active assistant now, or skip and return later."</ID>
-    <ID>MaxLineLength:PacksScreen.kt$"${setup.modelTitle} is installed locally. Set it as the shared vision support stack now, or skip and configure later."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$"${setup.modelTitle} is installed locally. Set it as the image model now, or skip and choose later."</ID>
     <ID>MaxLineLength:PacksScreen.kt$"${uiState.compatibleModels.size} compatible result(s) for \"${uiState.compatibleModelQuery}\"."</ID>
     <ID>MaxLineLength:PacksScreen.kt$"Hugging Face search returned no models that survive INSIGHT TERRA compatibility filtering."</ID>
     <ID>MaxLineLength:PacksScreen.kt$"RAM ${hardwareProfile.availableRamGb.toReadableStat()} available of ${hardwareProfile.totalRamGb.toReadableStat()}."</ID>
     <ID>MaxLineLength:PacksScreen.kt$"Storage ${hardwareProfile.freeStorageGb.toReadableStat()} free | Compute ${hardwareProfile.acceleratorLabel}."</ID>
     <ID>MaxLineLength:PacksScreen.kt$ModelSortOption.Largest -&gt; sortedByDescending { it.compatibleFiles.maxOfOrNull(CompatibleModelFile::totalDownloadSizeBytes) ?: 0L }</ID>
     <ID>MaxLineLength:PacksScreen.kt$ModelSortOption.Smallest -&gt; sortedBy { it.compatibleFiles.minOfOrNull(CompatibleModelFile::totalDownloadSizeBytes) ?: Long.MAX_VALUE }</ID>
-    <ID>MaxLineLength:PacksScreen.kt$PacksViewModel$"${detail.model.displayName} downloaded. Choose whether to use it as the shared vision support stack."</ID>
     <ID>MaxLineLength:PacksScreen.kt$PacksViewModel$message.value = "No downloadable Wikipedia ZIM options are currently published for ${sourcePack.title}."</ID>
     <ID>MaxLineLength:PacksScreen.kt$PacksViewModel$message.value = "Not enough free app storage is currently available to stage and install $title. Need about ${requiredBytes.toReadableSize()} free."</ID>
     <ID>MaxLineLength:PacksScreen.kt$PacksViewModel$private</ID>
     <ID>MaxLineLength:PacksScreen.kt$actionText = if (pack.id in uiState.removingPackIds) "Removing Local Package" else "Remove Local Package"</ID>
     <ID>MaxLineLength:PacksScreen.kt$append("License ${model.license.ifBlank { "Unknown" }} | Popularity ${model.downloads} downloads / ${model.likes} likes")</ID>
     <ID>MaxLineLength:PacksScreen.kt$append("Provider ${option.providerLabel} | Language ${option.languageLabel} | Variant ${option.variantLabel}")</ID>
-    <ID>MaxLineLength:PacksScreen.kt$append("\nThe operator can continue provisioning from embedded manifests while remote infrastructure is unavailable.")</ID>
+    <ID>MaxLineLength:PacksScreen.kt$append("\nYou can keep installing from the built-in package list while the online store is unavailable.")</ID>
     <ID>MaxLineLength:PacksScreen.kt$color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)</ID>
     <ID>MaxLineLength:PacksScreen.kt$footer = "North America catalogs expose province and state splits; other regions stay published as country overlays."</ID>
     <ID>MaxLineLength:PacksScreen.kt$footer = "The Wikipedia source exposes mini, medicine, and larger archive variants when those builds are published."</ID>
@@ -55,7 +54,6 @@
     <ID>MaxLineLength:PacksScreen.kt$helperText = "Choose among mini, nano, and small image-support stacks. SmolVLM stays the default first pick when it is published."</ID>
     <ID>MaxLineLength:PacksScreen.kt$if</ID>
     <ID>MaxLineLength:PacksScreen.kt$internal</ID>
-    <ID>MaxLineLength:PacksScreen.kt$mapPackCount == 0 -&gt; "Add at least one map package so navigation can move beyond the fallback tactical grid."</ID>
     <ID>MaxLineLength:PacksScreen.kt$metadata = "${compatibleModels.size} currently visible result(s) | ${benchmarkCatalog.size} benchmarked compatible model(s)"</ID>
     <ID>MaxLineLength:PacksScreen.kt$metadata = "${detail.model.sizeTier.label} | RAM ${detail.model.estimatedRamGb.toReadableStat()} | Storage ${detail.model.estimatedStorageGb.toReadableStat()}"</ID>
     <ID>MaxLineLength:PacksScreen.kt$metadata = "${file.totalDownloadSizeBytes.toReadableSize()} total | Repo ${detail.model.repoId}"</ID>
@@ -68,13 +66,11 @@
     <ID>MaxLineLength:PacksScreen.kt$metadata = "${supportPack.fileName} | ${supportPack.status.label} | ${supportPack.sizeBytes.toReadableSize()}"</ID>
     <ID>MaxLineLength:PacksScreen.kt$metadata = "Add region presets in the INSIGHT TERRA Package Store catalog and refresh this source."</ID>
     <ID>MaxLineLength:PacksScreen.kt$metadata = "Top compatible fallback recommendations from the default compatible catalog."</ID>
-    <ID>MaxLineLength:PacksScreen.kt$metadataLine = "${installedPacks.size} local asset(s) | ${hardwareProfile.tier.label.uppercase()} tier | ${readyCategoryCount}/3 mission domains online"</ID>
+    <ID>MaxLineLength:PacksScreen.kt$metadataLine = "${installedPacks.size} local item(s) | ${hardwareProfile.tier.label} device | ${readyCategoryCount}/3 areas ready"</ID>
     <ID>MaxLineLength:PacksScreen.kt$subtitle = "Browse alternative text and vision repos filtered to what this device can realistically download and run."</ID>
-    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Chat models and vision support models are split below so the default assistant stack and optional image stack stay easy to compare."</ID>
     <ID>MaxLineLength:PacksScreen.kt$subtitle = "Choose a primary chat model or a separate shared vision support model. The two lanes stay split below so text agents and image-support stacks do not blur together."</ID>
     <ID>MaxLineLength:PacksScreen.kt$subtitle = "Choose among multiple `.zim` archives from published source catalogs. The Wikipedia source opens a selector with the available mini, medicine, and other archive variants before download."</ID>
     <ID>MaxLineLength:PacksScreen.kt$subtitle = "Country and province/state boundary overlays prepared from the remote source catalog."</ID>
-    <ID>MaxLineLength:PacksScreen.kt$subtitle = "Cross-check the local manifest against the live hardware snapshot before pushing more packages onto the device."</ID>
     <ID>MaxLineLength:PacksScreen.kt$subtitle = "Curated from Hugging Face and filtered to models this app can realistically install and use."</ID>
     <ID>MaxLineLength:PacksScreen.kt$subtitle = "No downloadable Wikipedia packages are currently available from the upstream catalog."</ID>
     <ID>MaxLineLength:PacksScreen.kt$subtitle = "Published sources open a second-step selector so users can choose among multiple `.zim` archives before any download starts."</ID>
@@ -83,7 +79,7 @@
     <ID>MaxLineLength:PacksScreen.kt$subtitle = "Use direct published packages for fixed overlays or open an external catalog to choose country versus province or state scope before creating a download job."</ID>
     <ID>MaxLineLength:PacksScreen.kt$text = "${detail.model.author} | ${detail.model.modality.label} | ${detail.model.license.ifBlank { "License unavailable" }}"</ID>
     <ID>MaxLineLength:PacksScreen.kt$text = "Browse the current English Wikipedia archive builds sourced from Wikimedia dumps. Downloading one installs the selected `.zim` archive into the local Knowledge Vault after header validation."</ID>
-    <ID>MaxLineLength:PacksScreen.kt$text = "For North America, choose Canada or United States and then download the full country or a specific province/state boundary overlay. Outside North America, downloads are published as country overlays. These installs render administrative boundaries on the offline tactical grid, not full road-by-road basemaps."</ID>
+    <ID>MaxLineLength:PacksScreen.kt$text = "For North America, choose Canada or United States and then download the full country or a specific province/state boundary overlay. Outside North America, downloads are published as country overlays. These installs render administrative boundaries on the basic offline map, not full road-by-road basemaps."</ID>
     <ID>MaxLineLength:PacksScreen.kt$text = "Provider ${pack.providerLabel} | Fit ${pack.hardwareFit} | Tags ${pack.tags.joinToString()}"</ID>
     <ID>MaxLineLength:PacksScreen.kt$text = "Select a base instruct GGUF pack, name the agent, choose a persona, and add any custom instruction prompt. Vision support stays behind the active instruct agent, and the shared support model can be changed later in Settings."</ID>
     <ID>MaxLineLength:PacksScreen.kt$val matchesRecommended = !recommendedOnly || model.fitTier != com.vasyl.survivalai.core.common.model.ModelFitTier.HeavySupported</ID>

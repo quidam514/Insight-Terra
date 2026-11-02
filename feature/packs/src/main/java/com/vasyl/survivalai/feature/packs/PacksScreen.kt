@@ -566,7 +566,7 @@ class PacksViewModel @Inject constructor(
                 if (detail.model.modality == ModelModality.Text) {
                     "${detail.model.displayName} downloaded. Set up a persona to make it your active assistant."
                 } else {
-                    "${detail.model.displayName} downloaded. Choose whether to use it as the shared vision support stack."
+                    "${detail.model.displayName} downloaded. Choose whether to use it as the image model."
                 }
             },
         )
@@ -1028,8 +1028,8 @@ fun PacksScreen(viewModel: PacksViewModel = hiltViewModel()) {
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         PackCard(
-            title = "Local package manager",
-            subtitle = "Manage offline models, knowledge packs, and map assets already stored on this device.",
+            title = "Library",
+            subtitle = "Models, knowledge packs, and maps stored on this device.",
             metadata = buildString {
                 append("${uiState.packs.size} local package(s)")
                 append(" | ")
@@ -1091,7 +1091,7 @@ fun PacksScreen(viewModel: PacksViewModel = hiltViewModel()) {
                 item {
                     PackCard(
                         title = selectedCategory.label,
-                        subtitle = "No local packages are registered here yet. Use the catalog or import a local file.",
+                        subtitle = "Nothing is installed yet. Browse the Store or import a file.",
                         metadata = "Expected import: ${
                             when (selectedCategory) {
                                 PackCategory.Llm -> ".gguf"
@@ -1239,7 +1239,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
-                    text = "For North America, choose Canada or United States and then download the full country or a specific province/state boundary overlay. Outside North America, downloads are published as country overlays. These installs render administrative boundaries on the offline tactical grid, not full road-by-road basemaps.",
+                    text = "For North America, choose Canada or United States and then download the full country or a specific province/state boundary overlay. Outside North America, downloads are published as country overlays. These installs render administrative boundaries on the basic offline map, not full road-by-road basemaps.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1494,7 +1494,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                     text = if (setup.modality == ModelModality.Text) {
                         "${setup.modelTitle} is installed locally. Configure it as an active assistant now, or skip and return later."
                     } else {
-                        "${setup.modelTitle} is installed locally. Set it as the shared vision support stack now, or skip and configure later."
+                        "${setup.modelTitle} is installed locally. Set it as the image model now, or skip and choose later."
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1585,8 +1585,8 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         PackCard(
-            title = "Catalog",
-            subtitle = "Browse downloadable models, knowledge packs, and maps in one compact phone-first catalog.",
+            title = "Store",
+            subtitle = "Browse models, knowledge packs, and maps to download.",
             metadata = buildString {
                 append("${uiState.storePacks.size} published package(s)")
                 if (uiState.loadingStoreCatalog) {
@@ -1674,7 +1674,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                 when {
                     selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.Published -> {
                         PackCard(
-                            title = "Model lanes",
+                            title = "Models",
                             subtitle = "Choose a primary chat model or a separate shared vision support model. The two lanes stay split below so text agents and image-support stacks do not blur together.",
                             metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)",
                             footer = buildString {
@@ -1712,7 +1712,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
 
                     selectedCategory == PackCategory.KnowledgeVault -> {
                         PackCard(
-                            title = "Knowledge Vault lanes",
+                            title = "Knowledge packs",
                             subtitle = "Published sources open a second-step selector so users can choose among multiple `.zim` archives before any download starts.",
                             metadata = "${knowledgeVaultCatalogPacks.size} source catalog(s) | ${uiState.packs.count { it.category == PackCategory.KnowledgeVault }} installed knowledge pack(s)",
                             footer = "The Wikipedia source exposes mini, medicine, and larger archive variants when those builds are published.",
@@ -1721,7 +1721,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
 
                     selectedCategory == PackCategory.Maps -> {
                         PackCard(
-                            title = "Offline map lanes",
+                            title = "Offline maps",
                             subtitle = "Use direct published packages for fixed overlays or open an external catalog to choose country versus province or state scope before creating a download job.",
                             metadata = "${mapCatalogPacks.size} published map source(s) | ${uiState.generatedMapJobs.size} generated job(s)",
                             footer = "North America catalogs expose province and state splits; other regions stay published as country overlays.",
@@ -1911,8 +1911,8 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
             } else if (selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.Published) {
                 item {
                     PackCard(
-                        title = "Published agent catalog",
-                        subtitle = "Chat models and vision support models are split below so the default assistant stack and optional image stack stay easy to compare.",
+                        title = "Assistant models",
+                        subtitle = "Chat models and image models are listed separately so they are easy to compare.",
                         metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)",
                     )
                 }
@@ -2013,7 +2013,7 @@ internal fun buildPackageStoreSourceOverview(
             PackageStoreSourceMode.LiveRemote -> {
                 buildString {
                     append(sourceStatus.detail)
-                    append("\nOperators can expect live upstream refreshes and remote download URL resolution.")
+                    append("\nLive catalog updates and download links are available.")
                     sourceStatus.fallbackScopes.takeIf { it.isNotEmpty() }?.let { scopes ->
                         append("\nEmbedded fallback is currently serving ")
                         append(scopes.joinToString { it.label })
@@ -2029,7 +2029,7 @@ internal fun buildPackageStoreSourceOverview(
             PackageStoreSourceMode.EmbeddedRecovered -> {
                 buildString {
                     append(sourceStatus.detail)
-                    append("\nThe operator can continue provisioning from embedded manifests while remote infrastructure is unavailable.")
+                    append("\nYou can keep installing from the built-in package list while the online store is unavailable.")
                     sourceStatus.fallbackScopes
                         .minus(PackageStoreFallbackScope.Catalog)
                         .takeIf { it.isNotEmpty() }
@@ -2051,10 +2051,10 @@ internal fun buildProvisioningReviewSummary(
     if (hardwareProfile == null) {
         return ProvisioningReviewSummary(
             readinessLabel = "SCANNING",
-            metadataLine = "Preparing device telemetry and local asset manifest.",
+            metadataLine = "Checking your device and installed items.",
             manifestLines = listOf("No hardware snapshot yet."),
             statusLines = listOf("Waiting for RAM, storage, ABI, and local capability analysis."),
-            nextStep = "Refresh device review once hardware telemetry is available.",
+            nextStep = "Refresh the device check once hardware details are available.",
         )
     }
 
@@ -2074,7 +2074,7 @@ internal fun buildProvisioningReviewSummary(
 
     return ProvisioningReviewSummary(
         readinessLabel = readinessLabel,
-        metadataLine = "${installedPacks.size} local asset(s) | ${hardwareProfile.tier.label.uppercase()} tier | ${readyCategoryCount}/3 mission domains online",
+        metadataLine = "${installedPacks.size} local item(s) | ${hardwareProfile.tier.label} device | ${readyCategoryCount}/3 areas ready",
         manifestLines = listOf(
             "Agents: $textAgentCount text-ready, $visionSupportCount vision-support package(s).",
             "Maps: $mapPackCount local terrain or overlay package(s).",
@@ -2086,10 +2086,10 @@ internal fun buildProvisioningReviewSummary(
             "Storage ${hardwareProfile.freeStorageGb.toReadableStat()} free | Compute ${hardwareProfile.acceleratorLabel}.",
         ),
         nextStep = when {
-            textAgentCount == 0 -> "Provision a compatible text model first to unlock the local chat stack."
-            mapPackCount == 0 -> "Add at least one map package so navigation can move beyond the fallback tactical grid."
-            knowledgePackCount == 0 -> "Install a knowledge vault package to complete the offline reference stack."
-            else -> "Provisioning manifest is balanced across chat, maps, and knowledge workflows."
+            textAgentCount == 0 -> "Install a compatible chat model first to turn on the assistant."
+            mapPackCount == 0 -> "Add at least one map package so navigation can go beyond the basic map."
+            knowledgePackCount == 0 -> "Install a knowledge pack to complete your offline reference library."
+            else -> "Your setup covers chat, maps, and knowledge packs."
         },
     )
 }
@@ -2117,7 +2117,7 @@ private fun HardwareTelemetry(
                 color = MaterialTheme.colorScheme.primary,
             )
             if (hardwareProfile == null) {
-                Text(text = "Scanning device telemetry...", style = MaterialTheme.typography.bodyLarge)
+                Text(text = "Checking your device...", style = MaterialTheme.typography.bodyLarge)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
                     TelemetryCell(
@@ -2164,8 +2164,8 @@ private fun ProvisioningReviewCard(
         installedPacks = installedPacks,
     )
     PackCard(
-        title = "Review and provision",
-        subtitle = "Cross-check the local manifest against the live hardware snapshot before pushing more packages onto the device.",
+        title = "Review and install",
+        subtitle = "Compare installed items with your device hardware before adding more packages.",
         metadata = "${summary.readinessLabel} | ${summary.metadataLine}",
         footer = buildString {
             appendLine("Asset manifest")
@@ -2855,7 +2855,7 @@ private fun HardwareBenchmarkCard(
     if (hardwareProfile == null) {
         PackCard(
             title = "Hardware benchmark",
-            subtitle = "Scanning device telemetry for model-fit recommendations.",
+            subtitle = "Checking your device to recommend compatible models.",
             metadata = "Preparing RAM and storage profile...",
         )
         return
@@ -2944,7 +2944,7 @@ private fun ModelFilterSection(
                 onSelect = onSelectFamily,
             )
             FilterPillRow(
-                label = "Size tier",
+                label = "Size",
                 options = sizeOptions,
                 selected = selectedSizeTier,
                 onSelect = onSelectSizeTier,

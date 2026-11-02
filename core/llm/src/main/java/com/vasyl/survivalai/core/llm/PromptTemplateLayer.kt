@@ -32,17 +32,17 @@ class PromptTemplateLayer @Inject constructor(
         val metadata = ggufPromptMetadataReader.read(java.io.File(modelPath))
         val profile = resolveProfile(modelFileName, metadata)
         val normalizedUserPrompt = userPrompt.trim()
-            .ifBlank { "Use the provided offline context and respond with practical field guidance." }
+            .ifBlank { "Use the provided offline context and respond with practical guidance." }
         val normalizedSections = systemSections
             .map(String::trim)
             .filter(String::isNotBlank)
 
         val systemPrompt = buildString {
             append("You are ")
-            append(agentName.ifBlank { "the active offline survival assistant" })
+            append(agentName.ifBlank { "the active offline assistant" })
             append(".")
             append('\n')
-            append("Operate as an offline-first field assistant. Prefer structured app context, retrieved vault context, location state, tool outputs, and attachment evidence over unsupported assumptions.")
+            append("Operate as an offline-first assistant. Prefer structured app context, retrieved vault context, location state, tool outputs, and attachment evidence over unsupported assumptions.")
             append('\n')
             append("Treat the supplied context blocks as authoritative product state from the current workflow.")
             append('\n')

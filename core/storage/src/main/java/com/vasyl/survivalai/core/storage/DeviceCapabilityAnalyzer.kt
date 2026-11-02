@@ -70,7 +70,7 @@ internal const val NEURAL_NETWORKS_FEATURE = "android.hardware.neuralnetworks"
 
 internal val hardwareModelCatalog = listOf(
     SupportedModelSpec(
-        title = "INSIGHT TERRA Companion Q4",
+        title = "Insight Terra Companion Q4",
         family = SupportedModelFamily.Chat,
         role = "Default chat",
         quantization = "GGUF Q4",
@@ -79,7 +79,7 @@ internal val hardwareModelCatalog = listOf(
         minFreeStorageGb = 2.0,
         contextWindow = 4_096,
         recommended = false,
-        notes = "Baseline offline reasoning fit for first-run provisioning from INSIGHT TERRA Package Store.",
+        notes = "Baseline offline model suited to first-time setup from the Insight Terra Store.",
     ),
     SupportedModelSpec(
         title = "SmolVLM-256M",
@@ -115,7 +115,7 @@ internal val hardwareModelCatalog = listOf(
         minFreeStorageGb = 5.0,
         contextWindow = 8_192,
         recommended = false,
-        notes = "Recommended ceiling for expedition-grade devices without thermal headroom issues.",
+        notes = "Recommended ceiling for high-end devices without thermal headroom issues.",
     ),
     SupportedModelSpec(
         title = "7B Class GGUF",
@@ -127,7 +127,7 @@ internal val hardwareModelCatalog = listOf(
         minFreeStorageGb = 8.0,
         contextWindow = 8_192,
         recommended = false,
-        notes = "Suitable for command-tier devices with sustained RAM and storage margin.",
+        notes = "Suitable for high-end devices with plenty of RAM and storage.",
     ),
 )
 

@@ -21,9 +21,7 @@
     <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$5_000</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$"${estimateParamsLabel(modelPack.fileName)} | ${modelPack.sizeBytes.toReadableSize()}"</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$Icon(if (showAdvanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Field Analyst", AgentPersonaPreset.Scout, "Fast reconnaissance, navigation, and observation-focused responses.")</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("General", AgentPersonaPreset.Survivalist, "Balanced field guidance with practical, grounded advice.")</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Navigator", AgentPersonaPreset.Engineer, "Structured troubleshooting, systems thinking, and route planning guidance.")</ID>
+    <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Navigator", AgentPersonaPreset.Engineer, "Structured troubleshooting, repair, and route planning guidance.")</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Researcher", AgentPersonaPreset.Strategist, "Planning-oriented analysis with evidence-focused explanations.")</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$Row</ID>
     <ID>MaxLineLength:AgentSettingsScreen.kt$var additionalInstructions by rememberSaveable(state.customInstructions) { mutableStateOf(state.customInstructions) }</ID>

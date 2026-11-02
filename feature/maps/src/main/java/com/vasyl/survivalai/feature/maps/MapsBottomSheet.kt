@@ -419,11 +419,11 @@ internal fun MapsBottomSheet(
                         onClick = onToggleGrid,
                     )
                     BottomSheetIconAction(
-                        label = "Packages",
+                        label = "Store",
                         icon = {
                             Icon(
                                 imageVector = Icons.Outlined.Inventory2,
-                                contentDescription = "Packages",
+                                contentDescription = "Store",
                                 tint = SheetTextPrimary,
                             )
                         },
@@ -478,7 +478,7 @@ private fun BottomSheetIconAction(
                     Text(
                         text = badgeCount.toString(),
                         color = SheetTextPrimary,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -487,7 +487,7 @@ private fun BottomSheetIconAction(
         Text(
             text = label,
             color = if (enabled) SheetTextSecondary else SheetTextDisabled,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             textAlign = TextAlign.Center,
         )
     }
@@ -578,7 +578,7 @@ private fun NavigationSummaryCard(
                     Text(
                         text = "Route alternatives",
                         color = SheetTextSecondary,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                     )
                     Row(
@@ -603,7 +603,7 @@ private fun NavigationSummaryCard(
                     Text(
                         text = "Upcoming",
                         color = SheetTextSecondary,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                     )
                     navigation.maneuvers.forEach { maneuver ->
@@ -674,7 +674,7 @@ private fun SheetFactsGrid(
                             Text(
                                 text = fact.label,
                                 color = SheetTextSecondary,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                             )
                             Text(
@@ -724,7 +724,7 @@ private fun SheetChoiceChip(
                 Text(
                     text = it,
                     color = SheetTextSecondary,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                 )
             }
         }

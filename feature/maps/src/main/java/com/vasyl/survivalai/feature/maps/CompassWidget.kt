@@ -133,7 +133,7 @@ internal fun CompassWidget(
                 .align(Alignment.TopCenter)
                 .padding(top = 5.dp),
             color = TerraTextPrimary,
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
         )
     }

@@ -454,7 +454,7 @@ private fun PermissionsCard(
                     Text(
                         text = "Allow what you need now. Optional items can wait.",
                         color = TextSecondary,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                     )
                 }
                 SetupButton(
@@ -519,7 +519,7 @@ private fun PermissionRow(
             Text(
                 text = row.explanation,
                 color = TextSecondary,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -554,7 +554,7 @@ private fun PermissionStatusPill(status: OnboardingPermissionStatus) {
         Text(
             text = label,
             color = content,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             maxLines = 1,
         )
@@ -697,7 +697,7 @@ private fun GaugeMetricCard(
                 Text(
                     text = label,
                     color = TextSecondary,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                 )
             }
         }
@@ -779,7 +779,7 @@ private fun ThreadsMetricCard(
             Text(
                 text = "CPU",
                 color = TextMuted,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 letterSpacing = 1.2.sp,
             )
         }
@@ -808,7 +808,7 @@ private fun TierMetricCard(
             Text(
                 text = "FIT",
                 color = tierLabelTextColor(),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 letterSpacing = 1.5.sp,
                 fontWeight = FontWeight.Medium,
             )
@@ -827,14 +827,14 @@ private fun TierMetricCard(
                 Text(
                     text = deviceInfo.primaryAbi.ifBlank { "x86_64" },
                     color = AccentGreen,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
             Text(
                 text = "On device",
                 color = TextMuted,
-                fontSize = 9.sp,
+                fontSize = 11.sp,
             )
         }
     }
@@ -1248,7 +1248,7 @@ private fun iconForItem(id: ProvisioningItemId) = when (id) {
 
 private fun titleForItem(item: ProvisioningItemUiModel): String = when (item.id) {
     ProvisioningItemId.CoreAiModel -> "Assistant"
-    ProvisioningItemId.VisionPack -> "Vision Pack"
+    ProvisioningItemId.VisionPack -> "Image model"
     ProvisioningItemId.MapBoundaryOverlay -> item.title
 }
 

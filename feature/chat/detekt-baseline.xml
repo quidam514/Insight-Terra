@@ -59,7 +59,7 @@
     <ID>MagicNumber:PlantChatOrchestrator.kt$100f</ID>
     <ID>MagicNumber:PlantChatOrchestrator.kt$PlantChatOrchestrator$100f</ID>
     <ID>MaxLineLength:AgentPromptContextBuilder.kt$AgentPromptContextBuilder$appendLine("Operate offline-first. Prefer app-provided context, local retrieval, attachments, location state, and tool outputs over unsupported assumptions.")</ID>
-    <ID>MaxLineLength:AgentPromptContextBuilder.kt$AgentPromptContextBuilder$appendLine("Use concise field guidance, state uncertainty briefly, and suggest practical verification steps when evidence is incomplete.")</ID>
+    <ID>MaxLineLength:AgentPromptContextBuilder.kt$AgentPromptContextBuilder$appendLine("Use concise, practical guidance, state uncertainty briefly, and suggest practical verification steps when evidence is incomplete.")</ID>
     <ID>MaxLineLength:ChatContextEnvelope.kt$ChatMode.Auto -&gt; "Choose the strongest grounded source automatically, but keep the active artifact as the default referent for short follow-ups."</ID>
     <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("Carry forward established facts and prior conclusions unless the user clearly corrects or switches topics.")</ID>
     <ID>MaxLineLength:ChatContextEnvelope.kt$appendLine("Evidence order: active artifact, plant analysis, attachment context, location context, and vault context outrank general background knowledge.")</ID>
@@ -85,7 +85,8 @@
     <ID>MaxLineLength:PlantChatOrchestrator.kt$"Safety-sensitive question detected. Do not rely on this scan alone for edible, medicinal, toxicity, or pet-safety decisions."</ID>
     <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$PlantConfidenceBand.Low -&gt; "Confidence is weak. Use the result as a hint only and verify independently."</ID>
     <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$append(topCandidates.take(MAX_ALTERNATIVE_CANDIDATES).joinToString { "${it.displayName} ${(it.confidence * 100f).toInt()}%" })</ID>
-    <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$assistantMessage = "Insight Plant ID offline assets are not installed yet. Install the offline plant classifier to continue this scan locally."</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$assistantMessage = "Insight Plant ID offline data is not installed yet. Install the offline plant classifier to continue this scan locally."</ID>
+    <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$assistantMessage = "Insight Plant ID offline data needs to be repaired before this scan can run locally."</ID>
     <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$notes = "${reusedCard.notes} Reused cached result for an identical image hash already seen in this session."</ID>
     <ID>MaxLineLength:PlantChatOrchestrator.kt$PlantChatOrchestrator$recognition.confidenceBand == PlantConfidenceBand.Low &amp;&amp; recognition.topCandidate.confidence &lt; UNKNOWN_CONFIDENCE_THRESHOLD</ID>
     <ID>MaxLineLength:PlantChatOrchestrator.kt$append(topCandidates.take(MAX_ALTERNATIVE_CANDIDATES).joinToString { "${it.displayName} ${(it.confidence * 100f).toInt()}%" })</ID>

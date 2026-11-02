@@ -107,6 +107,7 @@ import com.vasyl.survivalai.core.data.repository.ChatMessage
 import com.vasyl.survivalai.core.data.repository.ChatRepository
 import com.vasyl.survivalai.core.data.repository.ChatSessionHistoryItem
 import com.vasyl.survivalai.core.data.repository.DEFAULT_CHAT_SESSION_TITLE_PREFIX
+import com.vasyl.survivalai.core.data.repository.isDefaultChatSessionTitle
 import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentRepository
 import com.vasyl.survivalai.core.data.repository.VaultRepository
 import com.vasyl.survivalai.core.data.repository.toChatMessageMetadataJson
@@ -699,7 +700,7 @@ class ChatViewModel @Inject constructor(
             stopActiveGenerationAndAwait()
             val createdSessionId = chatRepository.createSession()
             resetTransientState()
-            statusMessage.value = "Started a new field session."
+            statusMessage.value = "Started a new chat."
             loadSession(createdSessionId)
         }
     }
@@ -1182,7 +1183,7 @@ class ChatViewModel @Inject constructor(
 
     private suspend fun loadSession(targetSessionId: Long) {
         val summary = chatRepository.getSessionSummary(targetSessionId)
-        currentSessionTitle.value = summary?.title ?: "$DEFAULT_CHAT_SESSION_TITLE_PREFIX $targetSessionId"
+        currentSessionTitle.value = summary?.title ?: DEFAULT_CHAT_SESSION_TITLE_PREFIX
         sessionId.value = targetSessionId
     }
 
@@ -1276,7 +1277,7 @@ class ChatViewModel @Inject constructor(
         attachments: List<ChatAttachmentUi>,
     ) {
         val existingTitle = currentSessionTitle.value.trim()
-        if (!existingTitle.startsWith(DEFAULT_CHAT_SESSION_TITLE_PREFIX)) return
+        if (!isDefaultChatSessionTitle(existingTitle)) return
         val candidateTitle = buildChatSessionTitleFromPrompt(
             prompt = prompt,
             attachments = attachments,
@@ -1509,7 +1510,7 @@ class ChatViewModel @Inject constructor(
             }
         }
         val analysis = visionAnalyzer.analyze(
-            subject = "captured field image",
+            subject = "captured image",
             imagePath = destination.absolutePath,
         )
         return ChatAttachmentUi(
@@ -2233,7 +2234,7 @@ private fun StreamingAssistantBubble(content: String) {
                 Text(
                     text = "Assistant",
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = OutfitFamily,
                 )
@@ -2315,7 +2316,7 @@ private fun ChatTextMessageCard(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = OutfitFamily,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                             ),
                             color = if (isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                         )
@@ -2325,7 +2326,7 @@ private fun ChatTextMessageCard(
                             text = formatChatHistoryTimestamp(message.timestamp),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = DmMonoFamily,
-                                fontSize = 7.sp,
+                                fontSize = 11.sp,
                             ),
                             color = TerraTextMuted,
                         )
@@ -2416,7 +2417,7 @@ internal fun CompactChatComposer(
                             ) {
                                 Text(
                                     text = attachment.typeLabel.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = OutfitFamily, fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = OutfitFamily, fontSize = 11.sp),
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                                 Row(
@@ -2425,7 +2426,7 @@ internal fun CompactChatComposer(
                                 ) {
                                     Text(
                                         text = attachment.name,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = OutfitFamily, fontSize = 10.sp),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = OutfitFamily, fontSize = 11.sp),
                                         color = TerraTextSecondary,
                                     )
                                     Text(
@@ -2829,7 +2830,7 @@ internal fun buildConversationAwareUserPrompt(
     contextEnvelope: ChatContextEnvelope? = null,
 ): String {
     val normalizedPrompt = prompt.trim()
-        .ifBlank { "Use the available offline context and explain the current result with grounded field guidance." }
+        .ifBlank { "Use the available offline context and explain the current result with grounded, practical guidance." }
     val normalizedConversation = conversationContext.trim()
     val artifactDirective = buildArtifactAwarePromptDirective(contextEnvelope?.activeArtifact)
     if (normalizedConversation.isBlank() && artifactDirective.isBlank()) return normalizedPrompt
@@ -3082,7 +3083,7 @@ private fun PlantIdentificationMessageCard(card: PlantIdentificationCardData) {
         card.whyThisResult.takeIf { it.isNotBlank() }
             ?: card.notes.takeIf { it.isNotBlank() }
             ?: observedTraits.firstOrNull()
-            ?: "Field analysis is available for this plant scan."
+            ?: "Plant analysis is available for this scan."
     }
     Column(
         modifier = Modifier
@@ -3207,7 +3208,7 @@ private fun PlantIdentificationMessageCard(card: PlantIdentificationCardData) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = "Field note",
+                        text = "Plant note",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.secondary,
                     )
@@ -3237,7 +3238,7 @@ private fun PlantIdentificationMessageCard(card: PlantIdentificationCardData) {
 
             PlantSection(
                 title = "Guidance",
-                body = card.notes.ifBlank { "Use the observed traits and alternatives to verify this identification in the field." },
+                body = card.notes.ifBlank { "Use the observed traits and alternatives to verify this identification yourself." },
             )
 
             if (cautionText.isNotBlank()) {

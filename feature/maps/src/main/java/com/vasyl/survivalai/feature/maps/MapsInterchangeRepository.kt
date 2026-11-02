@@ -515,7 +515,7 @@ private fun parseGpxPlaces(content: String): List<ImportedMapPlace> {
                     val longitude = currentLon
                     if (latitude != null && longitude != null) {
                         places += ImportedMapPlace(
-                            title = currentName.ifBlank { "Imported waypoint" },
+                            title = currentName.ifBlank { "Imported place" },
                             note = currentDesc,
                             category = currentType,
                             latitude = latitude,

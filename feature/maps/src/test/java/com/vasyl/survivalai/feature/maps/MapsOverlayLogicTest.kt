@@ -53,7 +53,7 @@ class MapsOverlayLogicTest {
     fun `blocking overlay stays hidden when supporting overlays are mounted on grid`() {
         assertFalse(
             shouldShowBlockingMapOverlay(
-                state = MapRenderState.NoPack("No offline basemap is active. Supporting overlays are mounted on the tactical grid."),
+                state = MapRenderState.NoPack("No offline basemap is active. Supporting overlays are shown on the basic map."),
                 hasSupportingOverlays = true,
             ),
         )
@@ -212,15 +212,15 @@ class MapsOverlayLogicTest {
                 ),
                 supportingOverlayPacks = listOf(overlayPack),
                 renderState = MapRenderState.NoPack(
-                    "No offline basemap is active. Supporting overlays are mounted on the tactical grid.",
+                    "No offline basemap is active. Supporting overlays are shown on the basic map.",
                 ),
             ),
         )
 
         assertEquals("1 overlay", status.installLabel)
         assertEquals("Overlay", status.validationLabel)
-        assertEquals("Grid + overlay", status.activationLabel)
-        assertEquals("Grid + overlay", status.renderLabel)
+        assertEquals("Basic map + overlay", status.activationLabel)
+        assertEquals("Basic map + overlay", status.renderLabel)
     }
 
     @Test

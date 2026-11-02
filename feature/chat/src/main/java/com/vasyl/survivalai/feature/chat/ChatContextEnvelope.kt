@@ -216,7 +216,7 @@ private fun buildResponsePolicyBlock(envelope: ChatContextEnvelope): String = bu
     } else {
         appendLine("If context is partial, answer with the grounded details that are available and name the missing piece briefly without refusing.")
     }
-    appendLine("Keep answers concise, direct, and aligned with offline field assistance.")
+    appendLine("Keep answers concise, direct, and aligned with offline assistance.")
 }.trim()
 
 private fun buildGroundedReasoningBlock(envelope: ChatContextEnvelope): String = buildString {
@@ -395,7 +395,7 @@ private fun structuredContextSummary(summary: String): String = summary
     .take(2_000)
 
 private fun shouldPreserveStructuredAttachmentContext(typeLabel: String): Boolean =
-    typeLabel in setOf("Location", "Navigation Brief", "Map Snapshot")
+    typeLabel in setOf("Location", "Navigation Summary", "Map Snapshot")
 
 private fun String.wordCount(): Int = split(Regex("\\s+"))
     .count { it.isNotBlank() }

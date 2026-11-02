@@ -44,7 +44,7 @@ val TerraGoldRing = Color(0x40E8C56A)
 
 val TerraTextPrimary = Color(0xFFE8EDF5)
 val TerraTextSecondary = Color(0xFF8A94A8)
-val TerraTextMuted = Color(0xFF4E5770)
+val TerraTextMuted = Color(0xFF7F8AA3)
 val TerraOnAccent = Color(0xFF001A12)
 val TerraLogoGradientStart = Color(0xFF00E5A0)
 val TerraLogoGradientEnd = Color(0xFF00C4B4)

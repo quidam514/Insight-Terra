@@ -75,10 +75,10 @@ private data class RolePresetOption(
 )
 
 private val rolePresetOptions = listOf(
-    RolePresetOption("General", AgentPersonaPreset.Survivalist, "Balanced field guidance with practical, grounded advice."),
-    RolePresetOption("Field Analyst", AgentPersonaPreset.Scout, "Fast reconnaissance, navigation, and observation-focused responses."),
-    RolePresetOption("Medical", AgentPersonaPreset.Medic, "Safety-first triage, health, and stabilization framing."),
-    RolePresetOption("Navigator", AgentPersonaPreset.Engineer, "Structured troubleshooting, systems thinking, and route planning guidance."),
+    RolePresetOption("General", AgentPersonaPreset.Survivalist, "Balanced guidance with practical, grounded advice."),
+    RolePresetOption("Explorer", AgentPersonaPreset.Scout, "Fast navigation and observation-focused responses."),
+    RolePresetOption("Medical", AgentPersonaPreset.Medic, "Safety-first health and first-aid guidance."),
+    RolePresetOption("Navigator", AgentPersonaPreset.Engineer, "Structured troubleshooting, repair, and route planning guidance."),
     RolePresetOption("Researcher", AgentPersonaPreset.Strategist, "Planning-oriented analysis with evidence-focused explanations."),
 )
 
@@ -250,7 +250,7 @@ fun AgentSettingsScreen(
                             ?.let { "${estimateParamsLabel(it.fileName)} | ${it.sizeBytes.toReadableSize()}" }
                             ?: "Choose a local GGUF model",
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = SettingsTextSecondary,
                     )
                 }
@@ -318,14 +318,14 @@ fun AgentSettingsScreen(
                         if (state.agents.firstOrNull { it.id == state.selectedAgentId }?.nativeVisionSupport == true) {
                             "Native vision stays with the active agent model."
                         } else {
-                            "No replacement model - add in Package Store"
+                            "No replacement model - add one in Store"
                         },
                         color = SettingsTextSecondary,
                     )
                     IconButton(onClick = onOpenPackageStore) {
                         Icon(
                             Icons.Outlined.ChevronRight,
-                            contentDescription = "Open package store",
+                            contentDescription = "Open Store",
                             tint = SettingsTextMuted,
                         )
                     }
@@ -382,7 +382,7 @@ fun AgentSettingsScreen(
             }
 
             if (state.allPacks.none { it.category.name == "KnowledgeVault" } && state.vaultDocuments.isEmpty()) {
-                Text("No knowledge packs - add in Package Store", color = SettingsTextSecondary)
+                Text("No knowledge packs - add one in Store", color = SettingsTextSecondary)
             }
 
             ToggleRow(

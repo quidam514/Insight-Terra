@@ -1110,7 +1110,7 @@ class MapRenderCoordinator(
         overlayFeatures != null || !overlayPath.isNullOrBlank() || !overlayGeoJson.isNullOrBlank()
 
     private fun noPackReason(): String = if (supportingOverlays.isNotEmpty()) {
-        "No offline basemap is active. Supporting overlays are mounted on the tactical grid."
+        "No offline basemap is active. Supporting overlays are shown on the basic map."
     } else {
         "No offline map pack is active."
     }

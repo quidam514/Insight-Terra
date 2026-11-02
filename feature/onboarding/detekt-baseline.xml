@@ -3,9 +3,7 @@
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:OnboardingLogic.kt$internal fun resolveMapPackRecommendations( options: List&lt;MapSourceOptionSummary&gt;, fix: LocationFix?, fallbackRegion: String?, ): List&lt;PackStoreSummary&gt;</ID>
-    <ID>LongMethod:OnboardingScreen.kt$@Composable fun OnboardingScreen( uiState: OnboardingUiState, permissionRows: List&lt;OnboardingPermissionRow&gt; = emptyList(), onGrantPermissions: () -&gt; Unit = {}, onPermissionRowAction: (OnboardingPermissionRow) -&gt; Unit = {}, onRetryItem: (ProvisioningItemId) -&gt; Unit, onContinue: () -&gt; Unit, )</ID>
     <ID>LongMethod:OnboardingScreen.kt$@Composable private fun DeviceCapabilityCard( deviceInfo: DeviceInfo?, modifier: Modifier = Modifier, )</ID>
-    <ID>LongParameterList:OnboardingScreen.kt$( uiState: OnboardingUiState, permissionRows: List&lt;OnboardingPermissionRow&gt; = emptyList(), onGrantPermissions: () -&gt; Unit = {}, onPermissionRowAction: (OnboardingPermissionRow) -&gt; Unit = {}, onRetryItem: (ProvisioningItemId) -&gt; Unit, onContinue: () -&gt; Unit, )</ID>
     <ID>LongParameterList:OnboardingViewModel.kt$OnboardingViewModel$( @ApplicationContext private val appContext: Context, private val preferencesRepository: AppPreferencesRepository, private val packsRepository: PacksRepository, private val agentRepository: AgentRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val packageStoreRepository: PackageStoreRepository, private val deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer, )</ID>
     <ID>LongParameterList:OnboardingViewModel.kt$OnboardingViewModel$( id: ProvisioningItemId, defaultTitle: String, override: ProvisioningOverride?, assignedPack: PackStoreSummary?, completeCheck: (PackStoreSummary) -&gt; Boolean, completeMessage: String, isRequired: Boolean = true, )</ID>
     <ID>MagicNumber:OnboardingLogic.kt$125.0</ID>
@@ -38,7 +36,6 @@
     <ID>MagicNumber:OnboardingViewModel.kt$OnboardingViewModel$750</ID>
     <ID>MaxLineLength:OnboardingPermissionLogicTest.kt$OnboardingPermissionLogicTest$assertEquals(listOf("Location", "Camera", "Notifications", "Nearby devices", "Offline content"), rows.map { it.label })</ID>
     <ID>MaxLineLength:OnboardingPermissionLogicTest.kt$OnboardingPermissionLogicTest$assertTrue(rows.filter { it.runtimePermissions.isNotEmpty() }.all { it.status == OnboardingPermissionStatus.Ready })</ID>
-    <ID>MaxLineLength:OnboardingScreen.kt$enabled = rows.any { it.status != OnboardingPermissionStatus.Ready &amp;&amp; it.runtimePermissions.isNotEmpty() }</ID>
     <ID>MaxLineLength:OnboardingViewModel.kt$OnboardingViewModel$private</ID>
     <ID>ReturnCount:OnboardingLogic.kt$internal fun selectRecommendedModelPack( hardwareProfile: HardwareProfile?, storePacks: List&lt;PackStoreSummary&gt;, ): PackStoreSummary?</ID>
     <ID>ReturnCount:OnboardingLogic.kt$internal fun selectVisionSupportPack( hardwareProfile: HardwareProfile?, storePacks: List&lt;PackStoreSummary&gt;, ): PackStoreSummary?</ID>

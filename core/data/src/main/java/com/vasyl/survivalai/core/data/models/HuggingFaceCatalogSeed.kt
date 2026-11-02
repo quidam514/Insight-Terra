@@ -12,7 +12,7 @@ internal val curatedHuggingFaceCatalogSeeds = listOf(
     HuggingFaceCatalogSeed(
         repoId = "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
         modality = ModelModality.Text,
-        usageNotes = "Fastest lightweight text option for field devices and first-run provisioning.",
+        usageNotes = "Fastest lightweight text option for everyday devices and first-time setup.",
     ),
     HuggingFaceCatalogSeed(
         repoId = "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
@@ -22,7 +22,7 @@ internal val curatedHuggingFaceCatalogSeeds = listOf(
     HuggingFaceCatalogSeed(
         repoId = "Qwen/Qwen2.5-3B-Instruct-GGUF",
         modality = ModelModality.Text,
-        usageNotes = "Heavier text reasoning tier for expedition-class devices.",
+        usageNotes = "Heavier text model for high-end devices.",
     ),
     HuggingFaceCatalogSeed(
         repoId = "Qwen/Qwen2.5-7B-Instruct-GGUF",
@@ -32,7 +32,7 @@ internal val curatedHuggingFaceCatalogSeeds = listOf(
     HuggingFaceCatalogSeed(
         repoId = "ggml-org/SmolVLM-500M-Instruct-GGUF",
         modality = ModelModality.Vision,
-        usageNotes = "Lowest-overhead vision-language stack in the curated catalog for image-grounded field analysis.",
+        usageNotes = "Lightest image-and-text model in the catalog, for answering questions about photos.",
     ),
     HuggingFaceCatalogSeed(
         repoId = "lmstudio-community/Qwen2.5-VL-3B-Instruct-GGUF",

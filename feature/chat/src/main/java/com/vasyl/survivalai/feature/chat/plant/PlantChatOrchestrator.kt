@@ -82,12 +82,12 @@ class PlantChatOrchestrator @Inject constructor(
                 sourceAttachmentId = imageAttachment.id,
                 sourceAttachmentName = imageAttachment.name,
                 sourceAttachmentPath = imageAttachment.localPath,
-                reason = "Insight Plant ID offline assets are required before this image can be classified locally.",
+                reason = "Insight Plant ID offline data is required before this image can be classified locally.",
                 requestedAtEpochMillis = System.currentTimeMillis(),
             )
             return PlantToolPreparation.AssetsRequired(
                 cardData = cardData,
-                assistantMessage = "Insight Plant ID offline assets are not installed yet. Install the offline plant classifier to continue this scan locally.",
+                assistantMessage = "Insight Plant ID offline data is not installed yet. Install the offline plant classifier to continue this scan locally.",
                 memoryBlock = priorMemoryBlock,
             )
         }
@@ -117,10 +117,10 @@ class PlantChatOrchestrator @Inject constructor(
                     sourceAttachmentId = imageAttachment.id,
                     sourceAttachmentName = imageAttachment.name,
                     sourceAttachmentPath = imageAttachment.localPath,
-                    reason = "Insight Plant ID assets were expected locally but could not be opened.",
+                    reason = "Insight Plant ID offline data was expected locally but could not be opened.",
                     requestedAtEpochMillis = System.currentTimeMillis(),
                 ),
-                assistantMessage = "Insight Plant ID assets need to be repaired before this scan can run locally.",
+                assistantMessage = "Insight Plant ID offline data needs to be repaired before this scan can run locally.",
                 memoryBlock = priorMemoryBlock,
             )
         val genericVision = imageAttachment.visionAnalysis ?: visionAnalyzer.analyze(
@@ -146,7 +146,7 @@ class PlantChatOrchestrator @Inject constructor(
                 ),
                 assistantMessage =
                     "Insight Plant ID could not complete this scan locally. " +
-                        "Retry with another image or repair the offline assets before trying again.",
+                        "Retry with another image or repair the offline data before trying again.",
                 memoryBlock = priorMemoryBlock,
             )
         }

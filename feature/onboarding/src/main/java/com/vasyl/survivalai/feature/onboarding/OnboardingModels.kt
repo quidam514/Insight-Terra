@@ -104,7 +104,7 @@ internal fun defaultProvisioningItems(): List<ProvisioningItemUiModel> = listOf(
     ),
     ProvisioningItemUiModel(
         id = ProvisioningItemId.VisionPack,
-        title = "Vision Pack",
+        title = "Image model",
         status = ProvisioningItemStatus.Pending,
         progress = 0f,
     ),

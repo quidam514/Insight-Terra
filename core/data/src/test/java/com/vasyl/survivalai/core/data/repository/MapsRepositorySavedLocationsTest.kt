@@ -34,14 +34,14 @@ class MapsRepositorySavedLocationsTest {
                 category = "  Camps  ",
             )
             repository.saveLocation(
-                title = "Untitled waypoint",
+                title = "Untitled place",
                 note = "Second",
                 snapshot = LocationSnapshot(49.2828, -123.1208, 5f, 2_000L),
             )
 
             val titles = repository.observeSavedLocations().first().map { it.title }.sorted()
 
-            assertEquals(listOf("Untitled waypoint", "Untitled waypoint (2)"), titles)
+            assertEquals(listOf("Untitled place", "Untitled place (2)"), titles)
         }
     }
 

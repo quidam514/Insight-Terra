@@ -24,6 +24,16 @@ class MeshForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
+    /**
+     * Android 15+ caps dataSync foreground services and calls this when the budget is spent. The service
+     * must stop promptly or the system crashes the app. The budget resets when the user next opens the
+     * app, and [MeshForegroundServiceStarter] restarts the runtime at that point.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     override fun onDestroy() {
         runtimeController.stop()
         super.onDestroy()

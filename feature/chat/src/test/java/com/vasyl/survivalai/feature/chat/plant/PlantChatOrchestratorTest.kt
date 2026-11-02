@@ -88,8 +88,8 @@ class PlantChatOrchestratorTest {
             assertTrue(result is PlantToolPreparation.AssetsRequired)
             val assetsRequired = result as PlantToolPreparation.AssetsRequired
             assertEquals("wildflower.jpg", assetsRequired.cardData.sourceAttachmentName)
-            assertTrue(assetsRequired.cardData.reason.contains("offline assets are required"))
-            assertTrue(assetsRequired.assistantMessage.contains("offline assets are not installed yet"))
+            assertTrue(assetsRequired.cardData.reason.contains("offline data is required"))
+            assertTrue(assetsRequired.assistantMessage.contains("offline data is not installed yet"))
         }
     }
 

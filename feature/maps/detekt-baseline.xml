@@ -9,7 +9,6 @@
     <ID>CyclomaticComplexMethod:GeoJsonPreviewExtractor.kt$private fun parsePreviewProperties( reader: JsonReader, fallbackLabel: String?, ): JsonObject?</ID>
     <ID>CyclomaticComplexMethod:MapLabelLocalization.kt$MapLabelLocale.Companion$fun fromLocale(locale: Locale): MapLabelLocale</ID>
     <ID>CyclomaticComplexMethod:MapNavigationCoordinator.kt$internal fun buildRuntimeRouteSnapshot( telemetry: GpsTelemetry, target: MapPlaceSelection?, routeMode: MapRouteMode, navigationOrigin: LocationSnapshot? = null, waypoints: List&lt;MapPlaceSelection&gt; = emptyList(), selectedAlternativeIndex: Int = 0, ): RuntimeRouteSnapshot</ID>
-    <ID>CyclomaticComplexMethod:MapRenderCoordinator.kt$MapRenderCoordinator$override suspend fun loadPack( pack: MapPackRuntime?, supportingOverlays: List&lt;MapPackRuntime&gt;, )</ID>
     <ID>CyclomaticComplexMethod:MapRenderCoordinator.kt$MapRenderCoordinator$override suspend fun restoreViewport(viewport: SavedMapViewport?)</ID>
     <ID>CyclomaticComplexMethod:MapRenderCoordinator.kt$MapRenderCoordinator$private fun extractStreetLabelAnchors(pack: MapPackRuntime?): List&lt;StreetLabelAnchor&gt;</ID>
     <ID>CyclomaticComplexMethod:MapsBottomSheet.kt$@Composable private fun NavigationSummaryCard( navigation: MapsBottomSheetNavigationUi, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, )</ID>
@@ -33,7 +32,6 @@
     <ID>LongMethod:MapExperienceModels.kt$internal fun buildSearchResults( query: String, savedLocations: List&lt;SavedLocationSummary&gt;, telemetry: GpsTelemetry, ): List&lt;MapSearchResultUi&gt;</ID>
     <ID>LongMethod:MapNavigationCoordinator.kt$internal fun buildRuntimeRouteSnapshot( telemetry: GpsTelemetry, target: MapPlaceSelection?, routeMode: MapRouteMode, navigationOrigin: LocationSnapshot? = null, waypoints: List&lt;MapPlaceSelection&gt; = emptyList(), selectedAlternativeIndex: Int = 0, ): RuntimeRouteSnapshot</ID>
     <ID>LongMethod:MapNavigationReplay.kt$internal fun advanceNavigationReplay( state: NavigationReplayState, intervalMillis: Long = NAVIGATION_REPLAY_STEP_INTERVAL_MS, updatedAtEpochMillis: Long = System.currentTimeMillis(), ): NavigationReplayState</ID>
-    <ID>LongMethod:MapRenderCoordinator.kt$MapRenderCoordinator$override suspend fun loadPack( pack: MapPackRuntime?, supportingOverlays: List&lt;MapPackRuntime&gt;, )</ID>
     <ID>LongMethod:MapsBottomSheet.kt$@Composable internal fun MapsBottomSheet( ui: MapsBottomSheetUi, expanded: Boolean, onToggleExpanded: () -&gt; Unit, onNavigate: () -&gt; Unit, onSaveLocation: () -&gt; Unit, onOpenOfflineMaps: () -&gt; Unit, onAttachToChat: () -&gt; Unit, onToggleGrid: () -&gt; Unit, onOpenPackages: () -&gt; Unit, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:MapsBottomSheet.kt$@Composable private fun NavigationSummaryCard( navigation: MapsBottomSheetNavigationUi, onSetRouteMode: (MapRouteMode) -&gt; Unit, onSelectRouteAlternative: (Int) -&gt; Unit, onAddStop: () -&gt; Unit, onToggleSimulation: () -&gt; Unit, onClearNavigation: () -&gt; Unit, )</ID>
     <ID>LongMethod:MapsBottomSheet.kt$internal fun buildMapsBottomSheetUi( state: MapsUiState, pipelineStatus: MapPipelineStatusUi, activeMapLabel: String = resolveActiveMapLabel( activePack = state.activePack, supportingOverlayPacks = state.supportingOverlayPacks, ), navigationVector: NavigationVector? = null, ): MapsBottomSheetUi</ID>
@@ -301,17 +299,16 @@
     <ID>MaxLineLength:MapNavigationReplayTest.kt$MapNavigationReplayTest$assertEquals(MapRouteMode.Drive.averageSpeedMetersPerSecond.toFloat(), replay?.telemetry?.speedMetersPerSecond ?: 0f)</ID>
     <ID>MaxLineLength:MapRenderCoordinator.kt$MapRenderCoordinator$"Applying overlay context features=${mergedOverlayFeatures()?.features().orEmpty().size} overlayPath=${!mergedOverlayPath().isNullOrBlank()} overlayGeoJsonBytes=${mergedOverlayGeoJson()?.length ?: 0}"</ID>
     <ID>MaxLineLength:MapRenderCoordinator.kt$MapRenderCoordinator$"Overlay annotation fallback polylines=${overlayBoundaryPolylines.size} marker=${overlayAnchorMarker != null} runtimes=${runtimes.joinToString { it.packId }}"</ID>
-    <ID>MaxLineLength:MapRenderCoordinator.kt$MapRenderCoordinator$"Overlay source state features=$featureCount runtimes=${renderableOverlayRuntimes().joinToString { it.packId }} zoom=${position?.zoom} center=${position?.target}"</ID>
     <ID>MaxLineLength:MapRenderCoordinator.kt$MapRenderCoordinator$private</ID>
     <ID>MaxLineLength:MapRenderCoordinator.kt$MapRenderCoordinator$styleResolved = viewportPack?.resolvedStyleJson?.isNotBlank() == true || !viewportPack?.stylePath.isNullOrBlank()</ID>
     <ID>MaxLineLength:MapsBottomSheet.kt$state.activeNavigationPlace != null -&gt; state.activeNavigationPlace.subtitle.ifBlank { "Active navigation target" }</ID>
     <ID>MaxLineLength:MapsBottomSheet.kt$state.selectedPlace != null -&gt; state.selectedPlace.subtitle.ifBlank { resolvePlaceSourceLabel(state.selectedPlace) }</ID>
     <ID>MaxLineLength:MapsBottomSheet.kt$tint = if (ui.hasNavigationTarget || ui.hasSelectedPlace) AccentColor else SheetTextPrimary</ID>
     <ID>MaxLineLength:MapsNavigationScreenContent.kt$val</ID>
-    <ID>MaxLineLength:MapsOverlayLogicTest.kt$MapsOverlayLogicTest$state = MapRenderState.NoPack("No offline basemap is active. Supporting overlays are mounted on the tactical grid.")</ID>
+    <ID>MaxLineLength:MapsOverlayLogicTest.kt$MapsOverlayLogicTest$state = MapRenderState.NoPack("No offline basemap is active. Supporting overlays are shown on the basic map.")</ID>
     <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$"Imported ${archivedTracks.size} track(s) from ${result.sourceLabel}. Loaded ${primaryTrackTitle ?: "the primary track"} into the backtrack trail."</ID>
     <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$"Imported ${primaryTrack.points.size} track point(s) into the backtrack trail and archived ${archivedTracks.single().title}."</ID>
-    <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$"Waypoint ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(snapshot.capturedAtEpochMillis))}"</ID>
+    <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$"Saved place ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(snapshot.capturedAtEpochMillis))}"</ID>
     <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$)</ID>
     <ID>MaxLineLength:MapsScreen.kt$MapsViewModel$zoom = uiState.value.currentViewport?.zoom ?: uiState.value.activePack?.center?.zoom ?: DEFAULT_MANUAL_SEARCH_ZOOM</ID>
     <ID>MaxLineLength:MapsScreen.kt$Text(text = group.label, style = MaterialTheme.typography.labelLarge)</ID>
@@ -377,7 +374,6 @@
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$@SuppressLint("MissingPermission") private fun activateLocationComponent(style: Style)</ID>
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$@SuppressLint("MissingPermission") private fun updateLocationComponent(context: MapsRuntimeContext)</ID>
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$override fun persistViewport()</ID>
-    <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$override suspend fun loadPack( pack: MapPackRuntime?, supportingOverlays: List&lt;MapPackRuntime&gt;, )</ID>
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$private fun GpsTelemetry.toAndroidLocation(): Location?</ID>
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$private fun buildProjectedStreetLabel( anchor: StreetLabelAnchor, screenPoint: PointF, width: Int, height: Int, ): MapStreetLabelUi?</ID>
     <ID>ReturnCount:MapRenderCoordinator.kt$MapRenderCoordinator$private fun buildStreetLabelAnchor(feature: Feature): StreetLabelAnchor?</ID>

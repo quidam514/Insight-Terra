@@ -549,7 +549,7 @@ private fun parseRecentMapPlace(item: JSONObject): RecentMapPlaceSummary? {
     )
 }
 
-private const val DEFAULT_SAVED_LOCATION_TITLE = "Untitled waypoint"
+private const val DEFAULT_SAVED_LOCATION_TITLE = "Untitled place"
 
 private fun isValidSavedLocationEntity(location: SavedLocationEntity): Boolean =
     LocationSnapshot(

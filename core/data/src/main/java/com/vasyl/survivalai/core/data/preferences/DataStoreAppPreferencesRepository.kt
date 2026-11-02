@@ -1,6 +1,7 @@
 package com.vasyl.survivalai.core.data.preferences
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -33,6 +34,8 @@ class DataStoreAppPreferencesRepository @Inject constructor(
     @ApplicationContext context: Context,
 ) : AppPreferencesRepository {
     private val dataStore = PreferenceDataStoreFactory.create(
+        // A corrupt file would otherwise fail every write and leave the user stuck; start fresh instead.
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         produceFile = { context.preferencesDataStoreFile("survival_preferences.preferences_pb") },
     )
 
@@ -53,7 +56,7 @@ class DataStoreAppPreferencesRepository @Inject constructor(
                 retrievalContextEnabled = prefs[RetrievalContextEnabledKey] ?: true,
                 agentName = prefs[AgentNameKey] ?: "INSIGHT TERRA",
                 agentPersona = prefs[AgentPersonaKey]
-                    ?: "Field-ready offline survival intelligence agent focused on grounded, practical guidance.",
+                    ?: "Offline assistant focused on grounded, practical guidance.",
                 agentCustomInstructions = prefs[AgentCustomInstructionsKey] ?: "",
                 selectedVisionSupportPackId = prefs[SelectedVisionSupportPackIdKey] ?: "",
                 selectedMapPackId = prefs[SelectedMapPackIdKey] ?: "",
@@ -124,7 +127,7 @@ class DataStoreAppPreferencesRepository @Inject constructor(
         val configuration = LegacyAgentConfiguration(
             name = snapshot[AgentNameKey] ?: "INSIGHT TERRA",
             persona = snapshot[AgentPersonaKey]
-                ?: "Field-ready offline survival intelligence agent focused on grounded, practical guidance.",
+                ?: "Offline assistant focused on grounded, practical guidance.",
             customInstructions = snapshot[AgentCustomInstructionsKey] ?: "",
         )
         dataStore.edit { prefs ->

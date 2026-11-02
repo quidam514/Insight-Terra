@@ -36,8 +36,8 @@ class HomeDashboardLogicTest {
         )
 
         assertEquals(GpsSignalStrength.NONE, gps.signalStrength)
-        assertEquals("No fix", gps.lockLabel)
-        assertEquals("Fix -- ago", gps.fixAgeLabel)
+        assertEquals("No location", gps.lockLabel)
+        assertEquals("Updated -- ago", gps.fixAgeLabel)
     }
 
     @Test
@@ -64,7 +64,7 @@ class HomeDashboardLogicTest {
         )
 
         assertEquals(GpsSignalStrength.STRONG, gps.signalStrength)
-        assertEquals("Strong lock", gps.lockLabel)
+        assertEquals("Strong signal", gps.lockLabel)
         assertEquals(3, gps.bars)
         assertTrue(gps.coordinateLabel.contains("45.5017"))
     }
@@ -229,7 +229,7 @@ class HomeDashboardLogicTest {
             ),
         )
 
-        assertEquals(listOf("Assistant", "Map", "Downloads", "My files"), actions.map { it.label })
+        assertEquals(listOf("Assistant", "Maps", "Store", "Library"), actions.map { it.label })
         assertEquals(
             listOf(HomeAction.NewChat, HomeAction.OpenMaps, HomeAction.OpenCatalog, HomeAction.OpenLibrary),
             actions.map { it.action },
@@ -281,7 +281,7 @@ class HomeDashboardLogicTest {
             ),
         )
 
-        assertEquals("Map", actions.single { it.action == HomeAction.OpenMaps }.label)
+        assertEquals("Maps", actions.single { it.action == HomeAction.OpenMaps }.label)
     }
 
     @Test

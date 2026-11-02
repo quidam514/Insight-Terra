@@ -5,7 +5,6 @@
     <ID>CyclomaticComplexMethod:ModelPreflightService.kt$ModelPreflightService$suspend fun inspect( modelPath: String, modelFileName: String, ): ModelPreflightReport</ID>
     <ID>CyclomaticComplexMethod:PromptTemplateLayer.kt$PromptTemplateLayer$fun resolveProfile( modelFileName: String, metadata: GgufPromptMetadata?, ): PromptTemplateProfile</ID>
     <ID>LongMethod:ModelPreflightService.kt$ModelPreflightService$suspend fun inspect( modelPath: String, modelFileName: String, ): ModelPreflightReport</ID>
-    <ID>LongMethod:ModelSmokeTestService.kt$ModelSmokeTestService$suspend fun run( agent: AgentSummary, systemSections: List&lt;String&gt; = emptyList(), runtimeSettings: LlmRuntimeSettings = LlmRuntimeSettings(), ): ModelSmokeTestResult</ID>
     <ID>MagicNumber:GgufPromptMetadataReader.kt$GgufPromptMetadataReader$0x46</ID>
     <ID>MagicNumber:GgufPromptMetadataReader.kt$GgufPromptMetadataReader$0x47</ID>
     <ID>MagicNumber:GgufPromptMetadataReader.kt$GgufPromptMetadataReader$0x55</ID>
@@ -28,10 +27,9 @@
     <ID>MagicNumber:GgufPromptMetadataReader.kt$GgufPromptMetadataReader.MetadataType.UINT64$10</ID>
     <ID>MagicNumber:NativeLlamaEngine.kt$NativeLlamaEngine$32</ID>
     <ID>MaxLineLength:NativeRuntimeStatusProvider.kt$NativeBridgeRuntimeStatusProvider$"The local LLM runtime is missing native support for this device ABI. Reinstall a compatible build."</ID>
-    <ID>MaxLineLength:NativeRuntimeStatusProvider.kt$NativeBridgeRuntimeStatusProvider$"The local llama.cpp runtime was not bundled into this build. Install a supported APK or rebuild with the vendored native runtime."</ID>
     <ID>MaxLineLength:PromptTemplateLayer.kt$PromptTemplateLayer$append("If a structured context block is present, do not claim that context is missing or that you cannot see the current result.")</ID>
     <ID>MaxLineLength:PromptTemplateLayer.kt$PromptTemplateLayer$append("If confidence is limited, give the best grounded answer available, explain the uncertainty briefly, and suggest the most useful next verification step instead of refusing.")</ID>
-    <ID>MaxLineLength:PromptTemplateLayer.kt$PromptTemplateLayer$append("Operate as an offline-first field assistant. Prefer structured app context, retrieved vault context, location state, tool outputs, and attachment evidence over unsupported assumptions.")</ID>
+    <ID>MaxLineLength:PromptTemplateLayer.kt$PromptTemplateLayer$append("Operate as an offline-first assistant. Prefer structured app context, retrieved vault context, location state, tool outputs, and attachment evidence over unsupported assumptions.")</ID>
     <ID>MaxLineLength:PromptTemplateLayer.kt$PromptTemplateLayer$append("Resolve short follow-up references such as it, this, that, current result, or current image against the active artifact when one is provided.")</ID>
     <ID>TooManyFunctions:GgufPromptMetadataReader.kt$GgufPromptMetadataReader</ID>
     <ID>TooManyFunctions:NativeBridge.kt$NativeBridge</ID>

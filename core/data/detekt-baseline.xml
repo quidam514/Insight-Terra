@@ -74,7 +74,6 @@
     <ID>MagicNumber:ZimArchiveValidator.kt$ZimArchiveValidator$5</ID>
     <ID>MagicNumber:ZimArchiveValidator.kt$ZimArchiveValidator$6</ID>
     <ID>MagicNumber:ZimArchiveValidator.kt$ZimArchiveValidator$72</ID>
-    <ID>MaxLineLength:AppPreferencesRepository.kt$AppPreferences$val agentPersona: String = "Field-ready offline survival intelligence agent focused on grounded, practical guidance."</ID>
     <ID>MaxLineLength:ChatRepository.kt$ChatRepository$suspend</ID>
     <ID>MaxLineLength:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$.</ID>
     <ID>MaxLineLength:HuggingFaceCompatibilityEngine.kt$HuggingFaceCompatibilityEngine$private</ID>
@@ -86,7 +85,6 @@
     <ID>MaxLineLength:MapPackLifecycleManager.kt$DefaultMapPackLifecycleManager$message = "${installedPack.pack.title} installed and validated. The current active offline map was left unchanged."</ID>
     <ID>MaxLineLength:MapPackLifecycleManager.kt$DefaultMapPackLifecycleManager$message = "${onlyRenderablePack.pack.title} is the only render-ready offline map and was activated automatically."</ID>
     <ID>MaxLineLength:MapPackLifecycleManager.kt$DefaultMapPackLifecycleManager$message = "${onlyRenderablePack.pack.title} was activated because the previous offline map selection was unavailable."</ID>
-    <ID>MaxLineLength:MapPackLifecycleManager.kt$DefaultMapPackLifecycleManager$message = "The selected offline map is unavailable. The tactical grid is active until you choose another map."</ID>
     <ID>MaxLineLength:MapPackLifecycleManager.kt$DefaultMapPackLifecycleManager$pack.id == selectedPackId &amp;&amp; !descriptor.isPrimaryMapRenderable -&gt; OfflineMapPackLifecycleStatus.InvalidSelected</ID>
     <ID>MaxLineLength:MapPackLifecycleManager.kt$packState.descriptor.tileSourceType == com.vasyl.survivalai.core.common.model.MapTileSourceType.GEOJSON_OVERLAY</ID>
     <ID>MaxLineLength:MapsRepositorySavedLocationsTest.kt$MapsRepositorySavedLocationsTest$repository.saveLocation("Bad latitude", "", latitude = Double.NaN, longitude = -123.1207, capturedAtEpochMillis = 1_000L)</ID>
@@ -102,8 +100,6 @@
     <ID>MaxLineLength:OfflineMapPackInspector.kt$OfflineMapPackInspector$"Offline map validation passed for ${pack.id} (${pack.title}) with ${descriptor.validationWarnings.size} warning(s)"</ID>
     <ID>MaxLineLength:OfflineMapPackInspector.kt$error = "${tileSourceType.archiveLabel()} archives are not renderable until a MapLibre archive resource pipeline is available."</ID>
     <ID>MaxLineLength:OfflineMapPackInspector.kt$error = "${tileSourceType.name} archives are not renderable until a MapLibre archive resource pipeline is available."</ID>
-    <ID>MaxLineLength:OfflineMapPackInspector.kt$tileArchive.endsWith(".mbtiles") || directory.walkTopDown().any { it.name.endsWith(".mbtiles", ignoreCase = true) }</ID>
-    <ID>MaxLineLength:OfflineMapPackInspector.kt$tileArchive.endsWith(".pmtiles") || directory.walkTopDown().any { it.name.endsWith(".pmtiles", ignoreCase = true) }</ID>
     <ID>MaxLineLength:PacksRepository.kt$PacksRepository$"User-provided vision support model copied into local app storage and routed by the active instruct agent."</ID>
     <ID>MaxLineLength:PacksRepository.kt$PacksRepository$PackUploadType.KnowledgeVault -&gt; "Offline knowledge vault package copied into local app storage for packaged retrieval sources."</ID>
     <ID>MaxLineLength:PacksRepository.kt$PacksRepository$PackUploadType.KnowledgeVault -&gt; if (metadata.name.contains("wikipedia", ignoreCase = true)) "Wikipedia,Imported" else "Imported,Knowledge Vault"</ID>

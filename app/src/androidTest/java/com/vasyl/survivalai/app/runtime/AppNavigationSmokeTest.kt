@@ -101,16 +101,16 @@ class AppNavigationSmokeTest {
         launchApp(onboardingComplete = true)
         waitForShellEntry()
 
-        composeRule.onNodeWithContentDescription("Settings").performClick()
-        composeRule.onNodeWithTag("settings_configure_Packages", useUnmergedTree = true)
+        composeRule.onNodeWithTag("bottom_nav_settings").performClick()
+        composeRule.onNodeWithTag("settings_configure_Downloads", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            hasText("Package Store")
+            hasText("Downloads")
         }
         assertTrue(
-            "Expected package store screen to expose its title.",
-            composeRule.onAllNodesWithText("Package Store", useUnmergedTree = true)
+            "Expected downloads screen to expose its title.",
+            composeRule.onAllNodesWithText("Downloads", useUnmergedTree = true)
                 .fetchSemanticsNodes()
                 .isNotEmpty(),
         )
@@ -121,7 +121,7 @@ class AppNavigationSmokeTest {
         launchApp(onboardingComplete = true)
         waitForShellEntry()
 
-        composeRule.onNodeWithContentDescription("Agent").performClick()
+        composeRule.onNodeWithTag("bottom_nav_chat").performClick()
         composeRule.onNodeWithTag(CHAT_COMPOSER_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(CHAT_COMPOSER_ATTACH_BUTTON_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(CHAT_COMPOSER_INPUT_TAG).assertIsDisplayed()
@@ -143,7 +143,7 @@ class AppNavigationSmokeTest {
         launchApp(onboardingComplete = true)
         waitForShellEntry()
 
-        composeRule.onNodeWithContentDescription("Mesh").performClick()
+        composeRule.onNodeWithTag("bottom_nav_meshchat").performClick()
         waitForText("Join a channel")
 
         composeRule.onNodeWithContentDescription("Nearby peers").performClick()
@@ -169,7 +169,7 @@ class AppNavigationSmokeTest {
         waitForShellEntry()
 
         composeRule.onNodeWithTag("home_chip_OpenLibrary", useUnmergedTree = true).performClick()
-        waitForText("Packages")
+        waitForText("Library")
     }
 
     @Test
@@ -177,7 +177,7 @@ class AppNavigationSmokeTest {
         launchApp(onboardingComplete = true)
         waitForShellEntry()
 
-        composeRule.onNodeWithContentDescription("Maps").performClick()
+        composeRule.onNodeWithTag("bottom_nav_maps").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
             hasText("Search places or coordinates")
         }
@@ -189,17 +189,17 @@ class AppNavigationSmokeTest {
         launchApp(onboardingComplete = true)
         waitForShellEntry()
 
-        composeRule.onNodeWithContentDescription("Maps").performClick()
+        composeRule.onNodeWithTag("bottom_nav_maps").performClick()
         waitForText("Search places or coordinates")
 
         composeRule.onNodeWithContentDescription("Open fullscreen").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasContentDescription("Exit fullscreen") && !hasContentDescription("Home")
+            hasContentDescription("Exit fullscreen") && !hasTag("bottom_nav_home")
         }
 
         composeRule.onNodeWithContentDescription("Exit fullscreen").performClick()
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasContentDescription("Open fullscreen") && hasContentDescription("Home")
+            hasContentDescription("Open fullscreen") && hasTag("bottom_nav_home")
         }
     }
 

@@ -55,7 +55,7 @@ class MapRenderCoordinatorStateTest {
     @Test
     fun `overlay only mode recovers tile failure to no pack state when style is loaded`() {
         val fallback = MapRenderState.NoPack(
-            "No offline basemap is active. Supporting overlays are mounted on the tactical grid.",
+            "No offline basemap is active. Supporting overlays are shown on the basic map.",
         )
 
         val recovered = recoverRenderStateAfterSuccessfulIdle(

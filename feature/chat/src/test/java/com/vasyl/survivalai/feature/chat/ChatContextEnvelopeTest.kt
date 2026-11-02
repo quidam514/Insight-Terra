@@ -231,8 +231,8 @@ class ChatContextEnvelopeTest {
             attachments = listOf(
                 ChatAttachmentUi(
                     id = "nav-1",
-                    name = "Navigation brief Ridge Camp",
-                    typeLabel = "Navigation Brief",
+                    name = "Navigation summary Ridge Camp",
+                    typeLabel = "Navigation Summary",
                     contextSummary = """
                         Navigation brief from Maps
                         $longPrefix

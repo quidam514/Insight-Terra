@@ -1,9 +1,9 @@
 package com.vasyl.survivalai.core.common.model
 
 enum class HardwareTier(val label: String) {
-    Field("Field"),
-    Expedition("Expedition"),
-    Command("Command"),
+    Field("Basic"),
+    Expedition("Standard"),
+    Command("High-end"),
 }
 
 enum class SupportedModelFamily(val label: String) {

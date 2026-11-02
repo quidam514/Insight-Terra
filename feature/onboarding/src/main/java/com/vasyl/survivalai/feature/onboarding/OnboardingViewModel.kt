@@ -465,7 +465,7 @@ class OnboardingViewModel @Inject constructor(
 
         val visionItem = buildDownloadItem(
             id = ProvisioningItemId.VisionPack,
-            defaultTitle = "Vision Pack",
+            defaultTitle = "Image model",
             override = itemOverrides[ProvisioningItemId.VisionPack],
             assignedPack = itemAssignments[ProvisioningItemId.VisionPack],
             completeCheck = { pack -> isPackInstalledLocally(pack.id) },
@@ -727,7 +727,7 @@ private fun HardwareProfile.toDeviceInfo(): DeviceInfo {
         primaryAbi = normalizedAbi,
         acceleratorLabel = acceleratorLabel,
         tierLabel = when (tier) {
-            HardwareTier.Field -> "FIELD TIER"
+            HardwareTier.Field -> "BASIC"
             HardwareTier.Expedition -> "STANDARD"
             HardwareTier.Command -> "HIGH-END"
         },

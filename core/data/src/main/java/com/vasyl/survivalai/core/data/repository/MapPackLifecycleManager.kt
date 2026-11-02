@@ -107,7 +107,7 @@ class DefaultMapPackLifecycleManager @Inject constructor(
             return@withContext OfflineMapActivationResult(
                 outcome = OfflineMapActivationOutcome.NoChange,
                 activePackId = "",
-                message = "The tactical grid is already active.",
+                message = "The basic map is already active.",
             )
         }
         Log.i(TAG, "Clearing offline map selection ${state.selectedPackId}")
@@ -115,7 +115,7 @@ class DefaultMapPackLifecycleManager @Inject constructor(
         OfflineMapActivationResult(
             outcome = OfflineMapActivationOutcome.Cleared,
             activePackId = "",
-            message = "Reverted to the built-in tactical grid.",
+            message = "Switched to the built-in basic map.",
         )
     }
 
@@ -249,7 +249,7 @@ class DefaultMapPackLifecycleManager @Inject constructor(
         OfflineMapActivationResult(
             outcome = OfflineMapActivationOutcome.Cleared,
             activePackId = "",
-            message = "The selected offline map is unavailable. The tactical grid is active until you choose another map.",
+            message = "The selected offline map is unavailable. The basic map is active until you choose another map.",
         )
     }
 

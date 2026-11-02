@@ -51,7 +51,7 @@ class OfflineGpsTracker @Inject constructor(
                 altitudeMeters = snapshot.altitudeMeters,
                 lastFixEpochMillis = snapshot.capturedAtEpochMillis,
                 statusLabel = when {
-                    current.satellitesUsed > 0 -> "GNSS lock acquired"
+                    current.satellitesUsed > 0 -> "Location found"
                     current.providerEnabled -> "GPS fix acquired"
                     else -> "GPS provider offline"
                 },
@@ -352,9 +352,9 @@ internal fun resolveGpsStatusLabel(
     permissionMode: LocationPermissionMode,
 ): String = when {
     permissionMode == LocationPermissionMode.None -> "Location permission required"
-    permissionMode != LocationPermissionMode.Precise -> "Precise location required for GNSS tracking"
+    permissionMode != LocationPermissionMode.Precise -> "Precise location is required for tracking"
     !telemetry.providerEnabled -> "Enable GPS to acquire an offline fix"
-    telemetry.lastFixEpochMillis != null && telemetry.satellitesUsed > 0 -> "GNSS lock acquired"
+    telemetry.lastFixEpochMillis != null && telemetry.satellitesUsed > 0 -> "Location found"
     telemetry.lastFixEpochMillis != null -> "GPS fix acquired"
     telemetry.trackingActive && telemetry.satellitesInView > 0 -> "Tracking satellites"
     telemetry.trackingActive -> "Searching for satellites"

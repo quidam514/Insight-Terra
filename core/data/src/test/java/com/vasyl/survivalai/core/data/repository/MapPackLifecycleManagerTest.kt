@@ -186,7 +186,7 @@ class MapPackLifecycleManagerTest {
 
             assertEquals(OfflineMapActivationOutcome.Cleared, result.outcome)
             assertEquals("", preferences.current.selectedMapPackId)
-            assertTrue(result.message?.contains("tactical grid") == true)
+            assertTrue(result.message?.contains("basic map") == true)
             brokenDirectory.deleteRecursively()
             firstValid.deleteRecursively()
             secondValid.deleteRecursively()

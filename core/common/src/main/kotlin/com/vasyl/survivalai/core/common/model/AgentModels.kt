@@ -1,11 +1,11 @@
 package com.vasyl.survivalai.core.common.model
 
 enum class AgentPersonaPreset(val label: String, val summary: String) {
-    Survivalist("Survivalist", "Balanced field guidance with practical, grounded advice."),
-    Scout("Scout", "Fast reconnaissance, navigation, and observation-focused responses."),
-    Medic("Medic", "Safety-first triage, health, and stabilization framing."),
-    Engineer("Engineer", "Structured troubleshooting, systems thinking, and repair guidance."),
-    Strategist("Strategist", "Planning-oriented analysis with risk tradeoff awareness."),
+    Survivalist("General", "Balanced guidance with practical, grounded advice."),
+    Scout("Explorer", "Fast navigation and observation-focused responses."),
+    Medic("Medical", "Safety-first health and first-aid guidance."),
+    Engineer("Navigator", "Structured troubleshooting, repair, and route planning guidance."),
+    Strategist("Researcher", "Planning-oriented analysis with evidence-focused explanations."),
 }
 
 data class AgentSummary(

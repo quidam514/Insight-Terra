@@ -3,33 +3,38 @@ package com.vasyl.survivalai.app
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,11 +47,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -63,22 +68,18 @@ import com.vasyl.survivalai.core.data.repository.AgentRepository
 import com.vasyl.survivalai.core.data.repository.MapPackLifecycleManager
 import com.vasyl.survivalai.core.common.model.SupportedModelFamily
 import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
-import com.vasyl.survivalai.core.ui.icons.AppIcons
 import com.vasyl.survivalai.core.ui.theme.AppTheme
-import com.vasyl.survivalai.core.ui.theme.ConsoleSurface
-import com.vasyl.survivalai.core.ui.theme.ConsoleSurfaceDim
 import com.vasyl.survivalai.core.ui.theme.ConsolePrimary
-import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
-import com.vasyl.survivalai.core.ui.theme.OutfitFamily
 import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
-import com.vasyl.survivalai.core.ui.theme.TerraAccentRing
 import com.vasyl.survivalai.core.ui.theme.TerraBase
 import com.vasyl.survivalai.core.ui.theme.TerraBorder
 import com.vasyl.survivalai.core.ui.theme.TerraLogoGradientEnd
 import com.vasyl.survivalai.core.ui.theme.TerraLogoGradientStart
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
 import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
 import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
+import com.vasyl.survivalai.core.ui.theme.TerraWarn
+import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
+import com.vasyl.survivalai.core.ui.theme.TerraWarnRing
 import com.vasyl.survivalai.feature.chat.ChatScreen
 import com.vasyl.survivalai.feature.chat.chatRoute
 import com.vasyl.survivalai.feature.meshchat.MeshRoutes
@@ -116,7 +117,12 @@ import com.vasyl.survivalai.R
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is dark-only, so system bars must not follow the device theme: a light-mode phone would
+        // otherwise draw dark status icons and a light navigation bar over the dark UI.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         setContent {
             AppTheme {
                 SurvivalAppRoot()
@@ -232,14 +238,8 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
     }
     val destinations = buildList {
         add(BottomDestination(homeRoute, stringResource(R.string.destination_home), Icons.Outlined.Home))
-        add(BottomDestination(chatRoute, stringResource(R.string.destination_agent), AppIcons.Agent))
-        add(
-            BottomDestination(
-                meshChatRoute,
-                stringResource(R.string.destination_mesh),
-                Icons.Outlined.ChatBubbleOutline,
-            ),
-        )
+        add(BottomDestination(chatRoute, stringResource(R.string.destination_agent), Icons.Outlined.AutoAwesome))
+        add(BottomDestination(meshChatRoute, stringResource(R.string.destination_mesh), Icons.Outlined.Forum))
         add(BottomDestination(mapsRoute, stringResource(R.string.destination_maps), Icons.Outlined.Map))
         add(BottomDestination(settingsRoute, stringResource(R.string.destination_settings), Icons.Outlined.Settings))
     }
@@ -254,7 +254,7 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
             .background(terraScreenBrush()),
     ) {
         Scaffold(
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            containerColor = Color.Transparent,
             topBar = if (!shellChrome.showTopBar) {
                 {}
             } else {
@@ -284,7 +284,10 @@ fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel()) {
                 startDestination = homeRoute,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues),
+                    .padding(paddingValues)
+                    // Tell nested screens the Scaffold already handled these insets, otherwise their own
+                    // navigationBarsPadding()/imePadding() would be added on top of the bottom bar.
+                    .consumeWindowInsets(paddingValues),
             ) {
                 composable(homeRoute) {
                     HomeScreen(
@@ -380,7 +383,7 @@ private fun StartupLoadingSurface() {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(horizontal = 24.dp),
         ) {
             com.vasyl.survivalai.core.ui.components.PulsingStatusDot(
@@ -388,21 +391,14 @@ private fun StartupLoadingSurface() {
                 size = 10.dp,
             )
             Text(
-                text = "Loading field kit",
-                style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = OutfitFamily,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                    fontSize = 14.sp,
-                ),
+                text = stringResource(R.string.startup_loading_title),
+                style = MaterialTheme.typography.titleMedium,
                 color = TerraTextPrimary,
                 maxLines = 1,
             )
             Text(
-                text = "Restoring preferences...",
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = OutfitFamily,
-                    fontSize = 11.sp,
-                ),
+                text = stringResource(R.string.startup_loading_detail),
+                style = MaterialTheme.typography.bodyMedium,
                 color = TerraTextSecondary,
                 maxLines = 1,
             )
@@ -420,27 +416,32 @@ private fun InsightTerraTopBar(
 ) {
     Surface(
         color = TerraBase,
-        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding(),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .statusBarsPadding()
+                .heightIn(min = 56.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             InsightTerraTopBarMark()
-            InsightTerraTopBarTitle(
-                currentRoute = currentRoute,
-                setupReady = setupReady,
+            Text(
+                text = routeLabel(currentRoute),
+                style = MaterialTheme.typography.titleLarge,
+                color = TerraTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            routeStatusLabel(setupReady = setupReady)?.let { status ->
+                TopBarStatusPill(text = status)
+            }
             InsightTerraTopBarActions(
                 currentRoute = currentRoute,
                 canNavigateBack = canNavigateBack,
@@ -455,81 +456,34 @@ private fun InsightTerraTopBar(
 private fun InsightTerraTopBarMark() {
     Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(32.dp)
             .background(
                 Brush.linearGradient(listOf(TerraLogoGradientStart, TerraLogoGradientEnd)),
-                androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                RoundedCornerShape(9.dp),
             ),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_launcher_brand),
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(22.dp),
         )
-    }
-}
-
-@Composable
-private fun InsightTerraTopBarTitle(
-    currentRoute: String?,
-    setupReady: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = "INSIGHT TERRA",
-            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                fontFamily = OutfitFamily,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                fontSize = 8.sp,
-                letterSpacing = 1.2.sp,
-            ),
-            color = ConsolePrimary,
-            maxLines = 1,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = routeLabel(currentRoute),
-                style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = OutfitFamily,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                    fontSize = 13.sp,
-                ),
-                color = TerraTextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            TopBarStatusPill(
-                text = routeStatusLabel(currentRoute = currentRoute, setupReady = setupReady),
-            )
-        }
     }
 }
 
 @Composable
 private fun TopBarStatusPill(text: String) {
     Surface(
-        color = TerraAccentDim,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
-        border = BorderStroke(1.dp, TerraAccentRing),
+        color = TerraWarnDim,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, TerraWarnRing),
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                fontFamily = OutfitFamily,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                fontSize = 8.sp,
-                letterSpacing = 0.8.sp,
-            ),
-            color = ConsolePrimary,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = TerraWarn,
+            maxLines = 1,
         )
     }
 }
@@ -548,14 +502,14 @@ private fun InsightTerraTopBarActions(
         if (canNavigateBack) {
             HeaderActionButton(
                 icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.action_back),
                 onClick = onNavigateBack,
             )
         }
         if (currentRoute != homeRoute) {
             HeaderActionButton(
                 icon = Icons.Outlined.Home,
-                contentDescription = "Home",
+                contentDescription = stringResource(R.string.action_home),
                 onClick = onNavigateHome,
             )
         }
@@ -569,9 +523,9 @@ private fun HeaderActionButton(
     onClick: () -> Unit,
 ) {
     Surface(
-        color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(14.dp),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
@@ -579,14 +533,13 @@ private fun HeaderActionButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                tint = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
 }
 
 @Composable
-@Suppress("LongMethod", "MagicNumber")
 private fun SurvivalBottomBar(
     navController: NavHostController,
     destinations: List<BottomDestination>,
@@ -594,114 +547,55 @@ private fun SurvivalBottomBar(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val compactLayout = maxWidth < 420.dp
-
-        Surface(
-            color = Color(0xEA0D1016),
-            contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.dp, Color(0x0FFFFFFF)),
-            shadowElevation = 0.dp,
+    Column {
+        HorizontalDivider(color = TerraBorder)
+        NavigationBar(
+            containerColor = TerraBase,
+            contentColor = TerraTextSecondary,
             tonalElevation = 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 58.dp)
-                .navigationBarsPadding(),
         ) {
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (compactLayout) 6.dp else 10.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 8.dp),
-            ) {
-                destinations.forEach { destination ->
-                    val selected = routeBelongsToRootFamily(currentRoute, destination.route)
-                    val showLabel = !compactLayout || selected
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                navController.navigateToDestination(destination.route)
-                            }
-                            .padding(horizontal = 4.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Surface(
-                            color = if (selected) {
-                                TerraAccentDim
-                            } else {
-                                Color.Transparent
-                            },
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                        ) {
-                            androidx.compose.foundation.layout.Column(
-                                modifier = Modifier.padding(
-                                    horizontal = if (compactLayout) 10.dp else 12.dp,
-                                    vertical = 4.dp,
-                                ),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(if (showLabel) 4.dp else 0.dp),
-                            ) {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = destination.label,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = if (selected) {
-                                        ConsolePrimary
-                                    } else {
-                                        TerraTextSecondary
-                                    },
-                                )
-                                if (showLabel) {
-                                    Text(
-                                        text = if (compactLayout) destination.label else destination.label.uppercase(),
-                                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = OutfitFamily,
-                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
-                                            fontSize = 9.sp,
-                                        ),
-                                        color = if (selected) {
-                                            ConsolePrimary
-                                        } else {
-                                            TerraTextSecondary
-                                        },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+            destinations.forEach { destination ->
+                NavigationBarItem(
+                    selected = routeBelongsToRootFamily(currentRoute, destination.route),
+                    onClick = { navController.navigateToDestination(destination.route) },
+                    icon = { Icon(imageVector = destination.icon, contentDescription = null) },
+                    label = {
+                        Text(
+                            text = destination.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    alwaysShowLabel = true,
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = ConsolePrimary,
+                        selectedTextColor = ConsolePrimary,
+                        unselectedIconColor = TerraTextSecondary,
+                        unselectedTextColor = TerraTextSecondary,
+                        indicatorColor = TerraAccentDim,
+                    ),
+                    modifier = Modifier.testTag("bottom_nav_${destination.route}"),
+                )
             }
         }
     }
 }
 
 internal fun routeLabel(route: String?): String = when {
-    route == homeRoute -> "Dashboard"
-    route == chatRoute -> "Agent"
+    route == homeRoute -> "Home"
+    route == chatRoute -> "Assistant"
     routeBelongsToRootFamily(route, meshChatRoute) -> "Insight Mesh"
     route == mapsRoute -> "Maps"
     route == settingsRoute -> "Settings"
-    route == packsRoute -> "Packages"
-    route == SETTINGS_PACKAGE_STORE_ROUTE -> "Package Store"
+    route == packsRoute -> "Library"
+    route == SETTINGS_PACKAGE_STORE_ROUTE -> "Downloads"
     route == insightStoreRoute -> "Store"
-    else -> "Dashboard"
+    else -> "Home"
 }
 
-internal fun routeStatusLabel(
-    currentRoute: String?,
-    setupReady: Boolean,
-): String = when {
-    !setupReady -> "SETUP"
-    currentRoute == homeRoute -> "READY"
-    else -> "Open"
-}
+/** Status chip for the top bar. Only shown while setup is incomplete; a ready app needs no badge. */
+internal fun routeStatusLabel(setupReady: Boolean): String? =
+    if (setupReady) null else "Needs setup"
 
 private fun NavHostController.navigateToDestination(route: String) {
     if (currentDestination?.route == route) return

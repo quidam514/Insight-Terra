@@ -194,7 +194,7 @@ class MapsAttachmentSummaryTest {
             ),
         )
 
-        assertTrue(summary.contains("Navigation brief from Maps"))
+        assertTrue(summary.contains("Navigation summary from Maps"))
         assertTrue(summary.contains("Map source: BC Terrain Overlay"))
         assertTrue(summary.contains("Target: Ridge Camp"))
         assertTrue(summary.contains("Telemetry status: Tracking"))
@@ -228,7 +228,7 @@ class MapsAttachmentSummaryTest {
             activeMapLabel = "BC Terrain Overlay",
         )
 
-        assertTrue(summary.contains("Trail brief from Maps"))
+        assertTrue(summary.contains("Trail summary from Maps"))
         assertTrue(summary.contains("Map source: BC Terrain Overlay"))
         assertTrue(summary.contains("Point count: 2"))
         assertTrue(summary.contains("Trail distance:"))
@@ -245,7 +245,7 @@ class MapsAttachmentSummaryTest {
             currentFix = null,
         )
 
-        assertTrue(summary.contains("Waypoint attachment from Maps"))
+        assertTrue(summary.contains("Place attachment from Maps"))
         assertTrue(summary.contains("Title: Cache Site"))
         assertTrue(summary.contains("Current range unavailable until a fix is acquired."))
     }
@@ -301,7 +301,7 @@ class MapsAttachmentSummaryTest {
             MapsUiState(
                 supportingOverlayPacks = listOf(renderablePack("Boundary Overlay")),
                 renderState = MapRenderState.NoPack(
-                    "No offline basemap is active. Supporting overlays are mounted on the tactical grid.",
+                    "No offline basemap is active. Supporting overlays are shown on the basic map.",
                 ),
                 diagnostics = MapDiagnosticsUi(
                     centerLabel = "49.28010, -123.11710",
@@ -312,8 +312,8 @@ class MapsAttachmentSummaryTest {
             ),
         )
 
-        assertTrue(summary.contains("Map source: Offline grid + Boundary Overlay"))
-        assertTrue(summary.contains("Renderer: Grid + overlay"))
+        assertTrue(summary.contains("Map source: Basic map + Boundary Overlay"))
+        assertTrue(summary.contains("Renderer: Basic map + overlay"))
     }
 
     @Test
@@ -375,7 +375,7 @@ class MapsAttachmentSummaryTest {
             activeMapLabel = "BC Terrain Overlay",
         )
 
-        assertTrue(contextSummary.contains("Tactical sector brief from Maps"))
+        assertTrue(contextSummary.contains("Map area summary from Maps"))
         assertTrue(contextSummary.contains("Map source: BC Terrain Overlay"))
         assertTrue(contextSummary.contains("Center: 45.52310, -122.67650"))
         assertTrue(contextSummary.contains("Focus mode: MANUAL SEARCH"))

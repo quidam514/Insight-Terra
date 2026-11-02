@@ -424,10 +424,10 @@ class CompatibleModelCatalogUiLogicTest {
         )
 
         assertEquals("PARTIAL", summary.readinessLabel)
-        assertTrue(summary.metadataLine.contains("2/3 mission domains"))
+        assertTrue(summary.metadataLine.contains("2/3 areas ready"))
         assertTrue(summary.manifestLines.first().contains("1 text-ready"))
         assertTrue(summary.manifestLines[1].contains("1 local terrain"))
-        assertTrue(summary.nextStep.contains("knowledge vault"))
+        assertTrue(summary.nextStep.contains("knowledge pack"))
     }
 
     @Test
@@ -439,7 +439,7 @@ class CompatibleModelCatalogUiLogicTest {
 
         assertEquals("SCANNING", summary.readinessLabel)
         assertEquals("No hardware snapshot yet.", summary.manifestLines.single())
-        assertTrue(summary.nextStep.contains("Refresh device review"))
+        assertTrue(summary.nextStep.contains("Refresh the device check"))
     }
 
     @Test
@@ -471,9 +471,9 @@ class CompatibleModelCatalogUiLogicTest {
         )
 
         assertEquals("READY", summary.readinessLabel)
-        assertTrue(summary.metadataLine.contains("3/3 mission domains"))
+        assertTrue(summary.metadataLine.contains("3/3 areas ready"))
         assertTrue(summary.manifestLines.first().contains("1 vision-support"))
-        assertTrue(summary.nextStep.contains("balanced"))
+        assertTrue(summary.nextStep.contains("covers chat, maps"))
     }
 
     @Test
@@ -493,7 +493,7 @@ class CompatibleModelCatalogUiLogicTest {
         assertEquals("Catalog Source Link", overview.title)
         assertTrue(overview.metadata.contains("Recovered Fallback"))
         assertTrue(overview.metadata.contains("18 package(s) staged"))
-        assertTrue(overview.footer.contains("embedded manifests"))
+        assertTrue(overview.footer.contains("built-in package list"))
         assertTrue(overview.footer.contains("map source options"))
     }
 

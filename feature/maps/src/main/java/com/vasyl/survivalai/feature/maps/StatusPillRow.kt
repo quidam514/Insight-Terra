@@ -155,5 +155,5 @@ private fun GpsTelemetry.signalBars(): Int {
 }
 }
 
-private val PillPrimaryText = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, fontFamily = DmMonoFamily)
-private val PillSecondaryText = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Normal, fontFamily = OutfitFamily)
+private val PillPrimaryText = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = DmMonoFamily)
+private val PillSecondaryText = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Normal, fontFamily = OutfitFamily)

@@ -7,7 +7,6 @@
     <ID>ComplexCondition:PackageStoreRepository.kt$PackageStoreRepository$pack.category == PackCategory.Maps &amp;&amp; pack.sourceUrl.contains("geoboundaries.org/api/current/") &amp;&amp; (pack.downloadUrl.isBlank() || pack.downloadUrl == pack.sourceUrl)</ID>
     <ID>ComplexCondition:PackageStoreRepository.kt$array.size() &gt;= 2 &amp;&amp; array[0].isJsonPrimitive &amp;&amp; array[1].isJsonPrimitive &amp;&amp; array[0].asJsonPrimitive.isNumber &amp;&amp; array[1].asJsonPrimitive.isNumber</ID>
     <ID>ComplexCondition:PackageStoreRepository.kt$minLongitude.isFinite() &amp;&amp; maxLongitude.isFinite() &amp;&amp; minLatitude.isFinite() &amp;&amp; maxLatitude.isFinite()</ID>
-    <ID>CyclomaticComplexMethod:PackageStoreRepository.kt$PackageStoreRepository$private suspend fun downloadIntoFileOnce( url: String, destination: File, onProgress: (downloadedBytes: Long, totalBytes: Long?) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:PackageStoreRepository.kt$PackageStoreRepository$suspend fun downloadToCache( pack: PackStoreSummary, onProgress: (downloadedBytes: Long, totalBytes: Long?) -&gt; Unit, ): File</ID>
     <ID>LongMethod:EmbeddedPackageStoreCatalog.kt$internal fun embeddedPackManifestDtos(): List&lt;PackManifestDto&gt;</ID>
     <ID>LongMethod:PackageStoreRepository.kt$PackageStoreRepository$suspend fun downloadToCache( pack: PackStoreSummary, onProgress: (downloadedBytes: Long, totalBytes: Long?) -&gt; Unit, ): File</ID>
@@ -23,24 +22,19 @@
     <ID>MagicNumber:PackageStoreRepository.kt$360.0</ID>
     <ID>MagicNumber:PackageStoreRepository.kt$BoundaryBounds$180.0</ID>
     <ID>MagicNumber:PackageStoreRepository.kt$BoundaryBounds$360.0</ID>
-    <ID>MagicNumber:PackageStoreRepository.kt$PackageStoreRepository$206</ID>
-    <ID>MagicNumber:PackageStoreRepository.kt$PackageStoreRepository$416</ID>
-    <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$"Renderable offline boundary overlay derived from geoBoundaries. It shows administrative boundaries on the tactical grid, not a full road-by-road basemap."</ID>
+    <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$"Renderable offline boundary overlay derived from geoBoundaries. It shows administrative boundaries on the basic map, not a full road-by-road basemap."</ID>
     <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$"ZIM knowledge-vault archive from Wikimedia dumps. The current Android client installs it into local vault storage and treats it as a packaged knowledge source."</ID>
     <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$description = "Browse current English Wikipedia Kiwix `.zim` archives published via Wikimedia dumps, then download the selected package directly into the local Knowledge Vault."</ID>
-    <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$description = "Primary lightweight offline instruct model for field guidance, planning, and vault-grounded answers."</ID>
+    <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$description = "Primary lightweight offline instruct model for everyday guidance, planning, and answers grounded in your knowledge packs."</ID>
     <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$description = "Renderable GeoJSON boundary overlay catalog for Canada and United States full-country plus province/state downloads, with the rest of the world published as country-level overlays."</ID>
     <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$downloadUrl = "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf?download=true"</ID>
     <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$downloadUrl = "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-500M-Instruct-f16.gguf?download=true"</ID>
     <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$sourceUrl = "https://huggingface.co/MaziyarPanahi/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct.Q4_K_M.gguf?download=true"</ID>
     <ID>MaxLineLength:EmbeddedPackageStoreCatalog.kt$sourceUrl = "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf?download=true"</ID>
     <ID>MaxLineLength:HuggingFaceApiService.kt$HuggingFaceApiService$401, 403 -&gt; "Hugging Face denied access to this model. Public access is required unless authenticated support is configured."</ID>
-    <ID>MaxLineLength:PackageStoreRepository.kt$PackageStoreRepository$"Package download attempt ${attemptIndex + 1}/$DOWNLOAD_MAX_ATTEMPTS failed for ${destination.name}: ${throwable.message}"</ID>
-    <ID>MaxLineLength:PackageStoreRepository.kt$PackageStoreRepository$"Package download failed after $DOWNLOAD_MAX_ATTEMPTS attempts: ${lastFailure?.message ?: "unknown error"}."</ID>
     <ID>MaxLineLength:PackageStoreRepository.kt$PackageStoreRepository$.</ID>
     <ID>MaxLineLength:PackageStoreRepository.kt$PackageStoreRepository$detail = "${catalog.size} package(s) loaded from the embedded manifest after remote fetch failure: ${throwable.message ?: "Unknown error"}"</ID>
     <ID>MaxLineLength:PackageStoreRepository.kt$PackageStoreRepository$detail = "${catalog.size} published package(s) are being served from the embedded manifest because the configured base URL is offline.invalid."</ID>
-    <ID>NestedBlockDepth:PackageStoreRepository.kt$PackageStoreRepository$private suspend fun downloadIntoFileOnce( url: String, destination: File, onProgress: (downloadedBytes: Long, totalBytes: Long?) -&gt; Unit, )</ID>
     <ID>ReturnCount:DownloadedPackageVerifier.kt$DownloadedPackageVerifier$fun verifyOrNull( file: File, expectedSha256: String, ): String?</ID>
     <ID>ReturnCount:PackageStoreRepository.kt$internal fun PackManifestDto.toPackStoreSummaryOrNull(): PackStoreSummary?</ID>
     <ID>ReturnCount:PackageStoreRepository.kt$private fun resolveManifestDownloadUrl(sourceUrl: String): String</ID>
@@ -51,7 +45,7 @@
     <ID>TooManyFunctions:PackageStoreRepository.kt$PackageStoreRepository</ID>
     <ID>TooManyFunctions:PackageStoreRepository.kt$com.vasyl.survivalai.core.network.repository.PackageStoreRepository.kt</ID>
     <ID>TopLevelPropertyNaming:EmbeddedPackageStoreCatalog.kt$internal const val embeddedWikipediaCatalogUrl = "https://dumps.wikimedia.org/kiwix/zim/wikipedia/"</ID>
-    <ID>TopLevelPropertyNaming:EmbeddedPackageStoreCatalog.kt$private const val embeddedBoundaryOverlayWarning = "Renderable offline boundary overlay derived from geoBoundaries. It shows administrative boundaries on the tactical grid, not a full road-by-road basemap."</ID>
+    <ID>TopLevelPropertyNaming:EmbeddedPackageStoreCatalog.kt$private const val embeddedBoundaryOverlayWarning = "Renderable offline boundary overlay derived from geoBoundaries. It shows administrative boundaries on the basic map, not a full road-by-road basemap."</ID>
     <ID>TopLevelPropertyNaming:EmbeddedPackageStoreCatalog.kt$private const val embeddedMapsSourcePackId = "maps-geofabrik-regional-extracts"</ID>
     <ID>TopLevelPropertyNaming:EmbeddedPackageStoreCatalog.kt$private const val embeddedWikipediaArchiveWarning = "ZIM knowledge-vault archive from Wikimedia dumps. The current Android client installs it into local vault storage and treats it as a packaged knowledge source."</ID>
     <ID>UnusedPrivateMember:PackageStoreRepository.kt$PackageStoreRepository$private fun JsonObject.jsonArrayOrEmpty(name: String): JsonArray</ID>

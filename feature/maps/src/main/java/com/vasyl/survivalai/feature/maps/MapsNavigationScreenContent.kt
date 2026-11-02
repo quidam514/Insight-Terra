@@ -394,7 +394,7 @@ internal fun MapsNavigationScreenContent(
                             active = uiState.headingUp,
                             warning = uiState.headingUp && uiState.activeNavigationPlace == null,
                         ),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 },
@@ -679,7 +679,7 @@ private fun SearchResultDropdown(
                         Text(
                             text = result.supportingText,
                             color = ChromeTextMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                         )
                     }
                 }

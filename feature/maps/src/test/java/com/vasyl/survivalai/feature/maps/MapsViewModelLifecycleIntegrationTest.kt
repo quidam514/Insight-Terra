@@ -457,12 +457,12 @@ class MapsViewModelLifecycleIntegrationTest {
             var openedChat = false
             viewModel.queueBacktrackTrailForChat { openedChat = true }
 
-            val queuedState = awaitState(viewModel) { it.message == "Trail brief attached. Opening Agent." }
+            val queuedState = awaitState(viewModel) { it.message == "Trail summary attached. Opening Assistant." }
             val attachment = harness.attachmentsRepository.observePendingAttachments().value.single()
-            assertEquals("Trail brief", attachment.name)
-            assertTrue(attachment.contextSummary.contains("Trail brief from Maps"))
+            assertEquals("Trail summary", attachment.name)
+            assertTrue(attachment.contextSummary.contains("Trail summary from Maps"))
             assertTrue(attachment.contextSummary.contains("Point count: 2"))
-            assertTrue(queuedState.message?.contains("Trail brief attached") == true)
+            assertTrue(queuedState.message?.contains("Trail summary attached") == true)
             assertTrue(openedChat)
 
             collectionJob.cancel()
@@ -501,7 +501,7 @@ class MapsViewModelLifecycleIntegrationTest {
             val queuedState = awaitState(viewModel) { it.message == "Ridge Patrol attached. Opening Agent." }
             val attachment = harness.attachmentsRepository.observePendingAttachments().value.single()
             assertEquals("Trail Ridge Patrol", attachment.name)
-            assertTrue(attachment.contextSummary.contains("Trail brief from Maps"))
+            assertTrue(attachment.contextSummary.contains("Trail summary from Maps"))
             assertTrue(attachment.contextSummary.contains("Point count: 2"))
             assertTrue(queuedState.backtrackTrail.isEmpty())
             assertTrue(openedChat)
@@ -524,10 +524,10 @@ class MapsViewModelLifecycleIntegrationTest {
             var openedChat = false
             viewModel.queueActiveNavigationBriefForChat { openedChat = true }
 
-            val queuedState = awaitState(viewModel) { it.message == "Navigation brief attached. Opening Agent." }
+            val queuedState = awaitState(viewModel) { it.message == "Navigation summary attached. Opening Assistant." }
             val attachment = harness.attachmentsRepository.observePendingAttachments().value.single()
-            assertEquals("Navigation brief Dropped pin", attachment.name)
-            assertTrue(attachment.contextSummary.contains("Navigation brief from Maps"))
+            assertEquals("Navigation summary Dropped pin", attachment.name)
+            assertTrue(attachment.contextSummary.contains("Navigation summary from Maps"))
             assertTrue(attachment.contextSummary.contains("Target: Dropped pin"))
             assertTrue(queuedState.activeNavigationPlace?.title == "Dropped pin")
             assertTrue(openedChat)
@@ -550,10 +550,10 @@ class MapsViewModelLifecycleIntegrationTest {
             var openedChat = false
             viewModel.queueTacticalSectorForChat { openedChat = true }
 
-            val queuedState = awaitState(viewModel) { it.message == "Sector brief attached. Opening Agent." }
+            val queuedState = awaitState(viewModel) { it.message == "Map area summary attached. Opening Assistant." }
             val attachment = harness.attachmentsRepository.observePendingAttachments().value.single()
-            assertEquals("Tactical sector", attachment.name)
-            assertTrue(attachment.contextSummary.contains("Tactical sector brief from Maps"))
+            assertEquals("Map area", attachment.name)
+            assertTrue(attachment.contextSummary.contains("Map area summary from Maps"))
             assertTrue(attachment.contextSummary.contains("Target: Dropped pin"))
             assertTrue(queuedState.activeNavigationPlace?.title == "Dropped pin")
             assertTrue(openedChat)

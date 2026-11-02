@@ -121,17 +121,17 @@
     <ID>MaxLineLength:MeshScreens.kt$MeshThreadCard(conversation = conversation, onClick = { onOpenConversation(conversation.conversationId) })</ID>
     <ID>MaxLineLength:MeshScreens.kt$Row</ID>
     <ID>MaxLineLength:MeshScreens.kt$Surface</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("${peer.signalQuality} | ${peer.peerId.takeLast(8)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("Contact exchange", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("ID ${contact.peerId.takeLast(12)}", color = TerraTextMuted, fontSize = 8.sp, fontFamily = DmMonoFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("${peer.signalQuality} | ${peer.peerId.takeLast(8)}", color = TerraTextMuted, fontSize = 11.sp, fontFamily = DmMonoFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("Contact exchange", color = TerraTextMuted, fontSize = 11.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("ID ${contact.peerId.takeLast(12)}", color = TerraTextMuted, fontSize = 11.sp, fontFamily = DmMonoFamily)</ID>
     <ID>MaxLineLength:MeshScreens.kt$Text("Local ID", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("Mesh activity", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = OutfitFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text("Mesh activity", color = TerraTextMuted, fontSize = 11.sp, letterSpacing = 0.sp, fontFamily = OutfitFamily)</ID>
     <ID>MaxLineLength:MeshScreens.kt$Text("Runtime", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)</ID>
     <ID>MaxLineLength:MeshScreens.kt$Text("Scan this code from another device to add your username and mesh identity.", color = TerraTextSecondary, fontSize = 12.sp)</ID>
     <ID>MaxLineLength:MeshScreens.kt$Text(contact.displayLabel, color = TerraTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)</ID>
     <ID>MaxLineLength:MeshScreens.kt$Text(text = message.body, color = TerraTextPrimary, fontSize = 11.sp, fontFamily = OutfitFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text(text, color = TerraOnAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text(uiState.title, color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text(text, color = TerraOnAccent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$Text(uiState.title, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)</ID>
     <ID>MaxLineLength:MeshScreens.kt$Text(value, color = if (accent) MaterialTheme.colorScheme.primary else TerraTextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = DmMonoFamily)</ID>
     <ID>MaxLineLength:MeshScreens.kt$TextButton</ID>
     <ID>MaxLineLength:MeshScreens.kt$color = if (peer.isNearby) MaterialTheme.colorScheme.primary else TerraTextSecondary</ID>
@@ -139,10 +139,10 @@
     <ID>MaxLineLength:MeshScreens.kt$if</ID>
     <ID>MaxLineLength:MeshScreens.kt$is MeshTransportAvailability.PermissionRequired -&gt; "Bluetooth access is required for Insight Mesh."</ID>
     <ID>MaxLineLength:MeshScreens.kt$is MeshTransportAvailability.Ready -&gt; "Active${if (uiState.settings.scanningEnabled) " | scanning enabled" else " | scanning paused"}"</ID>
-    <ID>MaxLineLength:MeshScreens.kt$item { Text("In reach", color = TerraTextMuted, fontSize = 8.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily, modifier = Modifier.padding(top = 6.dp)) }</ID>
+    <ID>MaxLineLength:MeshScreens.kt$item { Text("In reach", color = TerraTextMuted, fontSize = 11.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily, modifier = Modifier.padding(top = 6.dp)) }</ID>
     <ID>MaxLineLength:MeshScreens.kt$items</ID>
-    <ID>MaxLineLength:MeshScreens.kt$style = MaterialTheme.typography.labelSmall.copy(fontFamily = DmMonoFamily, fontSize = 7.sp)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$style = MaterialTheme.typography.labelSmall.copy(fontFamily = OutfitFamily, fontSize = 8.sp)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$style = MaterialTheme.typography.labelSmall.copy(fontFamily = DmMonoFamily, fontSize = 11.sp)</ID>
+    <ID>MaxLineLength:MeshScreens.kt$style = MaterialTheme.typography.labelSmall.copy(fontFamily = OutfitFamily, fontSize = 11.sp)</ID>
     <ID>MaxLineLength:MeshScreens.kt$text = "Enable notifications to receive Insight Mesh messages while the app is in the background."</ID>
     <ID>MaxLineLength:MeshScreens.kt$val</ID>
     <ID>MaxLineLength:MeshScreens.kt$val color = remember(contact.color) { runCatching { Color(android.graphics.Color.parseColor(contact.color)) }.getOrDefault(TerraInfo) }</ID>

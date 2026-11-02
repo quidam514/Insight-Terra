@@ -1,8 +1,12 @@
 <resources>
-    <string name="app_name">INSIGHT TERRA</string>
+    <string name="app_name">Insight Terra</string>
     <string name="destination_home">Home</string>
-    <string name="destination_agent">Agent</string>
+    <string name="destination_agent">Assistant</string>
     <string name="destination_mesh">Mesh</string>
     <string name="destination_maps">Maps</string>
     <string name="destination_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="action_home">Home</string>
+    <string name="startup_loading_title">Starting Insight Terra</string>
+    <string name="startup_loading_detail">Loading your settings…</string>
 </resources>

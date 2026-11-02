@@ -1100,7 +1100,7 @@ class MapsViewModel @Inject constructor(
             selectedRouteAlternativeIndex.value = 0
             preferencesRepository.setActiveNavigationTargetId(locationId)
             mapsRepository.setNavigationOverride(null)
-            message.value = "Waypoint locked as the active navigation target."
+            message.value = "Destination set for navigation."
         }
     }
 
@@ -1119,7 +1119,7 @@ class MapsViewModel @Inject constructor(
             return
         }
         if (navigationWaypoints.value.size >= MAX_NAVIGATION_STOPS) {
-            message.value = "MapLibre-style waypoint routing is limited to $MAX_NAVIGATION_STOPS stops."
+            message.value = "Routes are limited to $MAX_NAVIGATION_STOPS stops."
             return
         }
         navigationWaypoints.value = navigationWaypoints.value + place
@@ -1278,7 +1278,7 @@ class MapsViewModel @Inject constructor(
             }
             val currentFix = state.telemetry.toLocationSnapshotOrNull() ?: gpsTracker.currentSnapshotOrLastKnown()
             sharedContextAttachmentRepository.queueNavigationAttachment(
-                name = "Navigation brief ${target.title}",
+                name = "Navigation summary ${target.title}",
                 contextSummary = buildNavigationContextSummary(
                     target = target,
                     telemetry = state.telemetry,
@@ -1291,7 +1291,7 @@ class MapsViewModel @Inject constructor(
                     routeGuidance = state.nativeRouteGuidance,
                 ),
             )
-            message.value = "Navigation brief attached. Opening Agent."
+            message.value = "Navigation summary attached. Opening Assistant."
             onQueued()
         }
     }
@@ -1306,7 +1306,7 @@ class MapsViewModel @Inject constructor(
             }
             val currentFix = state.telemetry.toLocationSnapshotOrNull() ?: gpsTracker.currentSnapshotOrLastKnown()
             sharedContextAttachmentRepository.queueNavigationAttachment(
-                name = "Trail brief",
+                name = "Trail summary",
                 contextSummary = buildTrailContextSummary(
                     trail = trail,
                     currentFix = currentFix,
@@ -1316,7 +1316,7 @@ class MapsViewModel @Inject constructor(
                     ),
                 ),
             )
-            message.value = "Trail brief attached. Opening Agent."
+            message.value = "Trail summary attached. Opening Assistant."
             onQueued()
         }
     }
@@ -1457,7 +1457,7 @@ class MapsViewModel @Inject constructor(
         viewModelScope.launch {
             mapsRepository.saveLocation(
                 title = waypointTitle.value.trim().ifBlank {
-                    "Waypoint ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(snapshot.capturedAtEpochMillis))}"
+                    "Saved place ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(snapshot.capturedAtEpochMillis))}"
                 },
                 note = waypointNote.value.trim().ifBlank {
                     "Captured from the offline GPS command map."
@@ -1468,7 +1468,7 @@ class MapsViewModel @Inject constructor(
             waypointTitle.value = ""
             waypointNote.value = ""
             waypointCategory.value = ""
-            message.value = "Waypoint saved to the offline map log."
+            message.value = "Place saved to your offline map."
         }
     }
 
@@ -1669,7 +1669,7 @@ class MapsViewModel @Inject constructor(
                 manualCenter = manualCenter,
             )
             sharedContextAttachmentRepository.queueLocationAttachment(
-                name = "Tactical sector",
+                name = "Map area",
                 contextSummary = buildTacticalSectorContextSummary(
                     summary = summary,
                     activeMapLabel = resolveActiveMapLabel(
@@ -1678,7 +1678,7 @@ class MapsViewModel @Inject constructor(
                     ),
                 ),
             )
-            message.value = "Sector brief attached. Opening Agent."
+            message.value = "Map area summary attached. Opening Assistant."
             onQueued()
         }
     }
@@ -1713,12 +1713,12 @@ class MapsViewModel @Inject constructor(
             val state = uiState.value
             val location = state.savedLocations.firstOrNull { it.id == locationId }
             if (location == null) {
-                message.value = "Waypoint is no longer available."
+                message.value = "That place is no longer available."
                 return@launch
             }
             val currentFix = state.telemetry.toLocationSnapshotOrNull() ?: gpsTracker.currentSnapshotOrLastKnown()
             sharedContextAttachmentRepository.queueNavigationAttachment(
-                name = "Waypoint ${location.title}",
+                name = "Place ${location.title}",
                 contextSummary = buildWaypointContextSummary(
                     location = location.toMapPlaceSelection(),
                     currentFix = currentFix,
@@ -2171,7 +2171,7 @@ private fun MapsScreenContent(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "MAP STACK",
+                        text = "MAP SOURCE",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -2465,7 +2465,7 @@ private fun MapsScreenContent(
                         )
                         CompactMapStatusChip(
                             label = "Map",
-                            value = uiState.activePack?.displayName ?: "Grid",
+                            value = uiState.activePack?.displayName ?: "Basic map",
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -2669,7 +2669,7 @@ private fun MapsScreenContent(
                                         modifier = Modifier.weight(1f),
                                     )
                                     GhostButton(
-                                        text = "Attach Brief",
+                                        text = "Attach summary",
                                         onClick = { viewModel.queueActiveNavigationBriefForChat(onOpenChat) },
                                         modifier = Modifier.weight(1f),
                                     )
@@ -2799,7 +2799,7 @@ private fun MapsScreenContent(
                             modifier = Modifier.weight(1f),
                         )
                         GhostButton(
-                            text = "Sector",
+                            text = "Area",
                             onClick = { viewModel.queueTacticalSectorForChat(onOpenChat) },
                             modifier = Modifier.weight(1f),
                         )
@@ -3242,7 +3242,7 @@ private fun MapsScreenContent(
                             AppTextField(
                                 value = uiState.waypointTitle,
                                 onValueChange = viewModel::updateWaypointTitle,
-                                label = "Waypoint name",
+                                label = "Place name",
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                             )
@@ -3965,7 +3965,7 @@ internal data class MapLocateControlUi(
 internal fun deriveMapLocationAccessState(telemetry: GpsTelemetry): MapLocationAccessState = when {
     !telemetry.permissionGranted -> MapLocationAccessState.Degraded(
         title = "Location access off",
-        body = "Grant location access to center on the device and save live waypoints.",
+        body = "Grant location access to center the map on you and save places.",
         actionLabel = "Enable location",
         action = MapLocationAction.PermissionPrompt,
     )
@@ -3979,7 +3979,7 @@ internal fun deriveMapLocationAccessState(telemetry: GpsTelemetry): MapLocationA
 
     !telemetry.providerEnabled -> MapLocationAccessState.Degraded(
         title = "GPS provider off",
-        body = "Turn on location services to restore live positioning and waypoint range.",
+        body = "Turn on location services to show your live position.",
         actionLabel = "Open GPS settings",
         action = MapLocationAction.GpsSettings,
     )
@@ -4038,9 +4038,9 @@ internal fun buildMapPipelineStatus(uiState: MapsUiState): MapPipelineStatusUi {
     }
     val activationLabel = when {
         uiState.activeMapPackId.isNotBlank() -> "Active"
-        supportingOverlayCount > 0 -> "Grid + overlay"
+        supportingOverlayCount > 0 -> "Basic map + overlay"
         uiState.selectedPackIssue != null -> "Invalid"
-        else -> "Grid"
+        else -> "Basic map"
     }
     return MapPipelineStatusUi(
         installLabel = installLabel,
@@ -4305,12 +4305,12 @@ internal fun MapStateOverlay(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     GhostButton(
-                        text = "Use Tactical Grid",
+                        text = "Use basic map",
                         onClick = onClearInvalidSelection,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     GhostButton(
-                        text = "Open Packages",
+                        text = "Open Library",
                         onClick = onOpenPacks,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -4385,15 +4385,15 @@ private fun renderStateLabel(
     state: MapRenderState,
     supportingOverlayCount: Int = 0,
 ): String = when {
-    state is MapRenderState.NoPack && supportingOverlayCount == 1 -> "Grid + overlay"
-    state is MapRenderState.NoPack && supportingOverlayCount > 1 -> "Grid + overlays"
+    state is MapRenderState.NoPack && supportingOverlayCount == 1 -> "Basic map + overlay"
+    state is MapRenderState.NoPack && supportingOverlayCount > 1 -> "Basic map + overlays"
     else -> when (state) {
     MapRenderState.Uninitialized -> "Idle"
     MapRenderState.InitializingRenderer -> "Initializing"
     MapRenderState.ValidatingPack -> "Validating"
     MapRenderState.LoadingPack -> "Validating"
     MapRenderState.LoadingStyle -> "Loading style"
-    is MapRenderState.NoPack -> "Grid only"
+    is MapRenderState.NoPack -> "Basic map only"
     is MapRenderState.InvalidPack -> "Invalid pack"
     is MapRenderState.StyleLoadFailed -> "Style error"
     is MapRenderState.TileSourceFailed -> "Tile error"
@@ -5005,7 +5005,7 @@ internal fun buildTacticalSectorSummary(
     val referenceTitle = when {
         activeNavigationTarget != null -> "Target: ${activeNavigationTarget.title}"
         nearestSavedLocation != null -> "Nearest landmark: ${nearestSavedLocation.title}"
-        else -> "Sector reference"
+        else -> "Map area"
     }
     val referenceBody = when {
         activeNavigationTarget != null && anchorLatitude != null && anchorLongitude != null -> {
@@ -5037,10 +5037,10 @@ internal fun buildTacticalSectorSummary(
 
         nearestSavedLocation != null -> {
             "${formatCoordinates(nearestSavedLocation.latitude, nearestSavedLocation.longitude)}\n" +
-                "Saved waypoint ready for manual sector reference."
+                "Saved place ready for reference."
         }
 
-        else -> "Search coordinates, save a waypoint, or lock a navigation target to build a sector brief."
+        else -> "Search coordinates, save a place, or set a destination to create a map summary."
     }
     return TacticalSectorSummary(
         centerCoordinates = formatCoordinates(effectiveCenter.latitude, effectiveCenter.longitude),
@@ -5048,7 +5048,7 @@ internal fun buildTacticalSectorSummary(
             manualCenter != null -> "MANUAL SEARCH"
             activeNavigationTarget != null -> "TARGET LOCK"
             telemetry.latitude != null && telemetry.longitude != null -> "LIVE GNSS"
-            else -> "OFFLINE GRID"
+            else -> "BASIC MAP"
         },
         accuracyLabel = telemetry.accuracyMeters?.let { "${it.format(1)} m" } ?: "Awaiting fix",
         altitudeLabel = telemetry.altitudeMeters?.let { String.format(Locale.US, "%.0f m", it) } ?: "No altitude",
@@ -5061,7 +5061,7 @@ internal fun buildWaypointContextSummary(
     location: MapPlaceSelection,
     currentFix: LocationSnapshot?,
 ): String = buildString {
-    appendLine("Waypoint attachment from Maps")
+    appendLine("Place attachment from Maps")
     appendLine("Title: ${location.title}")
     location.category.takeIf(String::isNotBlank)?.let { appendLine("Collection: $it") }
     appendLine("Coordinates: ${formatCoordinates(location.latitude, location.longitude)}")
@@ -5105,9 +5105,9 @@ internal fun resolveActiveMapLabel(
 ): String = when {
     activePack != null && supportingOverlayPacks.isEmpty() -> activePack.displayName
     activePack != null -> "${activePack.displayName} + ${supportingOverlayPacks.size} overlay${if (supportingOverlayPacks.size == 1) "" else "s"}"
-    supportingOverlayPacks.isEmpty() -> "Offline grid"
-    supportingOverlayPacks.size == 1 -> "Offline grid + ${supportingOverlayPacks.first().displayName}"
-    else -> "Offline grid + ${supportingOverlayPacks.size} overlays"
+    supportingOverlayPacks.isEmpty() -> "Basic map"
+    supportingOverlayPacks.size == 1 -> "Basic map + ${supportingOverlayPacks.first().displayName}"
+    else -> "Basic map + ${supportingOverlayPacks.size} overlays"
 }
 
 internal fun buildMapSnapshotContextSummary(
@@ -5144,7 +5144,7 @@ internal fun buildTacticalSectorContextSummary(
     summary: TacticalSectorSummary,
     activeMapLabel: String,
 ): String = buildString {
-    appendLine("Tactical sector brief from Maps")
+    appendLine("Map area summary from Maps")
     appendLine("Map source: $activeMapLabel")
     appendLine("Center: ${summary.centerCoordinates}")
     appendLine("Focus mode: ${summary.focusModeLabel}")
@@ -5162,7 +5162,7 @@ internal fun buildNavigationContextSummary(
     activeMapLabel: String,
     routeGuidance: NativeRouteGuidanceUi? = null,
 ): String = buildString {
-    appendLine("Navigation brief from Maps")
+    appendLine("Navigation summary from Maps")
     appendLine("Map source: $activeMapLabel")
     appendLine("Target: ${target.title}")
     target.category.takeIf(String::isNotBlank)?.let { appendLine("Collection: $it") }
@@ -5212,7 +5212,7 @@ internal fun buildTrailContextSummary(
 ): String = buildString {
     val start = trail.first()
     val end = trail.last()
-    appendLine("Trail brief from Maps")
+    appendLine("Trail summary from Maps")
     appendLine("Map source: $activeMapLabel")
     appendLine("Point count: ${trail.size}")
     appendLine("Trail distance: ${formatDistanceMeters(totalTrailDistanceMeters(trail))}")

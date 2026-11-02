@@ -16,12 +16,30 @@ import com.vasyl.survivalai.core.data.db.entity.ChatSessionEntity
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.text.DateFormat
+import java.util.Date
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-const val DEFAULT_CHAT_SESSION_TITLE_PREFIX = "Field Session"
+const val DEFAULT_CHAT_SESSION_TITLE_PREFIX = "New chat"
+
+/** Prefix used before the title was renamed; sessions saved with it still count as untitled. */
+const val LEGACY_CHAT_SESSION_TITLE_PREFIX = "Field Session"
+
+fun isDefaultChatSessionTitle(title: String): Boolean {
+    val trimmed = title.trim()
+    return trimmed.startsWith(DEFAULT_CHAT_SESSION_TITLE_PREFIX) ||
+        trimmed.startsWith(LEGACY_CHAT_SESSION_TITLE_PREFIX)
+}
+
+private val legacyTimestampTitle = Regex("^" + Regex.escape(LEGACY_CHAT_SESSION_TITLE_PREFIX) + " [0-9]{6,}$")
+
+/** Earlier versions titled new chats with a raw epoch timestamp; show those as a plain default instead. */
+fun displayChatSessionTitle(title: String): String =
+    if (legacyTimestampTitle.matches(title.trim())) DEFAULT_CHAT_SESSION_TITLE_PREFIX else title
+
 private const val ATTACHMENT_DRIVEN_PROMPT_MARKER = "[Attachment-driven prompt]"
 
 data class ChatSessionSummary(
@@ -109,7 +127,7 @@ class ChatRepository @Inject constructor(
     suspend fun getSessionSummary(sessionId: Long): ChatSessionSummary? = chatDao.getSession(sessionId)?.let { session ->
         ChatSessionSummary(
             id = session.id,
-            title = session.title,
+            title = displayChatSessionTitle(session.title),
             createdAt = session.createdAt,
             updatedAt = session.updatedAt,
         )
@@ -160,7 +178,7 @@ class ChatRepository @Inject constructor(
 
     private fun toChatSessionHistoryItem(row: ChatSessionListRow): ChatSessionHistoryItem = ChatSessionHistoryItem(
         id = row.id,
-        title = row.title,
+        title = displayChatSessionTitle(row.title),
         createdAt = row.createdAt,
         updatedAt = row.updatedAt,
         lastMessagePreview = summarizeSessionPreview(row.lastMessagePreview),
@@ -168,7 +186,10 @@ class ChatRepository @Inject constructor(
         messageCount = row.messageCount,
     )
 
-    private fun defaultSessionTitle(): String = "$DEFAULT_CHAT_SESSION_TITLE_PREFIX ${System.currentTimeMillis()}"
+    private fun defaultSessionTitle(): String {
+        val started = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date())
+        return "$DEFAULT_CHAT_SESSION_TITLE_PREFIX $started"
+    }
 }
 
 private fun summarizeSessionPreview(content: String, maxLength: Int = 96): String {

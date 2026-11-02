@@ -75,7 +75,7 @@ data class HomeUiState(
     val time: String = "--:--",
     val batteryPct: Int = 0,
     val batterySparkline: List<Int> = emptyList(),
-    val uptimeFormatted: String = "UP --",
+    val uptimeFormatted: String = "Up --",
     val gpsState: GpsState = GpsState(),
     val agentName: String? = null,
     val agentModel: String? = null,
@@ -100,8 +100,8 @@ data class GpsState(
     val accuracyMeters: Int? = null,
     val coordinateLabel: String = "--",
     val fixAgeMinutes: Long? = null,
-    val fixAgeLabel: String = "Fix -- ago",
-    val lockLabel: String = "No fix",
+    val fixAgeLabel: String = "Updated -- ago",
+    val lockLabel: String = "No location",
     val lockTone: HomeTone = HomeTone.Critical,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -129,9 +129,9 @@ data class SessionSummary(
 )
 
 data class HomeLocationUi(
-    val lockLabel: String = "No fix",
+    val lockLabel: String = "No location",
     val lockTone: HomeTone = HomeTone.Critical,
-    val fixMetaLabel: String = "Fix -- ago - -- m",
+    val fixMetaLabel: String = "Updated -- ago - -- m",
     val coordinateLabel: String = "--",
     val saveEnabled: Boolean = false,
     val message: String? = null,
@@ -215,7 +215,7 @@ internal fun buildHomeUiState(snapshot: HomeSnapshot): HomeUiState {
         time = formatHomeTime(snapshot.nowMillis),
         batteryPct = snapshot.battery.levelPercent ?: 0,
         batterySparkline = snapshot.batterySparkline,
-        uptimeFormatted = "UP ${formatCompactDuration(snapshot.elapsedRealtimeMillis)}",
+        uptimeFormatted = "Up ${formatCompactDuration(snapshot.elapsedRealtimeMillis)}",
         gpsState = gpsState,
         agentName = normalizeHomeAgentName(snapshot.model.agentName),
         agentModel = selectAgentModel(snapshot),
@@ -264,8 +264,8 @@ internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
             accuracyMeters = null,
             coordinateLabel = "--",
             fixAgeMinutes = null,
-            fixAgeLabel = "Fix -- ago",
-            lockLabel = "No fix",
+            fixAgeLabel = "Updated -- ago",
+            lockLabel = "No location",
             lockTone = HomeTone.Critical,
             latitude = null,
             longitude = null,
@@ -288,9 +288,9 @@ internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState {
     }
 
     val lockLabel = when (signalStrength) {
-        GpsSignalStrength.STRONG -> "Strong lock"
-        GpsSignalStrength.WEAK -> "Weak lock"
-        GpsSignalStrength.NONE -> "No fix"
+        GpsSignalStrength.STRONG -> "Strong signal"
+        GpsSignalStrength.WEAK -> "Weak signal"
+        GpsSignalStrength.NONE -> "No location"
     }
 
     return GpsState(
@@ -323,7 +323,7 @@ internal fun buildQuickActions(snapshot: HomeSnapshot): List<QuickActionChip> {
         )
         add(
             QuickActionChip(
-                label = "Map",
+                label = "Maps",
                 icon = HomeGlyph.Map,
                 action = HomeAction.OpenMaps,
                 active = snapshot.mapCatalog.activePack != null,
@@ -331,14 +331,14 @@ internal fun buildQuickActions(snapshot: HomeSnapshot): List<QuickActionChip> {
         )
         add(
             QuickActionChip(
-                label = "Downloads",
+                label = "Store",
                 icon = HomeGlyph.Inventory,
                 action = HomeAction.OpenCatalog,
             ),
         )
         add(
             QuickActionChip(
-                label = "My files",
+                label = "Library",
                 icon = HomeGlyph.Folder,
                 action = HomeAction.OpenLibrary,
             ),
@@ -396,7 +396,7 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
         ReadinessItem(
             id = "maps",
             icon = HomeGlyph.Map,
-            label = "Map",
+            label = "Maps",
             status = mapsStatus,
             action = if (mapReady || mapAvailable) HomeAction.OpenMaps else HomeAction.OpenCatalog,
         ),
@@ -410,7 +410,7 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
         ReadinessItem(
             id = "vault",
             icon = HomeGlyph.Inventory,
-            label = "Vault",
+            label = "Knowledge",
             status = if (vaultReady) ReadinessStatus.READY else ReadinessStatus.MISSING,
             action = HomeAction.OpenVault,
         ),
@@ -517,7 +517,7 @@ internal fun buildKnowledgeUi(snapshot: HomeSnapshot): HomeKnowledgeUi {
             KnowledgeRowUi(
                 id = "vault",
                 icon = HomeGlyph.Inventory,
-                label = "Vault",
+                label = "Knowledge",
                 valueLabel = vaultLabel,
                 tone = if (snapshot.vaultDocumentCount > 0) HomeTone.Ready else HomeTone.Attention,
                 action = HomeAction.OpenVault,
@@ -564,7 +564,7 @@ internal fun formatCoordinatePair(latitude: Double, longitude: Double): String {
     return "${latLabel}deg $latHemisphere  ${lonLabel}deg $lonHemisphere"
 }
 
-internal fun formatFixAgeLabel(ageMillis: Long): String = "Fix ${formatCompactDuration(ageMillis)} ago"
+internal fun formatFixAgeLabel(ageMillis: Long): String = "Updated ${formatCompactDuration(ageMillis)} ago"
 
 internal fun formatCompactDuration(durationMillis: Long): String {
     val totalMinutes = (durationMillis / 60_000L).coerceAtLeast(0L)

@@ -288,7 +288,7 @@ class SettingsViewModel @Inject constructor(
             SettingsSummaryState(
                 activeModelName = state.activeAgentPackFileName.ifBlank { "No model" },
                 activeVisionModel = state.selectedVisionSupportPackFileName.ifBlank { null },
-                activeMapName = state.selectedMapPackName.ifBlank { "Built-in tactical grid" },
+                activeMapName = state.selectedMapPackName.ifBlank { "Built-in basic map" },
                 packageCounts = SettingsPackageCounts(
                     models = state.allPacks.count { it.category == PackCategory.Llm },
                     maps = state.allPacks.count { it.category == PackCategory.Maps },
@@ -710,20 +710,20 @@ class SettingsViewModel @Inject constructor(
             preferencesRepository.setPlantIdEnabled(true)
             preferencesRepository.setPlantIdToolEnabled(true)
             plantInstallProgress.value = 0f
-            plantInstallLabel.value = "Preparing Insight Plant ID offline assets."
+            plantInstallLabel.value = "Preparing Insight Plant ID offline data."
             message.value = null
             val installMessage = plantIdAssetManager.installBundledAssets { progress, label ->
                 plantInstallProgress.value = progress
                 plantInstallLabel.value = label
             }
             if (installMessage.isNotBlank()) {
-                plantInstallLabel.value = "Insight Plant ID asset install failed."
+                plantInstallLabel.value = "Insight Plant ID offline data install failed."
                 message.value = installMessage
                 return@launch
             }
             plantInstallProgress.value = 1f
             plantInstallLabel.value = "Insight Plant ID ready."
-            message.value = "Insight Plant ID offline assets are installed and available to chat."
+            message.value = "Insight Plant ID offline data is installed and available in chat."
         }
     }
 
@@ -746,7 +746,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val preferences = uiState.value.preferences
             if (preferences.plantIdInstallState != PlantAssetInstallState.Ready) {
-                message.value = "Install Insight Plant ID offline assets before arming the tool."
+                message.value = "Install Insight Plant ID offline data before using this tool."
                 return@launch
             }
             if (!preferences.plantIdEnabled) {
@@ -773,7 +773,7 @@ class SettingsViewModel @Inject constructor(
             preferencesRepository.setPlantIdToolEnabled(false)
             plantInstallProgress.value = 0f
             plantInstallLabel.value = null
-            message.value = "Insight Plant ID offline assets removed."
+            message.value = "Insight Plant ID offline data removed."
         }
     }
 

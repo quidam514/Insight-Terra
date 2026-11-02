@@ -30,13 +30,13 @@ class OnboardingPackProvisionWorker(
     override suspend fun doWork(): Result {
         val packJson = inputData.getString(KEY_PACK_JSON)
             ?: return Result.failure(
-                workDataOf(KEY_MESSAGE to "Missing package payload for onboarding provisioning."),
+                workDataOf(KEY_MESSAGE to "Missing package details for onboarding setup."),
             )
         val pack = runCatching {
             gson.fromJson(packJson, PackStoreSummary::class.java)
         }.getOrElse {
             return Result.failure(
-                workDataOf(KEY_MESSAGE to "Unable to parse package payload for onboarding provisioning."),
+                workDataOf(KEY_MESSAGE to "Unable to read package details for onboarding setup."),
             )
         }
 

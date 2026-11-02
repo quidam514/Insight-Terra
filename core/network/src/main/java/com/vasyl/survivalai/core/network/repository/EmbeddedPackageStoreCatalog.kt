@@ -8,7 +8,7 @@ import com.vasyl.survivalai.core.network.model.PackManifestDto
 internal const val embeddedWikipediaCatalogUrl = "https://dumps.wikimedia.org/kiwix/zim/wikipedia/"
 private const val embeddedMapsSourcePackId = "maps-geofabrik-regional-extracts"
 private const val embeddedBoundaryOverlayWarning =
-    "Renderable offline boundary overlay derived from geoBoundaries. It shows administrative boundaries on the tactical grid, not a full road-by-road basemap."
+    "Renderable offline boundary overlay derived from geoBoundaries. It shows administrative boundaries on the basic map, not a full road-by-road basemap."
 
 internal fun embeddedPackManifestDtos(): List<PackManifestDto> = listOf(
     PackManifestDto(
@@ -17,7 +17,7 @@ internal fun embeddedPackManifestDtos(): List<PackManifestDto> = listOf(
         fileName = "Qwen2.5-0.5B-Instruct.Q4_K_M.gguf",
         category = "llm",
         sizeBytes = 397_808_160,
-        description = "Primary lightweight offline instruct model for field guidance, planning, and vault-grounded answers.",
+        description = "Primary lightweight offline instruct model for everyday guidance, planning, and answers grounded in your knowledge packs.",
         formatSpec = "GGUF Q4",
         hardwareFit = "4 GB+ RAM",
         tags = listOf("Agent", "Chat", "Default"),

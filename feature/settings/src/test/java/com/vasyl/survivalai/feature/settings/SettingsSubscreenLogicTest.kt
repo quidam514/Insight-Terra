@@ -102,7 +102,7 @@ class SettingsSubscreenLogicTest {
     fun `plant id action model exposes install and remove states`() {
         assertEquals(
             PlantIdActionModel(
-                label = "Install offline assets",
+                label = "Install offline data",
                 enabled = true,
                 destructive = false,
             ),
@@ -114,7 +114,7 @@ class SettingsSubscreenLogicTest {
         )
         assertEquals(
             PlantIdActionModel(
-                label = "Remove offline assets",
+                label = "Remove offline data",
                 enabled = true,
                 destructive = true,
             ),

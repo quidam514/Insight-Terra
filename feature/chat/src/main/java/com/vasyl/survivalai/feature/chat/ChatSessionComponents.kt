@@ -59,12 +59,12 @@ internal fun ChatSessionToolbar(
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Text(
-                text = "FIELD SESSION",
+                text = "CURRENT CHAT",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = currentSessionTitle.ifBlank { "Field Session" },
+                text = currentSessionTitle.ifBlank { "New chat" },
                 style = MaterialTheme.typography.headlineSmall,
                 color = TerraTextPrimary,
             )
@@ -205,7 +205,7 @@ internal fun ChatHistorySheet(
             color = TerraTextPrimary,
         )
         Text(
-            text = "Reopen recent chats or remove old field sessions.",
+            text = "Reopen recent chats or remove old ones.",
             style = MaterialTheme.typography.bodyMedium,
             color = TerraTextMuted,
         )

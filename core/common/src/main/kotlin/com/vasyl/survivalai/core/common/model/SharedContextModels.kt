@@ -2,7 +2,7 @@ package com.vasyl.survivalai.core.common.model
 
 enum class SharedContextAttachmentType(val label: String) {
     Location("Location"),
-    Navigation("Navigation Brief"),
+    Navigation("Navigation Summary"),
     MapSnapshot("Map Snapshot"),
 }
 

@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -651,9 +650,7 @@ internal fun HomeScreenContent(
 
     TerraScreenBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -813,34 +810,21 @@ private fun StatusBarCard(uiState: HomeUiState) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            Text(
+                text = "Device status",
+                color = TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = OutfitFamily,
+                maxLines = 1,
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "INSIGHT TERRA",
-                    color = TextPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = OutfitFamily,
-                    maxLines = 1,
-                )
-                Text(
-                    text = "Dashboard",
-                    color = TextSecondary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Normal,
-                    fontFamily = OutfitFamily,
-                    maxLines = 1,
-                )
-            }
+            )
             CompactChip(
-                text = if (setupRequired) "Needs setup" else "READY",
+                text = if (setupRequired) "Needs setup" else "Ready",
                 background = if (setupRequired) HomeAmberBg else HomeGreenBg,
                 contentColor = if (setupRequired) HomeAmberText else HomeGreenText,
                 style = PillChipStyle.copy(
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     horizontalPadding = 10.dp,
                     verticalPadding = 4.dp,
                     borderColor = if (setupRequired) TerraWarnRing else TerraAccentRing,
@@ -867,7 +851,7 @@ private fun StatusBarCard(uiState: HomeUiState) {
                 Text(
                     text = uiState.uptimeFormatted,
                     color = TextMuted,
-                    fontSize = 8.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = DmMonoFamily,
                 )
@@ -887,7 +871,7 @@ private fun StatusBarCard(uiState: HomeUiState) {
                         background = gpsColors.background,
                         contentColor = gpsColors.content,
                         style = PillChipStyle.copy(
-                            fontSize = 8.sp,
+                            fontSize = 11.sp,
                             horizontalPadding = 8.dp,
                             verticalPadding = 3.dp,
                             borderColor = gpsColors.border,
@@ -896,7 +880,7 @@ private fun StatusBarCard(uiState: HomeUiState) {
                     Text(
                         text = "${coordinateLines.first}  ${coordinateLines.second}",
                         color = HomeTeal,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontFamily = DmMonoFamily,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -905,7 +889,7 @@ private fun StatusBarCard(uiState: HomeUiState) {
                     Text(
                         text = uiState.gpsState.fixAgeLabel,
                         color = TextMuted,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontFamily = DmMonoFamily,
                         maxLines = 1,
                     )
@@ -942,7 +926,7 @@ private fun StatusBarCard(uiState: HomeUiState) {
                 Text(
                     text = "GPS",
                     color = TextMuted,
-                    fontSize = 7.sp,
+                    fontSize = 11.sp,
                     fontFamily = DmMonoFamily,
                 )
             }
@@ -1014,7 +998,7 @@ private fun QuickActionButton(
             Text(
                 text = action.label,
                 color = colors.content,
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 fontFamily = OutfitFamily,
                 maxLines = 1,
@@ -1063,7 +1047,7 @@ private fun AssistantStatusCard(
                     Text(
                         text = "Assistant",
                         color = TextMuted,
-                        fontSize = 8.sp,
+                        fontSize = 11.sp,
                         letterSpacing = 0.8.sp,
                         fontWeight = FontWeight.Medium,
                         fontFamily = OutfitFamily,
@@ -1078,7 +1062,7 @@ private fun AssistantStatusCard(
                         background = if (uiState.agentSetupRequired) HomeAmberBg else HomeGreenBg,
                         contentColor = if (uiState.agentSetupRequired) HomeAmberText else HomeGreenText,
                         style = PillChipStyle.copy(
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             verticalPadding = 3.dp,
                             borderColor = if (uiState.agentSetupRequired) TerraWarnRing else TerraAccentRing,
                         ),
@@ -1149,7 +1133,7 @@ private fun AgentInfoLine(
         Text(
             text = label,
             color = TextMuted,
-            fontSize = 8.sp,
+            fontSize = 11.sp,
             fontFamily = OutfitFamily,
             maxLines = 1,
         )
@@ -1183,7 +1167,7 @@ private fun AppReadinessCard(
             Text(
                 text = "App readiness",
                 color = TextMuted,
-                fontSize = 8.sp,
+                fontSize = 11.sp,
                 letterSpacing = 1.2.sp,
                 fontWeight = FontWeight.Medium,
                 fontFamily = OutfitFamily,
@@ -1269,7 +1253,7 @@ private fun ReadinessRow(
                 Text(
                     text = item.detail,
                     color = TextMuted,
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Light,
                     fontFamily = OutfitFamily,
                     maxLines = 1,
@@ -1498,7 +1482,7 @@ private fun ContinueContextCard(
                 Text(
                     text = "Continue",
                     color = TextMuted,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontFamily = OutfitFamily,
                 )
                 Text(
@@ -1513,7 +1497,7 @@ private fun ContinueContextCard(
                 Text(
                     text = summary,
                     color = TextSecondary,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontFamily = OutfitFamily,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1558,7 +1542,7 @@ private fun RecentActivityCard(
                 Text(
                     text = session?.label ?: "Nothing recent yet",
                     color = TextMuted,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontFamily = OutfitFamily,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1754,7 +1738,7 @@ private fun StatusBadge(status: ReadinessStatus) {
         text = label,
         background = colors.background,
         contentColor = colors.content,
-        style = PillChipStyle.copy(fontSize = 9.sp, verticalPadding = 3.dp, borderColor = colors.border),
+        style = PillChipStyle.copy(fontSize = 11.sp, verticalPadding = 3.dp, borderColor = colors.border),
     )
 }
 
@@ -1939,7 +1923,7 @@ private fun CircularReadinessView(
             Text(
                 text = "ready",
                 color = TextMuted,
-                fontSize = 7.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Light,
                 letterSpacing = 0.4.sp,
                 fontFamily = OutfitFamily,
@@ -2046,7 +2030,7 @@ private fun previewReadyHomeState(): HomeUiState = buildHomeUiState(
             longitude = -73.5673,
             accuracyMeters = 8f,
             lastFixEpochMillis = 1_777_777_690_000L,
-            statusLabel = "GNSS lock acquired",
+            statusLabel = "Location found",
         ),
         currentLocation = LocationSnapshot(
             latitude = 45.5017,

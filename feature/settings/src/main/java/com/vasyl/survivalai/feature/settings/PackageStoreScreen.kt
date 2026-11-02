@@ -248,7 +248,7 @@ fun PackageStoreScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                SettingsHeaderBar(title = "Package Store", onBack = onBack)
+                SettingsHeaderBar(title = "Downloads", onBack = onBack)
             }
             item {
                 PackageStoreOverviewCard(
@@ -266,8 +266,8 @@ fun PackageStoreScreen(
             }
             item {
                 PackageSectionHeader(
-                    title = "Agent Models",
-                    subtitle = "GGUF language models for on-device inference",
+                    title = "Assistant models",
+                    subtitle = "Language models that run on this device",
                     countLabel = "${filteredAgentModels.size + filteredStoreAgentModels.size} available",
                     accent = SettingsAccentBlue,
                     icon = Icons.Outlined.Memory,
@@ -328,8 +328,8 @@ fun PackageStoreScreen(
             item { HorizontalDivider(color = SettingsDivider) }
             item {
                 PackageSectionHeader(
-                    title = "Vision Models",
-                    subtitle = "Multimodal image understanding models",
+                    title = "Image models",
+                    subtitle = "Models that understand photos",
                     countLabel = "${filteredVisionModels.size + filteredStoreVisionModels.size} available",
                     accent = SettingsAccentViolet,
                     icon = Icons.Outlined.Visibility,
@@ -378,8 +378,8 @@ fun PackageStoreScreen(
             }
             item {
                 PackageSectionHeader(
-                    title = "Map Packages",
-                    subtitle = "Offline vector and raster map bundles",
+                    title = "Maps",
+                    subtitle = "Offline map downloads",
                     countLabel = "${filteredMapPacks.size} available",
                     accent = SettingsAccentEmerald,
                     icon = Icons.Outlined.Map,
@@ -447,7 +447,7 @@ fun PackageStoreScreen(
             item {
                 PackageSectionHeader(
                     title = "Knowledge Packs",
-                    subtitle = "Domain knowledge and reference libraries",
+                    subtitle = "Reference libraries for offline reading",
                     countLabel = "${filteredKnowledgePacks.size} available",
                     accent = SettingsAccentAmber,
                     icon = Icons.Outlined.Public,
@@ -760,7 +760,7 @@ private fun PackageStoreOverviewCard(
             letterSpacing = 1.2.sp,
         )
         Text(
-            text = "Install only supported local assets. Models, maps, and knowledge packs below reflect the current repo-backed flows.",
+            text = "Install models, maps, and knowledge packs for offline use.",
             color = SettingsTextPrimary,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
@@ -1170,7 +1170,7 @@ private fun MetaChip(
         Text(
             text = label,
             color = content,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }

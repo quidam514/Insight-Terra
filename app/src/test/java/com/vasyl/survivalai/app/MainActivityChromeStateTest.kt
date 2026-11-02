@@ -1,5 +1,6 @@
 package com.vasyl.survivalai.app
 
+import com.vasyl.survivalai.app.home.homeRoute
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
 import com.vasyl.survivalai.feature.chat.chatRoute
 import com.vasyl.survivalai.feature.meshchat.meshChatConversationRoute
@@ -12,6 +13,7 @@ import com.vasyl.survivalai.feature.settings.SETTINGS_PACKAGE_STORE_ROUTE
 import com.vasyl.survivalai.feature.settings.settingsRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -116,31 +118,22 @@ class MainActivityChromeStateTest {
     }
 
     @Test
-    fun routeStatusSurfacesSetupRecoveryBeforeRouteMode() {
-        assertEquals(
-            "SETUP",
-            routeStatusLabel(currentRoute = "home", setupReady = false),
-        )
-        assertEquals(
-            "READY",
-            routeStatusLabel(currentRoute = "home", setupReady = true),
-        )
-        assertEquals(
-            "Open",
-            routeStatusLabel(currentRoute = settingsRoute, setupReady = true),
-        )
+    fun routeStatusOnlyAppearsWhileSetupIsIncomplete() {
+        assertEquals("Needs setup", routeStatusLabel(setupReady = false))
+        assertNull(routeStatusLabel(setupReady = true))
     }
 
     @Test
     fun routeLabelUsesUpdatedPackageNaming() {
-        assertEquals("Packages", routeLabel(packsRoute))
+        assertEquals("Library", routeLabel(packsRoute))
         assertEquals("Store", routeLabel(insightStoreRoute))
-        assertEquals("Package Store", routeLabel(SETTINGS_PACKAGE_STORE_ROUTE))
+        assertEquals("Downloads", routeLabel(SETTINGS_PACKAGE_STORE_ROUTE))
     }
 
     @Test
-    fun chatRouteUsesAgentTitle() {
-        assertEquals("Agent", routeLabel(chatRoute))
+    fun chatRouteUsesAssistantTitle() {
+        assertEquals("Assistant", routeLabel(chatRoute))
+        assertEquals("Home", routeLabel(homeRoute))
     }
 
     @Test

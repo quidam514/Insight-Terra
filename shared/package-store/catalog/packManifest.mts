@@ -37,7 +37,7 @@ export const packManifest: readonly PackageStoreManifestEntry[] = [
         fileName: "Qwen2.5-0.5B-Instruct.Q4_K_M.gguf",
         category: "llm",
         sizeBytes: 397_808_160,
-        description: "Primary lightweight offline instruct model for field guidance, planning, and vault-grounded answers.",
+        description: "Primary lightweight offline instruct model for everyday guidance, planning, and answers grounded in your knowledge packs.",
         formatSpec: "GGUF Q4",
         hardwareFit: "4 GB+ RAM",
         tags: ["Agent", "Chat", "Default"],

@@ -20,7 +20,7 @@ export type MapSourceOptionManifestEntry = {
 };
 
 const boundaryOverlayWarning =
-    "Renderable offline boundary overlay derived from geoBoundaries. It shows administrative boundaries on the tactical grid, not a full road-by-road basemap.";
+    "Renderable offline boundary overlay derived from geoBoundaries. It shows administrative boundaries on the basic map, not a full road-by-road basemap.";
 
 const legacyMapSourcePackId = "maps-geofabrik-regional-extracts";
 const boundaryOverlayProviderLabel = "geoBoundaries";

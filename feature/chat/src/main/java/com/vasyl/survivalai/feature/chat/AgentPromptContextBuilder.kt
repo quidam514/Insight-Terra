@@ -43,7 +43,7 @@ internal class AgentPromptContextBuilder(
         appendLine("Routing priority: ${modeRoutingPriority(input.mode)}")
         appendLine("Operate offline-first. Prefer app-provided context, local retrieval, attachments, location state, and tool outputs over unsupported assumptions.")
         appendLine("Do not claim structured context is missing when context blocks are present.")
-        appendLine("Use concise field guidance, state uncertainty briefly, and suggest practical verification steps when evidence is incomplete.")
+        appendLine("Use concise, practical guidance, state uncertainty briefly, and suggest practical verification steps when evidence is incomplete.")
         input.safetyPolicyBlock.trim().takeIf { it.isNotBlank() }?.let { policy ->
             appendLine()
             append(policy)

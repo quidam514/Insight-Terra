@@ -107,7 +107,7 @@ class SettingsScreenLogicTest {
         assertTrue(report.contains("Runtime mmap: false"))
         assertTrue(report.contains("Runtime mlock: true"))
         assertTrue(report.contains("Active agent: INSIGHT TERRA Companion"))
-        assertTrue(report.contains("Persona preset: Strategist"))
+        assertTrue(report.contains("Persona preset: Researcher"))
         assertFalse(report.contains("Guide the operator with map-backed decisions."))
         assertFalse(report.contains("Prefer conservative movement plans."))
         assertTrue(report.contains("Persona details: Present (redacted)"))

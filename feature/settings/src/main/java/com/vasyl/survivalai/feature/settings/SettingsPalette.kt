@@ -126,7 +126,7 @@ internal fun SettingsHeaderBar(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = "INSIGHT TERRA",
+                        text = "Insight Terra",
                         color = SettingsAccentTeal,
                         fontSize = 11.sp,
                         letterSpacing = 1.2.sp,

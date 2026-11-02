@@ -92,7 +92,7 @@ internal fun buildChatExportFileName(session: ChatSessionSummary): String {
         .lowercase(Locale.US)
         .replace(Regex("[^a-z0-9]+"), "-")
         .trim('-')
-        .ifBlank { "field-session" }
+        .ifBlank { "chat" }
     return "${safeTitle}-${session.id}.md"
 }
 

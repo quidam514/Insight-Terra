@@ -73,11 +73,11 @@ private fun hasAnyMeshLocationPermission(context: android.content.Context): Bool
 internal fun plantIdActionModel(
     preferences: AppPreferences,
 ): PlantIdActionModel = when (preferences.plantIdInstallState) {
-    PlantAssetInstallState.Ready -> PlantIdActionModel("Remove offline assets", true, true)
-    PlantAssetInstallState.Installing -> PlantIdActionModel("Installing offline assets", false, false)
+    PlantAssetInstallState.Ready -> PlantIdActionModel("Remove offline data", true, true)
+    PlantAssetInstallState.Installing -> PlantIdActionModel("Installing offline data", false, false)
     PlantAssetInstallState.NotInstalled,
     PlantAssetInstallState.Failed,
-    -> PlantIdActionModel("Install offline assets", true, false)
+    -> PlantIdActionModel("Install offline data", true, false)
 }
 
 @Composable
@@ -150,7 +150,7 @@ fun MainSettingsScreen(
             SettingsValueRow(
                 title = "Default chat mode",
                 value = selectedChatMode.label,
-                subtitle = "Seed the composer with the preferred field-response posture.",
+                subtitle = "Choose how the assistant answers by default.",
                 onClick = { showModeMenu = true },
             )
             SettingsDivider()
@@ -190,7 +190,7 @@ fun MainSettingsScreen(
                         Text(
                             text = "Used for messages, discovery, QR exchange, contacts, and map labels.",
                             color = SettingsTextMuted,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                         )
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -297,8 +297,8 @@ fun MainSettingsScreen(
                     icon = Icons.Outlined.Inventory2,
                     accent = SettingsAccentViolet,
                     iconBg = TerraSurface2,
-                    title = "Packages",
-                    subtitle = "M ${summary.packageCounts.models} | Map ${summary.packageCounts.maps} | K ${summary.packageCounts.knowledgePacks}",
+                    title = "Downloads",
+                    subtitle = "${summary.packageCounts.models} models | ${summary.packageCounts.maps} maps | ${summary.packageCounts.knowledgePacks} knowledge packs",
                     onClick = onOpenPackageStore,
                 )
             }
@@ -344,7 +344,7 @@ private fun PlantOfflineAssetsRow(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = "Plant ID offline assets",
+                text = "Plant ID offline data",
                 color = SettingsTextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -439,7 +439,7 @@ private fun ConfigureCard(
             Text(
                 text = subtitle,
                 color = SettingsTextSecondary,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 lineHeight = 14.sp,
