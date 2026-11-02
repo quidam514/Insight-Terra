@@ -161,6 +161,28 @@ class SettingsSubscreenLogicTest {
         assertTrue(!isValidSelectedPrimaryMapPack("overlay", selectable))
     }
 
+    @Test
+    fun `detail rows describe the device and catalog source and skip blank values`() {
+        val rows = settingsDetailRows(
+            SettingsDeviceDetails(
+                tier = "Field",
+                abi = "arm64-v8a",
+                cpuCores = 8,
+                catalogSource = "Embedded Fallback | offline.invalid",
+            ),
+        )
+        assertEquals(
+            listOf(
+                "Device tier" to "Field",
+                "Processor" to "arm64-v8a, 8 cores",
+                "Catalog source" to "Embedded Fallback | offline.invalid",
+            ),
+            rows,
+        )
+        assertTrue(settingsDetailRows(SettingsDeviceDetails()).isEmpty())
+        assertEquals("1 core", settingsDetailRows(SettingsDeviceDetails(cpuCores = 1)).single().second)
+    }
+
     private fun mapPackState(id: String, primaryRenderable: Boolean): OfflineMapPackState = OfflineMapPackState(
         pack = PackSummary(
             id = id,

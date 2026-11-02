@@ -11,6 +11,8 @@ import com.vasyl.survivalai.feature.packs.insightStoreRoute
 import com.vasyl.survivalai.feature.packs.packsRoute
 import com.vasyl.survivalai.feature.maps.mapsFullscreenRoute
 import com.vasyl.survivalai.feature.maps.mapsRoute
+import com.vasyl.survivalai.feature.settings.SETTINGS_AGENT_ROUTE
+import com.vasyl.survivalai.feature.settings.SETTINGS_MAPS_ROUTE
 import com.vasyl.survivalai.feature.settings.SETTINGS_PACKAGE_STORE_ROUTE
 import com.vasyl.survivalai.feature.settings.settingsRoute
 import org.junit.Assert.assertEquals
@@ -208,6 +210,29 @@ class MainActivityChromeStateTest {
         assertEquals("Library", routeLabel(packsRoute))
         assertEquals("Store", routeLabel(insightStoreRoute))
         assertEquals("Downloads", routeLabel(SETTINGS_PACKAGE_STORE_ROUTE))
+    }
+
+    @Test
+    fun settingsSubpagesSelectTheSettingsTabAndShowTheBackArrow() {
+        listOf(SETTINGS_AGENT_ROUTE, SETTINGS_MAPS_ROUTE).forEach { route ->
+            assertEquals(route, settingsRoute, selectedTabForRoute(route, homeRoute))
+            assertEquals(route, NavigationRouteMode.Stack, navigationModeForRoute(route))
+            assertTrue(route, routeShowsBackArrow(route))
+        }
+    }
+
+    @Test
+    fun settingsSubpagesHaveTheirOwnTitles() {
+        assertEquals("My Agent", routeLabel(SETTINGS_AGENT_ROUTE))
+        assertEquals("Map settings", routeLabel(SETTINGS_MAPS_ROUTE))
+    }
+
+    @Test
+    fun tappingSettingsFromASubpageReturnsToItsRoot() {
+        assertEquals(
+            TabTapAction.PopToRoot,
+            tabTapActionFor(tab = settingsRoute, currentRoute = SETTINGS_MAPS_ROUTE, selectedTab = settingsRoute),
+        )
     }
 
     @Test

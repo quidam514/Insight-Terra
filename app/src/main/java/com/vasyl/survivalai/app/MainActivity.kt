@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,6 +90,10 @@ import com.vasyl.survivalai.feature.packs.packsRoute
 import com.vasyl.survivalai.feature.settings.SettingsScreen
 import com.vasyl.survivalai.feature.settings.PackageStoreScreen
 import com.vasyl.survivalai.feature.settings.settingsRoute
+import com.vasyl.survivalai.feature.settings.MapsSettingsScreen
+import com.vasyl.survivalai.feature.settings.AgentSettingsScreen
+import com.vasyl.survivalai.feature.settings.SETTINGS_AGENT_ROUTE
+import com.vasyl.survivalai.feature.settings.SETTINGS_MAPS_ROUTE
 import com.vasyl.survivalai.feature.settings.SETTINGS_PACKAGE_STORE_ROUTE
 import com.vasyl.survivalai.feature.settings.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -264,7 +267,6 @@ private fun SurvivalShell(setupReady: Boolean) {
     var lastTab by rememberSaveable { mutableStateOf(homeRoute) }
     val selectedTab = selectedTabForRoute(currentRoute, lastTab)
     SideEffect { lastTab = selectedTab }
-    var settingsReselections by rememberSaveable { mutableIntStateOf(0) }
     val navigateTo: (String) -> Unit = { route ->
         // A tab can restore a saved Library or Store screen, whose route does not identify the tab.
         if (navigationModeForRoute(route) == NavigationRouteMode.Root) lastTab = route
@@ -308,7 +310,6 @@ private fun SurvivalShell(setupReady: Boolean) {
                         destinations = destinations,
                         onTabClick = { tab ->
                             val action = tabTapActionFor(tab, currentRoute, selectedTab)
-                            if (tab == settingsRoute && action != TabTapAction.Switch) settingsReselections++
                             when (action) {
                                 TabTapAction.None -> Unit
                                 TabTapAction.PopToRoot ->
@@ -388,8 +389,27 @@ private fun SurvivalShell(setupReady: Boolean) {
                 }
                 composable(settingsRoute) {
                     SettingsScreen(
+                        onOpenAgent = { navigateTo(SETTINGS_AGENT_ROUTE) },
+                        onOpenMaps = { navigateTo(SETTINGS_MAPS_ROUTE) },
                         onOpenPackageStore = { navigateTo(SETTINGS_PACKAGE_STORE_ROUTE) },
-                        reselectCount = settingsReselections,
+                        onOpenLibrary = { navigateTo(packsRoute) },
+                        onOpenStore = { navigateTo(insightStoreRoute) },
+                    )
+                }
+                composable(SETTINGS_AGENT_ROUTE) { entry ->
+                    // Shared with the Settings root so edits survive moving between its pages.
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(settingsRoute) }
+                    AgentSettingsScreen(
+                        viewModel = hiltViewModel(settingsEntry),
+                        onBack = navController::navigateUpIfResumed,
+                        onOpenPackageStore = { navigateTo(SETTINGS_PACKAGE_STORE_ROUTE) },
+                    )
+                }
+                composable(SETTINGS_MAPS_ROUTE) { entry ->
+                    val settingsEntry = remember(entry) { navController.getBackStackEntry(settingsRoute) }
+                    MapsSettingsScreen(
+                        viewModel = hiltViewModel(settingsEntry),
+                        onBack = navController::navigateUpIfResumed,
                     )
                 }
                 composable(SETTINGS_PACKAGE_STORE_ROUTE) {
@@ -485,6 +505,8 @@ internal fun routeLabel(route: String?): String = when {
     route == settingsRoute -> "Settings"
     route == packsRoute -> "Library"
     route == SETTINGS_PACKAGE_STORE_ROUTE -> "Downloads"
+    route == SETTINGS_AGENT_ROUTE -> "My Agent"
+    route == SETTINGS_MAPS_ROUTE -> "Map settings"
     route == insightStoreRoute -> "Store"
     else -> "Home"
 }
