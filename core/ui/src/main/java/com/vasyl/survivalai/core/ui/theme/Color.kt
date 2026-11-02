@@ -1,7 +1,6 @@
 package com.vasyl.survivalai.core.ui.theme
 
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import kotlin.math.pow
 
@@ -125,36 +124,40 @@ val ConsoleVariant = TextSecondary
 val ConsoleError = AccentRed
 
 
-val LightColors = lightColorScheme(
-    primary = AccentTeal,
-    onPrimary = AppOnAccent,
-    secondary = TextSecondary,
-    onSecondary = AppOnAccent,
-    tertiary = AccentGreen,
-    onTertiary = AppOnAccent,
-    background = BgDeep,
-    onBackground = TextPrimary,
-    surface = BgCard,
-    onSurface = TextPrimary,
-    surfaceVariant = BgCardElevated,
-    onSurfaceVariant = TextSecondary,
-    outline = BorderSubtle,
-    error = AccentRed,
-)
-
 val DarkColors = darkColorScheme(
-    primary = AccentTeal,
+    primary = AppAccent,
     onPrimary = AppOnAccent,
-    secondary = TextSecondary,
+    primaryContainer = AppRaised,
+    onPrimaryContainer = AppText,
+    inversePrimary = AppAccent,
+    secondary = AppTextSecondary,
     onSecondary = AppOnAccent,
-    tertiary = AccentGreen,
+    secondaryContainer = AppRaised,
+    onSecondaryContainer = AppText,
+    tertiary = AppAccent,
     onTertiary = AppOnAccent,
-    background = BgDeep,
-    onBackground = TextPrimary,
-    surface = BgCard,
-    onSurface = TextPrimary,
-    surfaceVariant = BgCardElevated,
-    onSurfaceVariant = TextSecondary,
-    outline = BorderSubtle,
-    error = AccentRed,
+    tertiaryContainer = AppRaised,
+    onTertiaryContainer = AppText,
+    background = AppBackground,
+    onBackground = AppText,
+    surface = AppSurface,
+    onSurface = AppText,
+    surfaceVariant = AppRaised,
+    onSurfaceVariant = AppTextSecondary,
+    surfaceTint = AppSurface,
+    inverseSurface = AppText,
+    inverseOnSurface = AppBackground,
+    error = AppDanger,
+    onError = AppOnAccent,
+    errorContainer = AppRaised,
+    onErrorContainer = AppDanger,
+    outline = AppBorder,
+    outlineVariant = AppBorder,
+    surfaceDim = AppBackground,
+    surfaceBright = AppRaised,
+    surfaceContainerLowest = AppBackground,
+    surfaceContainerLow = AppSurface,
+    surfaceContainer = AppSurface,
+    surfaceContainerHigh = AppRaised,
+    surfaceContainerHighest = AppRaised,
 )

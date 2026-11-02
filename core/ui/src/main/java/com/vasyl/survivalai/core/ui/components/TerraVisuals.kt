@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vasyl.survivalai.core.ui.theme.AppBackground
 import com.vasyl.survivalai.core.ui.theme.TerraAccent
 import com.vasyl.survivalai.core.ui.theme.TerraBgBase
 import com.vasyl.survivalai.core.ui.theme.TerraBgForest
@@ -106,15 +107,15 @@ fun Modifier.terraGlassCard(
 @Composable
 fun TerraScreenBackground(
     modifier: Modifier = Modifier,
-    gradient: TerraScreenGradient = TerraScreenGradient.Default,
+    @Suppress("UNUSED_PARAMETER") gradient: TerraScreenGradient = TerraScreenGradient.Default,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    // Flat Background: the gradient parameter is kept only until screens migrate off it.
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(terraScreenBrush(gradient)),
+            .background(AppBackground),
     ) {
-        TerraNoiseOverlay()
         content()
     }
 }

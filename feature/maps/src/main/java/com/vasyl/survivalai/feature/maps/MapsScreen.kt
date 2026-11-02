@@ -90,7 +90,6 @@ import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentReposito
 import com.vasyl.survivalai.core.ui.components.buttons.GhostButton
 import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
 import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
-import com.vasyl.survivalai.core.ui.components.layout.ConsolePageHeader
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
 import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
 import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
