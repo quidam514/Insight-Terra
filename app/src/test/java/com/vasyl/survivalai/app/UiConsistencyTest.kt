@@ -80,7 +80,6 @@ class UiConsistencyTest {
         "feature/maps/src/main/java/com/vasyl/survivalai/feature/maps/StatusPillRow.kt",
         "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/transport/nostr/NostrInternetTransportManager.kt",
         "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/transport/nostr/NostrMeshBridge.kt",
-        "feature/meshchat/src/main/java/com/vasyl/survivalai/feature/meshchat/ui/MeshScreens.kt",
         "feature/onboarding/src/main/java/com/vasyl/survivalai/feature/onboarding/OnboardingScreen.kt",
     )
 }
