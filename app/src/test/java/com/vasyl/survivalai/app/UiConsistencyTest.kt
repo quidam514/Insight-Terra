@@ -66,7 +66,6 @@ class UiConsistencyTest {
         }
 
     val allowedFiles: Set<String> = setOf(
-        "app/src/main/java/com/vasyl/survivalai/app/MainActivity.kt",
         "app/src/main/java/com/vasyl/survivalai/app/home/HomeScreen.kt",
         "core/common/src/main/kotlin/com/vasyl/survivalai/core/common/model/RemoteModelSupport.kt",
         "core/data/src/main/java/com/vasyl/survivalai/core/data/repository/PacksRepository.kt",

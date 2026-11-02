@@ -1,6 +1,7 @@
 [versions]
 agp = "8.10.0"
 androidxCore = "1.13.1"
+splashScreen = "1.0.1"
 androidxAnnotation = "1.8.0"
 activityCompose = "1.9.0"
 bouncycastle = "1.84"
@@ -37,6 +38,7 @@ detekt = "1.23.6"
 [libraries]
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashScreen" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation" }
