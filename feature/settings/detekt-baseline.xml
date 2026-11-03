@@ -2,14 +2,13 @@
 <SmellBaseline>
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:AgentSettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AgentSettingsScreen( viewModel: SettingsViewModel, onBack: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:MainSettingsScreen.kt$@Composable fun MainSettingsScreen( viewModel: SettingsViewModel, onOpenAgent: () -&gt; Unit, onOpenMaps: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:SettingsViewModel.kt$SettingsViewModel$private fun parseLlmRuntimeSettings( temperatureInput: String, topKInput: String, topPInput: String, minPInput: String, repetitionPenaltyInput: String, maxOutputTokensInput: String, contextSizeOverrideInput: String, threadCountInput: String, chatTemplateOverride: String, useMmap: Boolean, useMlock: Boolean, ): LlmRuntimeSettings?</ID>
-    <ID>LongMethod:AgentSettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AgentSettingsScreen( viewModel: SettingsViewModel, onBack: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, )</ID>
-    <ID>LongMethod:MainSettingsScreen.kt$@Composable fun MainSettingsScreen( viewModel: SettingsViewModel, onOpenAgent: () -&gt; Unit, onOpenMaps: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, )</ID>
     <ID>LongMethod:MapsSettingsScreen.kt$@Composable fun MapsSettingsScreen( viewModel: SettingsViewModel, onBack: () -&gt; Unit, )</ID>
-    <ID>LongMethod:SettingsPalette.kt$@Composable internal fun SettingsHeaderBar( title: String, onBack: (() -&gt; Unit)? = null, onHome: (() -&gt; Unit)? = null, )</ID>
     <ID>LongMethod:SettingsScreenLogicTest.kt$SettingsScreenLogicTest$@Test fun `diagnostics report includes session defaults and runtime details`()</ID>
+    <ID>LongParameterList:MainSettingsScreen.kt$( viewModel: SettingsViewModel, onOpenAgent: () -&gt; Unit, onOpenMaps: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, onOpenLibrary: () -&gt; Unit, onOpenStore: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:PackageStoreScreen.kt$( job: GeneratedMapDownloadJob, installed: Boolean, downloading: Boolean, progress: Float?, onDownload: () -&gt; Unit, onDismiss: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:PackageStoreScreen.kt$( pack: PackStoreSummary, installedLabel: String, actionText: String = "Download", progress: Float?, installed: Boolean, onDownload: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:SettingsScreen.kt$( onOpenAgent: () -&gt; Unit, onOpenMaps: () -&gt; Unit, onOpenPackageStore: () -&gt; Unit, onOpenLibrary: () -&gt; Unit, onOpenStore: () -&gt; Unit, viewModel: SettingsViewModel = hiltViewModel(), )</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$1024</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$16</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$16384</ID>
@@ -17,14 +16,9 @@
     <ID>MagicNumber:AgentSettingsScreen.kt$4</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$4096</ID>
     <ID>MagicNumber:AgentSettingsScreen.kt$512</ID>
+    <ID>MagicNumber:MainSettingsScreen.kt$12</ID>
     <ID>MagicNumber:SettingsViewModel.kt$100f</ID>
     <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$5_000</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$"${estimateParamsLabel(modelPack.fileName)} | ${modelPack.sizeBytes.toReadableSize()}"</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$Icon(if (showAdvanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Navigator", AgentPersonaPreset.Engineer, "Structured troubleshooting, repair, and route planning guidance.")</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$RolePresetOption("Researcher", AgentPersonaPreset.Strategist, "Planning-oriented analysis with evidence-focused explanations.")</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$Row</ID>
-    <ID>MaxLineLength:AgentSettingsScreen.kt$var additionalInstructions by rememberSaveable(state.customInstructions) { mutableStateOf(state.customInstructions) }</ID>
     <ID>MaxLineLength:MapsSettingsScreen.kt$?:</ID>
     <ID>MaxLineLength:MapsSettingsScreen.kt$text = "$unavailableMapCount map package(s) are overlay-only or invalid and cannot be selected as the active base map."</ID>
     <ID>MaxLineLength:MapsSettingsScreen.kt$var backtrackingEnabled by rememberSaveable(state.preferences.backtrackEnabled) { mutableStateOf(state.preferences.backtrackEnabled) }</ID>
@@ -35,6 +29,7 @@
     <ID>MaxLineLength:SettingsViewModel.kt$appendLine(" Effective context window: ${describeRuntimeContextWindow(state.preferences.llmRuntime, state.activeModelPreflight)}")</ID>
     <ID>MaxLineLength:SettingsViewModel.kt$appendLine(" Template source: ${describeRuntimeTemplateSource(state.preferences.llmRuntime, state.activeModelPreflight)}")</ID>
     <ID>MaxLineLength:SettingsViewModel.kt$appendLine("Generated: ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM).format(Date(generatedAtEpochMillis))}")</ID>
+    <ID>TooManyFunctions:PackageStoreScreen.kt$com.vasyl.survivalai.feature.settings.PackageStoreScreen.kt</ID>
     <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel : ViewModel</ID>
     <ID>TopLevelPropertyNaming:SettingsViewModel.kt$const val settingsRoute = "settings"</ID>
   </CurrentIssues>

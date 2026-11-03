@@ -2,28 +2,17 @@
 <SmellBaseline>
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
+    <ID>CyclomaticComplexMethod:HomeModels.kt$internal fun buildHomeAttention(items: List&lt;ReadinessItem&gt;, summary: ReadinessSummary): HomeAttention?</ID>
     <ID>CyclomaticComplexMethod:HomeModels.kt$internal fun buildReadinessItems(snapshot: HomeSnapshot): List&lt;ReadinessItem&gt;</ID>
     <ID>CyclomaticComplexMethod:HomeModels.kt$internal fun deriveGpsState(snapshot: HomeSnapshot): GpsState</ID>
-    <ID>CyclomaticComplexMethod:HomeScreen.kt$private fun iconForGlyph(glyph: HomeGlyph): ImageVector</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$private fun LazyListScope.readyContent( uiState: HomeUiState, onAction: (HomeAction) -&gt; Unit, )</ID>
     <ID>LongMethod:HomeModels.kt$internal fun buildReadinessItems(snapshot: HomeSnapshot): List&lt;ReadinessItem&gt;</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable private fun AssistantStatusCard( uiState: HomeUiState, onAction: (HomeAction) -&gt; Unit, )</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable private fun ContinueContextCard( uiState: HomeUiState, onAction: (HomeAction) -&gt; Unit, )</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable private fun CurrentLocationCard( location: HomeLocationUi, onAction: (HomeAction) -&gt; Unit, )</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable private fun DashboardCard( modifier: Modifier = Modifier, backgroundColor: Color = HomeSurface, contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp), accentStrip: Boolean = false, glossy: Boolean = false, content: @Composable ColumnScope.() -&gt; Unit, )</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable private fun KnowledgeCard( knowledge: HomeKnowledgeUi, onAction: (HomeAction) -&gt; Unit, )</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable private fun ReadinessRow( item: ReadinessItem, onClick: () -&gt; Unit, )</ID>
-    <ID>LongMethod:HomeScreen.kt$@Composable private fun StatusBarCard(uiState: HomeUiState)</ID>
-    <ID>LongMethod:HomeScreen.kt$private fun previewReadyHomeState(): HomeUiState</ID>
-    <ID>LongMethod:MainActivity.kt$@Composable fun SurvivalAppRoot(viewModel: MainViewModel = hiltViewModel())</ID>
-    <ID>LongParameterList:HomeScreen.kt$( modifier: Modifier = Modifier, backgroundColor: Color = HomeSurface, contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp), accentStrip: Boolean = false, glossy: Boolean = false, content: @Composable ColumnScope.() -&gt; Unit, )</ID>
+    <ID>LongMethod:HomeScreen.kt$private fun LazyListScope.readyContent( uiState: HomeUiState, onAction: (HomeAction) -&gt; Unit, )</ID>
+    <ID>LongMethod:MainActivity.kt$@Composable private fun SurvivalShell(setupReady: Boolean)</ID>
     <ID>LongParameterList:HomeScreen.kt$( viewModel: HomeViewModel = hiltViewModel(), onOpenChat: () -&gt; Unit = {}, onOpenMaps: () -&gt; Unit = {}, onOpenLibrary: () -&gt; Unit = {}, onOpenCatalog: () -&gt; Unit = {}, onOpenSettings: () -&gt; Unit = {}, )</ID>
-    <ID>LongParameterList:HomeScreen.kt$HomeViewModel$( private val chatEntryRequestRepository: ChatEntryRequestRepository, private val chatRepository: ChatRepository, private val agentRepository: AgentRepository, private val vaultRepository: VaultRepository, private val packsRepository: PacksRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val mapsRepository: MapsRepository, private val preferencesRepository: AppPreferencesRepository, private val gpsTracker: OfflineGpsTracker, private val plantIdAssetManager: PlantIdAssetManager, private val batteryStatusMonitor: BatteryStatusMonitor, private val storageMonitor: StorageMonitor, private val modelPreflightService: ModelPreflightService, )</ID>
-    <ID>MagicNumber:HomeModels.kt$0.35</ID>
-    <ID>MagicNumber:HomeModels.kt$0.55</ID>
+    <ID>LongParameterList:HomeScreen.kt$HomeViewModel$( private val chatEntryRequestRepository: ChatEntryRequestRepository, private val chatRepository: ChatRepository, private val agentRepository: AgentRepository, private val vaultRepository: VaultRepository, private val packsRepository: PacksRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val mapsRepository: MapsRepository, private val gpsTracker: OfflineGpsTracker, private val storageMonitor: StorageMonitor, private val modelPreflightService: ModelPreflightService, )</ID>
     <ID>MagicNumber:HomeModels.kt$0.6f</ID>
     <ID>MagicNumber:HomeModels.kt$0.8f</ID>
-    <ID>MagicNumber:HomeModels.kt$100</ID>
-    <ID>MagicNumber:HomeModels.kt$100.0</ID>
     <ID>MagicNumber:HomeModels.kt$12</ID>
     <ID>MagicNumber:HomeModels.kt$120_000L</ID>
     <ID>MagicNumber:HomeModels.kt$24L</ID>
@@ -33,17 +22,23 @@
     <ID>MagicNumber:HomeModels.kt$60L</ID>
     <ID>MagicNumber:HomeModels.kt$60_000L</ID>
     <ID>MagicNumber:MainActivity.kt$MainViewModel$5_000</ID>
+    <ID>MaxLineLength:HomeDashboardLogicTest.kt$HomeDashboardLogicTest$assertEquals(HomeContentState.Failed, homeContentStateFor(hasEmitted = false, failed = true, elapsedMillis = 5L))</ID>
+    <ID>MaxLineLength:HomeDashboardLogicTest.kt$HomeDashboardLogicTest$assertEquals(HomeContentState.Loading, homeContentStateFor(hasEmitted = false, failed = false, elapsedMillis = 0L))</ID>
+    <ID>MaxLineLength:HomeDashboardLogicTest.kt$HomeDashboardLogicTest$assertEquals(HomeContentState.Ready, homeContentStateFor(hasEmitted = true, failed = false, elapsedMillis = 50L))</ID>
     <ID>MaxLineLength:HomeDashboardLogicTest.kt$HomeDashboardLogicTest$listOf("mission", "field session", "provisioning", "tactical", "command", "operation", "deployment", "runtime", "inference", "engine", "backend", "diagnostics")</ID>
-    <ID>MaxLineLength:HomeDashboardLogicTest.kt$HomeDashboardLogicTest$packs = listOf(activeMapPack().copy(pack = activeMapPack().pack.copy(title = "Toronto Street Detail")))</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomeViewModel$visionSupportConfigured = model.supportsVision || content.preferences.selectedVisionSupportPackId.isNotBlank()</ID>
+    <ID>MaxLineLength:HomeDashboardLogicTest.kt$HomeDashboardLogicTest$val emitted = homeLoadFlow(flow&lt;HomeUiState&gt; { throw IllegalStateException("boom") }, timeoutMillis = 5_000L).toList()</ID>
+    <ID>ReturnCount:HomeModels.kt$internal fun buildHomeAttention(items: List&lt;ReadinessItem&gt;, summary: ReadinessSummary): HomeAttention?</ID>
     <ID>TooManyFunctions:HomeModels.kt$com.vasyl.survivalai.app.home.HomeModels.kt</ID>
-    <ID>TooManyFunctions:HomeScreen.kt$com.vasyl.survivalai.app.home.HomeScreen.kt</ID>
     <ID>TooManyFunctions:MainActivity.kt$com.vasyl.survivalai.app.MainActivity.kt</ID>
     <ID>TopLevelPropertyNaming:HomeModels.kt$const val homeRoute = "home"</ID>
-    <ID>UnusedPrivateMember:HomeScreen.kt$@Composable private fun ContinueSessionCard( session: SessionSummary, onAction: (HomeAction) -&gt; Unit, )</ID>
-    <ID>UnusedPrivateMember:HomeScreen.kt$@Composable private fun CurrentLocationCard( location: HomeLocationUi, onAction: (HomeAction) -&gt; Unit, )</ID>
-    <ID>UnusedPrivateMember:HomeScreen.kt$@Composable private fun KnowledgeCard( knowledge: HomeKnowledgeUi, onAction: (HomeAction) -&gt; Unit, )</ID>
-    <ID>UnusedPrivateMember:HomeScreen.kt$@Preview(showBackground = true, backgroundColor = 0xFF0B0F18) @Composable private fun HomeScreenReadyPreview()</ID>
-    <ID>UnusedPrivateMember:HomeScreen.kt$@Preview(showBackground = true, backgroundColor = 0xFF0B0F18) @Composable private fun HomeScreenSetupPreview()</ID>
+    <ID>TopLevelPropertyNaming:HomeModels.kt$internal const val HomeLoadTimeoutMillis = 10_000L</ID>
+    <ID>TopLevelPropertyNaming:MainActivity.kt$private const val RootFadeMillis = 150</ID>
+    <ID>TopLevelPropertyNaming:MainActivity.kt$private const val ScreenFadeInMillis = 150</ID>
+    <ID>TopLevelPropertyNaming:MainActivity.kt$private const val ScreenFadeOutMillis = 70</ID>
+    <ID>TopLevelPropertyNaming:StartupSplash.kt$internal const val SplashMinimumMillis = 700L</ID>
+    <ID>TopLevelPropertyNaming:StartupSplash.kt$private const val SplashLineMillis = 400</ID>
+    <ID>TopLevelPropertyNaming:StartupSplash.kt$private const val SplashLineWidthDp = 96</ID>
+    <ID>TopLevelPropertyNaming:StartupSplash.kt$private const val SplashMarkFadeMillis = 200</ID>
+    <ID>TopLevelPropertyNaming:StartupSplash.kt$private const val SplashPollMillis = 16L</ID>
   </CurrentIssues>
 </SmellBaseline>

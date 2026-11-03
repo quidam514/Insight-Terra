@@ -1,6 +1,6 @@
 # Frontend Guide
 
-Status date: 2026-05-14. This guide covers the Android Compose app shell and feature surfaces. The current source keeps onboarding as the hard startup gate; setup readiness for model/map assets is surfaced in shell/home state.
+Status date: 2026-11-02. This guide covers the Android Compose app shell and feature surfaces. The current source keeps onboarding as the hard startup gate; setup readiness for model/map assets is surfaced in shell/home state.
 
 ## Navigation Contract
 
@@ -20,6 +20,8 @@ Secondary routes:
 - `maps/fullscreen`
 - `packs`
 - `insight-store`
+- `settings/agent` (labelled My Agent)
+- `settings/maps` (labelled Map settings)
 - `settings/package-store`
 
 ## Navigation Behaviour
@@ -69,7 +71,7 @@ Insets: the shell applies `consumeWindowInsets(paddingValues)` to the `NavHost`.
 - Chat: session-based local-agent conversation with attachments, plant workflow, and shared context
 - Insight Mesh: peer and thread messaging workflows (direct/channel/geohash conversation patterns)
 - Maps: telemetry, search, saved places/tracks, navigation preview, and map-to-chat attachment workflows
-- Settings: nested settings views (main, agent, maps) and package-store entry
+- Settings: grouped rows with real sub-routes (main, agent, maps) sharing one view model, and the Downloads entry
 - Packs/Store: package browsing, install state, and catalog-backed content acquisition
 
 ## Naming Glossary
@@ -96,11 +98,35 @@ User-facing text uses plain, consistent product language. Do not use tactical or
 ## Current UI Risk Notes
 
 - Large Compose surfaces remain in `ChatScreen.kt`, `MapsScreen.kt`, `PacksScreen.kt`, and settings files. Extract behavior only behind tests and do not redesign unrelated screens during cleanup.
-- `feature:onboarding/src/main/java/com/vasyl/survivalai/feature/onboarding/OnboardingScreen.kt` has in-progress visual/layout changes in the working tree.
 - Offline archive map rendering is not a user-ready surface until renderer integration and package catalog entries are confirmed.
 
 ## UI System
 
-- Shared design tokens and reusable components are under `core/ui/`.
-- Keep new UI work on shared tokens/components before adding local one-off primitives.
-- Keep route and shell behavior aligned with `MainActivity` route rules.
+Shared design tokens and reusable components live under `core/ui/`. Build new UI on them before adding local one-off primitives, and keep route and shell behaviour aligned with `MainActivity`.
+
+### Tokens
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `AppBackground` | `#121315` | Screen background |
+| `AppSurface` | `#18191C` | Sections, inputs, bars |
+| `AppRaised` | `#1F2023` | Pressed, selected and nested fills |
+| `AppBorder` | `#2A2C30` | The single 1dp border of a surface, dividers |
+| `AppText` / `AppTextSecondary` | `#E8E9EB` / `#A3A6AD` | Primary and secondary text |
+| `AppAccent` / `AppOnAccent` | `#5DBB9A` / `#0B1410` | Primary action, active state |
+| `AppWarning` / `AppDanger` | `#D9A441` / `#E0605F` | Only for an input or banner in that state |
+
+Type is Inter at 20, 16, 14 and 12sp (`AppTypography`). `AppMonoFamily` is reserved for coordinates, IDs and file sizes. Radius is 6dp for badges, 8dp for buttons and inputs, 12dp for sections; circles only for avatars and switch thumbs. Spacing steps are 4, 8, 12, 16, 24 and 32dp.
+
+### Components
+
+`AppButton` (Primary, Secondary, Text, Destructive), `AppBadge`, `AppSection`, `AppRow`, `AppSwitchRow`, `AppBanner`, `AppLoadingState`, `AppEmptyState`, `AppErrorState`, `AppTextField` (label above the field, IME actions passed through), `AppTopBar` and `AppContentColumn`.
+
+- Scrolling screens use `AppContentColumn`, which centres content at a 720dp maximum so tablets and landscape stay readable.
+- Rows use `heightIn(min = 48.dp)`, never a fixed height, so they grow at large font sizes. Touch targets are at least 48dp and icon-only controls carry a content description.
+- Expandable rows announce `Expanded` or `Collapsed` through `stateDescription`.
+- Motion is limited to 100-200ms fades. No gradients, glass, noise, glows, shadows on in-flow content, or uppercase and tracked labels.
+
+### Guard test
+
+`UiConsistencyTest` scans every `src/main` Kotlin file. It fails on `Brush.`, `RoundedCornerShape` radii above 12dp (including named corners), `.uppercase()` in composable files, `letterSpacing`, `Color(0x` outside `theme/`, and the retired token and font names (`Terra*`, `Bg*`, `Accent*`, `Console*`, `OutfitFamily`, `SpaceGroteskFamily`, `DmMonoFamily`). Its `allowedFiles` set is empty and should stay empty.

@@ -88,7 +88,7 @@ class AppNavigationSmokeTest {
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.waitForIdle()
 
-        val visiblePixelCount = countPixelsDifferentFrom(Color(0xFF080D14).toArgb())
+        val visiblePixelCount = countPixelsDifferentFrom(Color(0xFF121315).toArgb())
         assertTrue(
             "Expected onboarding to draw visible content, " +
                 "but only $visiblePixelCount sampled pixels differed from the background.",
@@ -213,13 +213,13 @@ class AppNavigationSmokeTest {
 
     private fun waitForAppEntry() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasTag("home_dashboard_header") || hasText("Continue")
+            hasTag("bottom_nav_home") || hasText("Continue")
         }
     }
 
     private fun waitForShellEntry() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasTag("home_dashboard_header")
+            hasTag("bottom_nav_home")
         }
     }
 
