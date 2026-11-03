@@ -144,6 +144,8 @@ data class ReadinessItem(
     val status: ReadinessStatus,
     val detail: String? = null,
     val action: HomeAction,
+    /** Overrides the status word on the badge when the generic one would mislead. */
+    val badgeLabel: String? = null,
 )
 
 data class SessionSummary(
@@ -252,7 +254,8 @@ private fun selectAgentModel(snapshot: HomeSnapshot): String? {
 
 private fun resolveAgentSummary(snapshot: HomeSnapshot): String? {
     return when {
-        snapshot.model.checking -> "Checking"
+        // The badge already says "Checking", so no second line repeating it.
+        snapshot.model.checking -> null
         snapshot.model.summary.isNotBlank() -> snapshot.model.summary
         snapshot.model.ready -> "Ready"
         snapshot.model.agentName.isNotBlank() -> "Needs setup"
@@ -331,9 +334,11 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
     }
 
     val storageUsedRatio = deriveStorageUsedRatio(snapshot.freeStorageBytes, snapshot.totalStorageBytes)
+    val storageAlmostFull = snapshot.freeStorageBytes != null && snapshot.totalStorageBytes != null &&
+        isStorageAlmostFull(storageUsedRatio)
     val storageStatus = when {
         snapshot.freeStorageBytes == null || snapshot.totalStorageBytes == null -> ReadinessStatus.PARTIAL
-        storageUsedRatio > 0.8f -> ReadinessStatus.MISSING
+        isStorageAlmostFull(storageUsedRatio) -> ReadinessStatus.PARTIAL
         storageUsedRatio > 0.6f -> ReadinessStatus.PARTIAL
         else -> ReadinessStatus.READY
     }
@@ -374,7 +379,8 @@ internal fun buildReadinessItems(snapshot: HomeSnapshot): List<ReadinessItem> {
             label = "Storage",
             status = storageStatus,
             detail = snapshot.freeStorageBytes?.toReadableSize(),
-            action = HomeAction.OpenCatalog,
+            action = if (storageAlmostFull) HomeAction.OpenLibrary else HomeAction.OpenCatalog,
+            badgeLabel = if (storageAlmostFull) "Almost full" else null,
         ),
     )
 }
@@ -428,6 +434,12 @@ internal fun buildLocationUi(snapshot: HomeSnapshot, gpsState: GpsState): HomeLo
         },
     )
 }
+
+/** One threshold for the Home storage bar colour and the Storage readiness item. */
+internal const val STORAGE_ALMOST_FULL_RATIO = 0.8f
+
+internal fun isStorageAlmostFull(usedRatio: Float?): Boolean =
+    usedRatio != null && usedRatio > STORAGE_ALMOST_FULL_RATIO
 
 internal fun deriveStorageUsedRatio(freeBytes: Long?, totalBytes: Long?): Float {
     if (freeBytes == null || totalBytes == null || totalBytes <= 0L) {

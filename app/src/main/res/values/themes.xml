@@ -5,7 +5,7 @@
         <item name="android:navigationBarColor">@color/bg_deep</item>
     </style>
 
-    <!-- System splash: the plain app background with no icon, so Compose can fade the mark in without a colour jump. -->
+    <!-- System splash: the plain app background with the static logo as its icon (no animation), so the first frame matches the Compose logo splash. -->
     <style name="Theme.InsightTerra.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/bg_deep</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>

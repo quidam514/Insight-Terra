@@ -51,7 +51,6 @@ import com.vasyl.survivalai.core.ui.theme.AppWarning
 import kotlinx.coroutines.delay
 
 private const val MINUTE_MILLIS = 60_000L
-private const val FULL_STORAGE_WARNING = 0.85f
 
 /**
  * The device summary as one prominent card: the time large, then battery and storage with thin bars
@@ -78,7 +77,7 @@ internal fun DeviceHero(uiState: HomeUiState, status: HomeDeviceStatus, modifier
                 }
                 items["storage"]?.let {
                     val used = uiState.storageUsedFraction
-                    val color = if ((used ?: 0f) > FULL_STORAGE_WARNING) AppWarning else AppAccent
+                    val color = if (isStorageAlmostFull(used)) AppWarning else AppAccent
                     DeviceMeter(it, used, color, Modifier.weight(1f))
                 }
             }

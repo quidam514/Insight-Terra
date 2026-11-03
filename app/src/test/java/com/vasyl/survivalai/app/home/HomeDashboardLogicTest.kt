@@ -373,6 +373,35 @@ class HomeDashboardLogicTest {
         assertEquals(0.5f, deriveStorageUsedRatio(50L, 100L), 0.001f)
     }
 
+    @Test
+    fun `nearly full storage is almost full and opens the library, not missing or the store`() {
+        val storage = buildReadinessItems(
+            HomeSnapshot(nowMillis = NOW, freeStorageBytes = 15L, totalStorageBytes = 100L),
+        ).first { it.id == "storage" }
+
+        assertEquals(ReadinessStatus.PARTIAL, storage.status)
+        assertEquals("Almost full", storage.badgeLabel)
+        assertEquals(HomeAction.OpenLibrary, storage.action)
+    }
+
+    @Test
+    fun `storage under the shared threshold has no badge override`() {
+        val storage = buildReadinessItems(
+            HomeSnapshot(nowMillis = NOW, freeStorageBytes = 50L, totalStorageBytes = 100L),
+        ).first { it.id == "storage" }
+
+        assertEquals(null, storage.badgeLabel)
+        assertEquals(HomeAction.OpenCatalog, storage.action)
+    }
+
+    @Test
+    fun `storage warning threshold is shared and switches just above it`() {
+        assertEquals(0.8f, STORAGE_ALMOST_FULL_RATIO, 0.0001f)
+        assertTrue(isStorageAlmostFull(0.81f))
+        assertFalse(isStorageAlmostFull(0.8f))
+        assertFalse(isStorageAlmostFull(null))
+    }
+
     private fun activeMapPack(): OfflineMapPackState = OfflineMapPackState(
         pack = PackSummary(
             id = "ontario",

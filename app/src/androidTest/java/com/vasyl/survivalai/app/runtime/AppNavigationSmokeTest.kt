@@ -158,13 +158,13 @@ class AppNavigationSmokeTest {
     @Test
     fun homeQuickActionsOpenStoreAndPackageLibrary() {
         launchApp(onboardingComplete = true)
-        waitForShellEntry()
+        waitForHomeShortcuts()
 
         composeRule.onNodeWithTag("home_chip_OpenCatalog", useUnmergedTree = true).performClick()
         waitForText("Store")
 
         composeRule.onNodeWithTag("bottom_nav_home").performClick()
-        waitForShellEntry()
+        waitForHomeShortcuts()
 
         composeRule.onNodeWithTag("home_chip_OpenLibrary", useUnmergedTree = true).performClick()
         waitForText("Library")
@@ -220,6 +220,13 @@ class AppNavigationSmokeTest {
     private fun waitForShellEntry() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
             hasTag("bottom_nav_home")
+        }
+    }
+
+    /** The tab bar shows during Home's Loading state; the shortcut chips only exist once Home is ready. */
+    private fun waitForHomeShortcuts() {
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            hasTag("home_chip_OpenLibrary")
         }
     }
 

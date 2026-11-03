@@ -80,7 +80,7 @@ private fun LazyListScope.setupItem(uiState: HomeUiState, onAction: (HomeAction)
                     onClick = { onAction(item.action) },
                     modifier = Modifier.testTag("home_setup_${item.id}"),
                     trailing = {
-                        AppBadge(text = statusLabel(item.status), tone = statusTone(item.status))
+                        AppBadge(text = item.badgeLabel ?: statusLabel(item.status), tone = statusTone(item.status))
                     },
                 )
             }

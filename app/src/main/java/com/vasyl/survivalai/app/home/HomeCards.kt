@@ -164,6 +164,7 @@ internal fun AssistantPanel(uiState: HomeUiState, onAction: (HomeAction) -> Unit
     val status = uiState.fieldReadinessItems.firstOrNull { it.id == "ai_model" }?.status
     val needsSetup = uiState.agentSetupRequired ||
         status == ReadinessStatus.MISSING || status == ReadinessStatus.NEEDS_SETUP
+    val checking = status == ReadinessStatus.CHECKING
     val shape = MaterialTheme.shapes.large
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         CardTitle("Assistant")
@@ -202,6 +203,8 @@ internal fun AssistantPanel(uiState: HomeUiState, onAction: (HomeAction) -> Unit
             AppButton(
                 text = if (needsSetup) "Set up assistant" else "Open assistant",
                 onClick = { onAction(if (needsSetup) HomeAction.OpenSettings else HomeAction.ResumeChat) },
+                // While the model check runs the badge already says "Checking"; the button just waits.
+                enabled = !checking,
                 modifier = Modifier.fillMaxWidth().testTag("home_assistant"),
             )
         }

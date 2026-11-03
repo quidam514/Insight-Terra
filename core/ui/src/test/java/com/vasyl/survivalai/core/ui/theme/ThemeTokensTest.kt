@@ -51,6 +51,12 @@ class ThemeTokensTest {
     }
 
     @Test
+    fun onAccentMeetsContrastOnDanger() {
+        val ratio = contrastRatio(AppOnAccent, AppDanger)
+        assertTrue("On accent on Danger is $ratio", ratio >= 4.5)
+    }
+
+    @Test
     fun everyShapeSlotUsesTheRadiusScale() {
         assertEquals(RoundedCornerShape(6.dp), AppShapes.extraSmall)
         assertEquals(RoundedCornerShape(6.dp), AppShapes.small)

@@ -2,8 +2,10 @@
 
 package com.vasyl.survivalai.app.home
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
@@ -27,23 +29,32 @@ import kotlin.math.min
 
 private const val STATIC_TIME_SECONDS = 6.0
 private const val MAX_STEP_SECONDS = 0.5
-private const val TICK_MILLIS = 66L
+private const val TICK_MILLIS = 250L
 private const val LINK_DISTANCE_DP = 84f
 private const val LINK_ALPHA = 0.11f
 private const val NODE_ALPHA = 0.2f
 
+private fun meshShouldAnimate(context: Context): Boolean {
+    val scaleOn = Settings.Global.getFloat(
+        context.contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    ) > 0f
+    val powerSave = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    return scaleOn && !powerSave
+}
+
 /**
  * A very slow, quiet texture behind Home: a few points joined by faint lines when close, drawn on
  * the flat background with Canvas only. Content sits on solid surfaces above it. It pauses while the
- * screen is below STARTED and stays a single still frame when the system animation scale is 0.
- * It ticks from a plain Handler instead of the frame clock, so it never keeps Compose busy.
+ * screen is below STARTED and stays a single still frame when the system animation scale is 0 or
+ * battery saver is on. It ticks at 4Hz from a plain Handler instead of the frame clock, so it never
+ * keeps Compose busy.
  */
 @Composable
 internal fun HomeMeshBackground(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val animated = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
+    val animated = remember { meshShouldAnimate(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val time = remember { mutableDoubleStateOf(STATIC_TIME_SECONDS) }
 

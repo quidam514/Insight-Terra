@@ -60,8 +60,13 @@ fun AppTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    // With a trailing action the label cannot merge, so name the field itself.
-                    if (trailingIcon != null) Modifier.semantics { contentDescription = label } else Modifier,
+                    // With a trailing action the label cannot merge, so name an empty field itself.
+                    // Once it has text the typed value is what TalkBack must read, so no override.
+                    if (trailingIcon != null && value.isEmpty()) {
+                        Modifier.semantics { contentDescription = label }
+                    } else {
+                        Modifier
+                    },
                 ),
             placeholder = placeholder.takeIf(String::isNotBlank)?.let { hint ->
                 {

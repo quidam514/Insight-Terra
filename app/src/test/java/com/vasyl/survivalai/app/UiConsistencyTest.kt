@@ -88,7 +88,7 @@ class UiConsistencyTest {
     private val gradientHelper = "core/ui/src/main/java/com/vasyl/survivalai/core/ui/components/AppPanel.kt"
 
     @Test
-    fun gradientsAreOnlyBuiltInTheSharedPanelHelper() {
+    fun sharedPanelHelperFileExists() {
         val repoRoot = repoRoot()
         assertTrue("Shared gradient helper is missing", File(repoRoot, gradientHelper).exists())
     }

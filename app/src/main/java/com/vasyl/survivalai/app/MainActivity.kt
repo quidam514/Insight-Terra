@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -73,6 +74,7 @@ import com.vasyl.survivalai.core.ui.components.AppBadge
 import com.vasyl.survivalai.core.ui.components.AppBadgeTone
 import com.vasyl.survivalai.core.ui.components.AppHairline
 import com.vasyl.survivalai.core.ui.components.AppTopBar
+import com.vasyl.survivalai.core.ui.components.AppTopBarLogo
 import com.vasyl.survivalai.core.ui.theme.AppAccent
 import com.vasyl.survivalai.core.ui.theme.AppBackground
 import com.vasyl.survivalai.core.ui.theme.AppBackgroundDeep
@@ -185,15 +187,17 @@ internal fun tabTapActionFor(tab: String, currentRoute: String?, selectedTab: St
 internal fun routeShowsBackArrow(route: String?): Boolean = route != null && route !in shellTabRoutes
 
 private val HomeLogoHeight = 88.dp
+private val HomeLogoHeightCompact = 48.dp
+private val CompactWindowHeight = 480.dp
 private val TabLogoHeight = 48.dp
 
 /** Tab routes carry the Insight Terra logo in the top bar; nested routes keep the back arrow and title. */
 internal fun routeShowsLogo(route: String?): Boolean = route != null && route in shellTabRoutes
 
 /** Home gets the tall brand header; other tabs a smaller logo beside their title; nested routes none. */
-private fun topBarLogoHeightFor(route: String?): Dp? = when {
+private fun topBarLogoHeightFor(route: String?, windowHeight: Dp): Dp? = when {
     !routeShowsLogo(route) -> null
-    route == homeRoute -> HomeLogoHeight
+    route == homeRoute -> if (windowHeight < CompactWindowHeight) HomeLogoHeightCompact else HomeLogoHeight
     else -> TabLogoHeight
 }
 
@@ -482,9 +486,16 @@ private fun InsightTerraTopBar(
     setupReady: Boolean,
     onNavigateBack: () -> Unit,
 ) {
+    val logoMotion = rememberLogoMotion(active = currentRoute == homeRoute)
     AppTopBar(
         title = topBarTitleFor(currentRoute),
-        logoHeight = topBarLogoHeightFor(currentRoute),
+        logo = topBarLogoHeightFor(currentRoute, LocalConfiguration.current.screenHeightDp.dp)?.let {
+            AppTopBarLogo(
+                height = it,
+                centered = currentRoute == homeRoute,
+                modifier = logoMotion,
+            )
+        },
         onBack = if (routeShowsBackArrow(currentRoute)) onNavigateBack else null,
         modifier = Modifier
             .background(AppBackground)

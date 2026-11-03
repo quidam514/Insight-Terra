@@ -4,6 +4,7 @@ package com.vasyl.survivalai.core.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -39,18 +40,22 @@ import com.vasyl.survivalai.core.ui.theme.AppText
 /**
  * Top bar with an optional icon-only back button and an optional Insight Terra logo. The title
  * takes the remaining width and ellipsizes, so the trailing actions never leave the screen. With
- * [logoHeight] set, a blank [title] leaves the logo alone on the left.
+ * [logo] set, a blank [title] leaves the logo alone on the left, or in the middle when
+ * [AppTopBarLogo.centered] (trailing content then sits at the end without moving it).
  */
 @Composable
 fun AppTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    logoHeight: Dp? = null,
+    logo: AppTopBarLogo? = null,
     trailing: @Composable (RowScope.() -> Unit)? = null,
 ) {
+    val logoHeight = logo?.height
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+        if (logo?.centered == true && title.isBlank() && onBack == null) {
+            CenteredLogoRow(logo, title, trailing)
+        } else Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
@@ -68,16 +73,8 @@ fun AppTopBar(
                     )
                 }
             }
-            if (logoHeight != null) {
-                Image(
-                    painter = painterResource(R.drawable.insight_terra_logo_wordmark),
-                    contentDescription = stringResource(R.string.app_logo_description),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .height(logoHeight)
-                        .padding(end = 4.dp)
-                        .semantics { if (title.isBlank()) heading() },
-                )
+            if (logo != null) {
+                TopBarLogo(logo.height, title, logo.modifier.padding(end = 4.dp))
             }
             if (title.isBlank()) {
                 Spacer(modifier = Modifier.weight(1f))
@@ -98,6 +95,45 @@ fun AppTopBar(
         }
         AppHairline()
     }
+}
+
+/** A top-bar logo of [height]; [centered] puts it mid-bar, and [modifier] carries any motion. */
+class AppTopBarLogo(val height: Dp, val centered: Boolean = false, val modifier: Modifier = Modifier)
+
+@Composable
+private fun CenteredLogoRow(
+    logo: AppTopBarLogo,
+    title: String,
+    trailing: @Composable (RowScope.() -> Unit)?,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(vertical = 4.dp)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        TopBarLogo(logo.height, title, logo.modifier)
+        if (trailing != null) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { trailing() }
+        }
+    }
+}
+
+@Composable
+private fun TopBarLogo(height: Dp, title: String, modifier: Modifier) {
+    Image(
+        painter = painterResource(R.drawable.insight_terra_logo_wordmark),
+        contentDescription = stringResource(R.string.app_logo_description),
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+            .height(height)
+            .semantics { if (title.isBlank()) heading() },
+    )
 }
 
 private val BackArrow: ImageVector by lazy {

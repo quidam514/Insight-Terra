@@ -265,7 +265,7 @@ private fun LogoHeader() {
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painter = painterResource(UiR.drawable.insight_terra_logo_header),
+            painter = painterResource(UiR.drawable.insight_terra_logo_wordmark),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
