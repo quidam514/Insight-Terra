@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.vasyl.survivalai.app.home
 
 import androidx.compose.foundation.lazy.LazyListScope
@@ -63,6 +65,9 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val UI_STATE_STOP_TIMEOUT_MILLIS = 5_000L
+private const val STATUS_MESSAGE_VISIBLE_MILLIS = 3_500L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -160,7 +165,7 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = loadAttempt
         .flatMapLatest { homeLoadFlow(contentFlow(), previous = lastReady) }
         .onEach { if (it.contentState == HomeContentState.Ready) lastReady = it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(UI_STATE_STOP_TIMEOUT_MILLIS), HomeUiState())
 
     init {
         refreshStorageTelemetry()
@@ -257,7 +262,7 @@ fun HomeScreen(
 
     LaunchedEffect(uiState.location.message) {
         if (uiState.location.message != null) {
-            delay(3_500L)
+            delay(STATUS_MESSAGE_VISIBLE_MILLIS)
             viewModel.dismissStatusMessage()
         }
     }
@@ -448,6 +453,7 @@ private fun statusTone(status: ReadinessStatus): AppBadgeTone = when (status) {
 
 @Preview(showBackground = true, backgroundColor = 0xFF121315)
 @Composable
+@Suppress("UnusedPrivateMember")
 private fun HomeScreenReadyPreview() {
     AppTheme {
         HomeScreenContent(uiState = previewReadyHomeState(), onAction = {})
@@ -456,6 +462,7 @@ private fun HomeScreenReadyPreview() {
 
 @Preview(showBackground = true, backgroundColor = 0xFF121315)
 @Composable
+@Suppress("UnusedPrivateMember")
 private fun HomeScreenSetupPreview() {
     AppTheme {
         HomeScreenContent(uiState = buildHomeUiState(HomeSnapshot(nowMillis = 1_777_777_700_000L)), onAction = {})
@@ -464,6 +471,7 @@ private fun HomeScreenSetupPreview() {
 
 @Preview(showBackground = true, backgroundColor = 0xFF121315)
 @Composable
+@Suppress("UnusedPrivateMember")
 private fun HomeScreenLoadingPreview() {
     AppTheme {
         HomeScreenContent(uiState = HomeUiState(), onAction = {})

@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.vasyl.survivalai.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement

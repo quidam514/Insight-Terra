@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -1921,16 +1924,24 @@ fun MapsScreen(
     onOpenPacks: () -> Unit = {},
     onOpenInsightStore: () -> Unit = {},
 ) {
-    MapsNavigationScreenContent(
-        viewModel = viewModel,
-        fullscreen = fullscreen,
-        onEnterFullscreen = onEnterFullscreen,
-        onExitFullscreen = onExitFullscreen,
-        onOpenChat = onOpenChat,
-        onOpenPacks = onOpenPacks,
-        onOpenInsightStore = onOpenInsightStore,
-    )
+    // The map overlays sit in fixed-size chrome (search bar, control column), so text stops growing at 130%.
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, fontScale = minOf(density.fontScale, MAP_MAX_FONT_SCALE)),
+    ) {
+        MapsNavigationScreenContent(
+            viewModel = viewModel,
+            fullscreen = fullscreen,
+            onEnterFullscreen = onEnterFullscreen,
+            onExitFullscreen = onExitFullscreen,
+            onOpenChat = onOpenChat,
+            onOpenPacks = onOpenPacks,
+            onOpenInsightStore = onOpenInsightStore,
+        )
+    }
 }
+
+private const val MAP_MAX_FONT_SCALE = 1.3f
 
 @Composable
 private fun MapsScreenContent(

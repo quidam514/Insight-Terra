@@ -1624,7 +1624,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                 AppBanner(
                     text = "The online store is unavailable. You can keep installing from the built-in package list.",
                     tone = AppBadgeTone.Warning,
-                    actionLabel = "Refresh Catalog",
+                    actionLabel = "Refresh Store",
                     onAction = viewModel::refreshStoreCatalog,
                 )
             }
@@ -1651,7 +1651,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
                 AppButton(
-                    text = if (uiState.loadingStoreCatalog) "Refreshing Catalog" else "Refresh Catalog",
+                    text = if (uiState.loadingStoreCatalog) "Refreshing Store" else "Refresh Store",
                     onClick = viewModel::refreshStoreCatalog,
                     style = AppButtonStyle.Text,
                     enabled = !uiState.loadingStoreCatalog,
@@ -1715,7 +1715,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                 selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.Published -> {
                     PackCard(
                         title = "Models",
-                        subtitle = "Choose a primary chat model or a separate shared vision support model. The two lanes stay split below so text agents and image-support stacks do not blur together.",
+                        subtitle = "Choose an Assistant model, or add an image model to let it understand photos.",
                         metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)",
                         footer = buildString {
                             publishedChatStorePacks.take(3).takeIf { it.isNotEmpty() }?.let { packs ->
@@ -1969,7 +1969,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
             item {
                 PackCard(
                     title = "Assistant models",
-                    subtitle = "Chat models and image models are listed separately so they are easy to compare.",
+                    subtitle = "Assistant models and image models are listed separately.",
                     metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)",
                 )
             }

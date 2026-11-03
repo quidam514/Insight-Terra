@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.vasyl.survivalai.core.ui.components
 
 import androidx.compose.foundation.background
