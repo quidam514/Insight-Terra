@@ -644,6 +644,43 @@ class CompatibleModelCatalogUiLogicTest {
         recommendationReason = "reason",
     )
 
+    @Test
+    fun `catalog content state shows loading only while there is nothing to show`() {
+        assertEquals(CatalogContentState.Loading, catalogContentState(loading = true, error = null, itemCount = 0))
+        assertEquals(CatalogContentState.Loading, catalogContentState(loading = true, error = "offline", itemCount = 0))
+        assertEquals(CatalogContentState.Ready, catalogContentState(loading = true, error = null, itemCount = 2))
+    }
+
+    @Test
+    fun `catalog content state separates empty error and ready`() {
+        assertEquals(CatalogContentState.Empty, catalogContentState(loading = false, error = null, itemCount = 0))
+        assertEquals(CatalogContentState.Error, catalogContentState(loading = false, error = "offline", itemCount = 0))
+        assertEquals(CatalogContentState.Ready, catalogContentState(loading = false, error = "offline", itemCount = 3))
+        assertEquals(CatalogContentState.Ready, catalogContentState(loading = false, error = null, itemCount = 1))
+    }
+
+    @Test
+    fun `merge catalog error prefers the store error and keeps either one`() {
+        assertEquals("store", mergeCatalogError("store", "models"))
+        assertEquals("models", mergeCatalogError(null, "models"))
+        assertEquals(null, mergeCatalogError(null, null))
+    }
+
+    @Test
+    fun `remote catalog failure shows even when installed items exist`() {
+        assertTrue(remoteCatalogFailed(error = "offline", loading = false))
+        assertFalse(remoteCatalogFailed(error = "offline", loading = true))
+        assertFalse(remoteCatalogFailed(error = null, loading = false))
+    }
+
+    @Test
+    fun `category summaries only show once the catalog is ready`() {
+        assertTrue(catalogSummaryVisible(CatalogContentState.Ready))
+        assertFalse(catalogSummaryVisible(CatalogContentState.Loading))
+        assertFalse(catalogSummaryVisible(CatalogContentState.Empty))
+        assertFalse(catalogSummaryVisible(CatalogContentState.Error))
+    }
+
     private fun hardwareProfile(): HardwareProfile = HardwareProfile(
         totalRamGb = 12.0,
         availableRamGb = 7.0,

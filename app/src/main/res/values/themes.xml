@@ -1,7 +1,14 @@
 <resources>
-    <style name="Theme.InsightTerra" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.InsightTerra" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/bg_deep</item>
         <item name="android:navigationBarColor">@color/bg_deep</item>
+    </style>
+
+    <!-- System splash: the plain app background with the static logo as its icon (no animation), so the first frame matches the Compose logo splash. -->
+    <style name="Theme.InsightTerra.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/bg_deep</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.InsightTerra</item>
     </style>
 </resources>

@@ -20,15 +20,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vasyl.survivalai.core.ui.theme.TerraBorder
-import com.vasyl.survivalai.core.ui.theme.TerraDanger
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
-import com.vasyl.survivalai.core.ui.theme.TerraSurface2
-import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
-import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
+import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppDanger
+import com.vasyl.survivalai.core.ui.theme.AppRaised
+import com.vasyl.survivalai.core.ui.theme.AppSurface
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -47,11 +50,12 @@ internal fun CompassWidget(
 
     Box(
         modifier = modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .size(48.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(ChromeSurface)
-            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick),
+            .border(width = 1.dp, color = ChromeBorder, shape = RoundedCornerShape(8.dp))
+            .semantics(mergeDescendants = true) { contentDescription = "Compass, reset to north" }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(
@@ -62,12 +66,12 @@ internal fun CompassWidget(
             val radius = min(size.width, size.height) / 2f
             val center = Offset(size.width / 2f, size.height / 2f)
             drawCircle(
-                color = TerraSurface2.copy(alpha = 0.08f),
+                color = AppRaised.copy(alpha = 0.08f),
                 radius = radius,
                 center = center,
             )
             drawCircle(
-                color = TerraTextPrimary.copy(alpha = 0.35f),
+                color = AppText.copy(alpha = 0.35f),
                 radius = radius,
                 center = center,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6f),
@@ -85,7 +89,7 @@ internal fun CompassWidget(
                     y = center.y + sin(angle).toFloat() * innerRadius,
                 )
                 drawLine(
-                    color = if (tick % 3 == 0) TerraTextPrimary else TerraTextMuted,
+                    color = if (tick % 3 == 0) AppText else AppTextSecondary,
                     start = inner,
                     end = outer,
                     strokeWidth = if (tick % 3 == 0) 2.2f else 1.2f,
@@ -95,33 +99,33 @@ internal fun CompassWidget(
 
             rotate(degrees = -animatedHeading, pivot = center) {
                 drawLine(
-                    color = TerraDanger,
+                    color = AppDanger,
                     start = center,
                     end = Offset(center.x, center.y - (radius * 0.72f)),
                     strokeWidth = 4.2f,
                     cap = StrokeCap.Round,
                 )
                 drawLine(
-                    color = TerraTextMuted,
+                    color = AppTextSecondary,
                     start = center,
                     end = Offset(center.x, center.y + (radius * 0.52f)),
                     strokeWidth = 4.2f,
                     cap = StrokeCap.Round,
                 )
                 drawRect(
-                    color = TerraTextPrimary.copy(alpha = 0.13f),
+                    color = AppText.copy(alpha = 0.13f),
                     topLeft = Offset(center.x - 1f, center.y - (radius * 0.7f)),
                     size = Size(2f, radius * 1.2f),
                 )
             }
 
             drawCircle(
-                color = TerraTextPrimary,
+                color = AppText,
                 radius = 3.2f,
                 center = center,
             )
             drawCircle(
-                color = TerraSurface2,
+                color = AppRaised,
                 radius = 1.3f,
                 center = center,
             )
@@ -132,12 +136,12 @@ internal fun CompassWidget(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 5.dp),
-            color = TerraTextPrimary,
+            color = AppText,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
         )
     }
 }
 
-private val ChromeSurface = TerraSurface
-private val ChromeBorder = TerraBorder
+private val ChromeSurface = AppSurface
+private val ChromeBorder = AppBorder

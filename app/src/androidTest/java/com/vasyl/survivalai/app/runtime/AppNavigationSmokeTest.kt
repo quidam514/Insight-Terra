@@ -88,7 +88,7 @@ class AppNavigationSmokeTest {
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.waitForIdle()
 
-        val visiblePixelCount = countPixelsDifferentFrom(Color(0xFF080D14).toArgb())
+        val visiblePixelCount = countPixelsDifferentFrom(Color(0xFF070D14).toArgb())
         assertTrue(
             "Expected onboarding to draw visible content, " +
                 "but only $visiblePixelCount sampled pixels differed from the background.",
@@ -158,15 +158,13 @@ class AppNavigationSmokeTest {
     @Test
     fun homeQuickActionsOpenStoreAndPackageLibrary() {
         launchApp(onboardingComplete = true)
-        waitForShellEntry()
+        waitForHomeShortcuts()
 
         composeRule.onNodeWithTag("home_chip_OpenCatalog", useUnmergedTree = true).performClick()
         waitForText("Store")
 
-        composeRule.onAllNodesWithContentDescription("Home", useUnmergedTree = true)
-            .onFirst()
-            .performClick()
-        waitForShellEntry()
+        composeRule.onNodeWithTag("bottom_nav_home").performClick()
+        waitForHomeShortcuts()
 
         composeRule.onNodeWithTag("home_chip_OpenLibrary", useUnmergedTree = true).performClick()
         waitForText("Library")
@@ -215,13 +213,20 @@ class AppNavigationSmokeTest {
 
     private fun waitForAppEntry() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasTag("home_dashboard_header") || hasText("Continue")
+            hasTag("bottom_nav_home") || hasText("Continue")
         }
     }
 
     private fun waitForShellEntry() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
-            hasTag("home_dashboard_header")
+            hasTag("bottom_nav_home")
+        }
+    }
+
+    /** The tab bar shows during Home's Loading state; the shortcut chips only exist once Home is ready. */
+    private fun waitForHomeShortcuts() {
+        composeRule.waitUntil(timeoutMillis = 20_000) {
+            hasTag("home_chip_OpenLibrary")
         }
     }
 

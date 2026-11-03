@@ -1,4 +1,4 @@
-@file:Suppress("MatchingDeclarationName", "MagicNumber", "LongParameterList", "MaxLineLength")
+@file:Suppress("MatchingDeclarationName", "LongMethod", "CyclomaticComplexMethod", "MaxLineLength")
 
 package com.vasyl.survivalai.feature.settings
 
@@ -6,59 +6,50 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.vasyl.survivalai.core.ui.components.terraScreenBrush
-import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
-import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
-import com.vasyl.survivalai.core.ui.theme.TerraSurface2
 import com.vasyl.survivalai.core.common.model.ChatMode
 import com.vasyl.survivalai.core.common.model.PlantAssetInstallState
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
+import com.vasyl.survivalai.core.ui.components.AppBadgeTone
+import com.vasyl.survivalai.core.ui.components.AppBanner
+import com.vasyl.survivalai.core.ui.components.AppButton
+import com.vasyl.survivalai.core.ui.components.AppButtonStyle
+import com.vasyl.survivalai.core.ui.components.AppContentColumn
+import com.vasyl.survivalai.core.ui.components.AppRow
+import com.vasyl.survivalai.core.ui.components.AppSection
+import com.vasyl.survivalai.core.ui.components.AppSwitchRow
+import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
+import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 
 internal data class PlantIdActionModel(
     val label: String,
@@ -80,16 +71,25 @@ internal fun plantIdActionModel(
     -> PlantIdActionModel("Install offline data", true, false)
 }
 
+/** One hairline between rows of the same section. */
+@Composable
+internal fun SettingsRowDivider() {
+    HorizontalDivider(color = AppBorder, thickness = 1.dp)
+}
+
 @Composable
 fun MainSettingsScreen(
     viewModel: SettingsViewModel,
     onOpenAgent: () -> Unit,
     onOpenMaps: () -> Unit,
     onOpenPackageStore: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onOpenStore: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
     val summary by viewModel.summaryState.collectAsState()
     var showModeMenu by remember { mutableStateOf(false) }
+    var showDetails by rememberSaveable { mutableStateOf(false) }
     var meshUsername by remember(state.preferences.meshDisplayName) { mutableStateOf(state.preferences.meshDisplayName) }
     var pendingMeshLocationToggle by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -120,330 +120,242 @@ fun MainSettingsScreen(
     val selectedChatMode = ChatMode.entries.firstOrNull { it.label == state.preferences.lastChatMode } ?: ChatMode.Auto
     val plantAction = plantIdActionModel(state.preferences)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(terraScreenBrush())
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        SettingsHeaderBar(title = "Settings")
-
-        SettingsSectionLabel("General")
-
-        SettingsCard {
-            SettingsToggleRow(
-                title = "Location context",
-                checked = state.preferences.locationContextEnabled,
-                subtitle = "GPS and saved places available to chat and maps flows.",
-                onToggle = viewModel::toggleLocationContextEnabled,
-            )
-            SettingsDivider()
-            SettingsToggleRow(
-                title = "Return path backtracking",
-                checked = state.preferences.backtrackEnabled,
-                subtitle = "Keep a local breadcrumb trail for route recall and export.",
-                onToggle = viewModel::toggleBacktrackEnabled,
-            )
-            SettingsDivider()
-            SettingsValueRow(
-                title = "Default chat mode",
-                value = selectedChatMode.label,
-                subtitle = "Choose how the assistant answers by default.",
-                onClick = { showModeMenu = true },
-            )
-            SettingsDivider()
-            SettingsToggleRow(
-                title = "Plant ID auto-route",
-                checked = state.preferences.plantIdToolEnabled,
-                subtitle = "Send image-based flora requests through the offline plant workflow.",
-                onToggle = viewModel::togglePlantIdToolEnabled,
-            )
-            SettingsDivider()
-            PlantOfflineAssetsRow(
-                installStateLabel = state.preferences.plantIdInstallState.label,
-                actionLabel = plantAction.label,
-                actionEnabled = plantAction.enabled,
-                actionAccent = if (plantAction.destructive) SettingsAccentCoral else SettingsAccentTeal,
-                onClick = {
-                    if (state.preferences.plantIdInstallState == PlantAssetInstallState.Ready) {
-                        viewModel.removePlantIdAssets()
-                    } else {
-                        viewModel.installPlantIdAssets()
-                    }
-                },
-            )
+    AppContentColumn {
+        state.message?.let { message ->
+            item { AppBanner(text = message, tone = AppBadgeTone.Neutral) }
         }
 
-        SettingsSectionLabel("Insight Mesh")
+        item {
+            AppSection(title = "Configure") {
+                AppRow(
+                    title = "My Agent",
+                    summary = "${summary.activeModelName} | ${summary.activeVisionModel ?: "native/default vision"}",
+                    onClick = onOpenAgent,
+                    modifier = Modifier.testTag("settings_configure_My Agent"),
+                )
+                SettingsRowDivider()
+                AppRow(
+                    title = "Maps",
+                    summary = summary.activeMapName,
+                    onClick = onOpenMaps,
+                    modifier = Modifier.testTag("settings_configure_Maps"),
+                )
+                SettingsRowDivider()
+                AppRow(
+                    title = "Downloads",
+                    summary = "${summary.packageCounts.models} models | ${summary.packageCounts.maps} maps | " +
+                        "${summary.packageCounts.knowledgePacks} knowledge packs",
+                    onClick = onOpenPackageStore,
+                    modifier = Modifier.testTag("settings_configure_Downloads"),
+                )
+                SettingsRowDivider()
+                AppRow(
+                    title = "Library",
+                    summary = "Models, maps and knowledge packs on this device.",
+                    onClick = onOpenLibrary,
+                    modifier = Modifier.testTag("settings_configure_Library"),
+                )
+                SettingsRowDivider()
+                AppRow(
+                    title = "Store",
+                    summary = "Find models that fit this device.",
+                    onClick = onOpenStore,
+                    modifier = Modifier.testTag("settings_configure_Store"),
+                )
+            }
+        }
 
-        SettingsCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = meshUsername,
-                    onValueChange = { meshUsername = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("Username", color = SettingsTextSecondary) },
-                    supportingText = {
-                        Text(
-                            text = "Used for messages, discovery, QR exchange, contacts, and map labels.",
-                            color = SettingsTextMuted,
-                            fontSize = 11.sp,
+        item {
+            AppSection(title = "General") {
+                AppSwitchRow(
+                    title = "Location context",
+                    summary = "GPS and saved places available to chat and maps flows.",
+                    checked = state.preferences.locationContextEnabled,
+                    onCheckedChange = { viewModel.toggleLocationContextEnabled() },
+                )
+                SettingsRowDivider()
+                AppSwitchRow(
+                    title = "Return path backtracking",
+                    summary = "Keep a local breadcrumb trail for route recall and export.",
+                    checked = state.preferences.backtrackEnabled,
+                    onCheckedChange = { viewModel.toggleBacktrackEnabled() },
+                )
+                SettingsRowDivider()
+                Box {
+                    AppRow(
+                        title = "Default chat mode",
+                        summary = "Choose how the assistant answers by default.",
+                        onClick = { showModeMenu = true },
+                        trailing = {
+                            Text(
+                                text = selectedChatMode.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = AppTextSecondary,
+                            )
+                        },
+                    )
+                    DropdownMenu(expanded = showModeMenu, onDismissRequest = { showModeMenu = false }) {
+                        ChatMode.entries.forEach { mode ->
+                            DropdownMenuItem(
+                                text = { Text(mode.label) },
+                                onClick = {
+                                    showModeMenu = false
+                                    viewModel.selectLastChatMode(mode)
+                                },
+                            )
+                        }
+                    }
+                }
+                SettingsRowDivider()
+                AppSwitchRow(
+                    title = "Plant ID auto-route",
+                    summary = "Send image-based flora requests through the offline plant workflow.",
+                    checked = state.preferences.plantIdToolEnabled,
+                    onCheckedChange = { viewModel.togglePlantIdToolEnabled() },
+                )
+                SettingsRowDivider()
+                AppRow(
+                    title = "Plant ID offline data",
+                    summary = state.preferences.plantIdInstallState.label,
+                    trailing = {
+                        AppButton(
+                            text = plantAction.label,
+                            style = AppButtonStyle.Secondary,
+                            enabled = plantAction.enabled,
+                            onClick = {
+                                if (state.preferences.plantIdInstallState == PlantAssetInstallState.Ready) {
+                                    viewModel.removePlantIdAssets()
+                                } else {
+                                    viewModel.installPlantIdAssets()
+                                }
+                            },
                         )
                     },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { viewModel.updateMeshUsername(meshUsername) }),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SettingsElevated,
-                        unfocusedContainerColor = SettingsElevated,
-                        focusedBorderColor = SettingsBorder,
-                        unfocusedBorderColor = SettingsBorder,
-                        focusedTextColor = SettingsTextPrimary,
-                        unfocusedTextColor = SettingsTextPrimary,
-                    ),
                 )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Local ID ${state.preferences.meshLocalPeerId.takeLast(12).ifBlank { "pending" }}", color = SettingsTextMuted, fontSize = 11.sp)
-                    Text("Save", color = SettingsAccentTeal, fontSize = 12.sp, modifier = Modifier.clickable { viewModel.updateMeshUsername(meshUsername) })
-                }
             }
-            SettingsDivider()
-            SettingsToggleRow(
-                title = "Location sharing",
-                checked = state.preferences.meshLocationSharingEnabled,
-                subtitle = if (state.preferences.meshLocationSharingEnabled) {
-                    "Broadcasts location only to saved reachable contacts."
-                } else {
-                    "Off. Contacts cannot see your mesh location."
-                },
-                onToggle = {
-                    if (state.preferences.meshLocationSharingEnabled) {
-                        viewModel.toggleMeshLocationSharingEnabled()
-                    } else {
-                        requestMeshLocationPermissionThen("location", viewModel::toggleMeshLocationSharingEnabled)
-                    }
-                },
-            )
-            SettingsDivider()
-            SettingsToggleRow(
-                title = "Path tracking",
-                checked = state.preferences.meshPathTrackingEnabled,
-                subtitle = "Stores a local dashed path from activation and shares path points only when location sharing is also on.",
-                onToggle = {
-                    if (state.preferences.meshPathTrackingEnabled) {
-                        viewModel.toggleMeshPathTrackingEnabled()
-                    } else {
-                        requestMeshLocationPermissionThen("path", viewModel::toggleMeshPathTrackingEnabled)
-                    }
-                },
-            )
-            SettingsDivider()
-            MeshPathResetRow(
-                enabled = state.preferences.meshPathTrackingEnabled,
-                onReset = viewModel::resetMeshCurrentPath,
-            )
         }
 
-        DropdownMenu(
-            expanded = showModeMenu,
-            onDismissRequest = { showModeMenu = false },
-        ) {
-            ChatMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(mode.label, color = SettingsTextPrimary) },
-                    onClick = {
-                        showModeMenu = false
-                        viewModel.selectLastChatMode(mode)
+        item {
+            AppSection(title = "Insight Mesh") {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AppTextField(
+                        value = meshUsername,
+                        onValueChange = { meshUsername = it },
+                        label = "Username",
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { viewModel.updateMeshUsername(meshUsername) }),
+                    )
+                    Text(
+                        text = "Used for messages, discovery, QR exchange, contacts, and map labels.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AppTextSecondary,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Local ID ${state.preferences.meshLocalPeerId.takeLast(12).ifBlank { "pending" }}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = AppTextSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AppButton(
+                            text = "Save",
+                            style = AppButtonStyle.Secondary,
+                            onClick = { viewModel.updateMeshUsername(meshUsername) },
+                        )
+                    }
+                }
+                SettingsRowDivider()
+                AppSwitchRow(
+                    title = "Location sharing",
+                    summary = if (state.preferences.meshLocationSharingEnabled) {
+                        "Broadcasts location only to saved reachable contacts."
+                    } else {
+                        "Off. Contacts cannot see your mesh location."
+                    },
+                    checked = state.preferences.meshLocationSharingEnabled,
+                    onCheckedChange = {
+                        if (state.preferences.meshLocationSharingEnabled) {
+                            viewModel.toggleMeshLocationSharingEnabled()
+                        } else {
+                            requestMeshLocationPermissionThen("location", viewModel::toggleMeshLocationSharingEnabled)
+                        }
+                    },
+                )
+                SettingsRowDivider()
+                AppSwitchRow(
+                    title = "Path tracking",
+                    summary = "Stores a local dashed path from activation and shares path points only when location sharing is also on.",
+                    checked = state.preferences.meshPathTrackingEnabled,
+                    onCheckedChange = {
+                        if (state.preferences.meshPathTrackingEnabled) {
+                            viewModel.toggleMeshPathTrackingEnabled()
+                        } else {
+                            requestMeshLocationPermissionThen("path", viewModel::toggleMeshPathTrackingEnabled)
+                        }
+                    },
+                )
+                SettingsRowDivider()
+                AppRow(
+                    title = "Refresh current path",
+                    summary = if (state.preferences.meshPathTrackingEnabled) {
+                        "Clears local active path history and continues tracking."
+                    } else {
+                        "Clears local active path history."
+                    },
+                    trailing = {
+                        AppButton(
+                            text = "Reset",
+                            style = AppButtonStyle.Secondary,
+                            onClick = viewModel::resetMeshCurrentPath,
+                        )
                     },
                 )
             }
         }
 
-        SettingsSectionLabel("Configure")
-
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 110.dp, max = 140.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            userScrollEnabled = false,
-        ) {
-            item {
-                ConfigureCard(
-                    icon = Icons.Outlined.SmartToy,
-                    accent = SettingsAccentBlue,
-                    iconBg = TerraInfoDim,
-                    title = "My Agent",
-                    subtitle = "${summary.activeModelName} | ${summary.activeVisionModel ?: "native/default vision"}",
-                    onClick = onOpenAgent,
+        item {
+            AppSection(title = "About") {
+                AppRow(
+                    title = "Details",
+                    summary = "Version, device and download source.",
+                    onClick = { showDetails = !showDetails },
+                    modifier = Modifier.semantics { stateDescription = if (showDetails) "Expanded" else "Collapsed" },
+                    trailing = {
+                        Text(
+                            text = if (showDetails) "Hide" else "Show",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AppTextSecondary,
+                        )
+                    },
                 )
-            }
-            item {
-                ConfigureCard(
-                    icon = Icons.Outlined.Map,
-                    accent = SettingsAccentEmerald,
-                    iconBg = TerraAccentDim,
-                    title = "Maps",
-                    subtitle = summary.activeMapName,
-                    onClick = onOpenMaps,
-                )
-            }
-            item {
-                ConfigureCard(
-                    icon = Icons.Outlined.Inventory2,
-                    accent = SettingsAccentViolet,
-                    iconBg = TerraSurface2,
-                    title = "Downloads",
-                    subtitle = "${summary.packageCounts.models} models | ${summary.packageCounts.maps} maps | ${summary.packageCounts.knowledgePacks} knowledge packs",
-                    onClick = onOpenPackageStore,
-                )
+                if (showDetails) {
+                    SettingsDetailRows(viewModel = viewModel, version = state.releaseVersion)
+                }
             }
         }
-
-        state.message?.let {
-            SettingsCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-                Text(
-                    text = it,
-                    color = SettingsAccentTeal,
-                    fontSize = 12.sp,
-                )
-            }
-        }
-
-        Text(
-            text = state.releaseVersion,
-            color = SettingsTextMuted,
-            fontSize = 11.sp,
-            modifier = Modifier.padding(bottom = 16.dp),
-        )
     }
 }
 
 @Composable
-private fun PlantOfflineAssetsRow(
-    installStateLabel: String,
-    actionLabel: String,
-    actionEnabled: Boolean,
-    actionAccent: Color,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = "Plant ID offline data",
-                color = SettingsTextPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            Text(
-                text = installStateLabel,
-                color = if (installStateLabel.equals("Not installed", ignoreCase = true)) {
-                    SettingsTextMuted
-                } else {
-                    SettingsTextSecondary
-                },
-                fontSize = 11.sp,
-            )
-        }
-        Text(
-            text = actionLabel,
-            color = if (actionEnabled) actionAccent else SettingsTextDisabled,
-            fontSize = 12.sp,
-            modifier = Modifier.clickable(enabled = actionEnabled, onClick = onClick),
-        )
+private fun SettingsDetailRows(viewModel: SettingsViewModel, version: String) {
+    // Collected only while the row is open, so the capability check never runs for people who do not look.
+    val details by viewModel.deviceDetails.collectAsState()
+    val rows = buildList {
+        if (version.isNotBlank()) add("Version" to version)
+        addAll(settingsDetailRows(details))
     }
-}
-
-@Composable
-private fun MeshPathResetRow(
-    enabled: Boolean,
-    onReset: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = "Refresh current path",
-                color = SettingsTextPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            Text(
-                text = if (enabled) "Clears local active path history and continues tracking." else "Clears local active path history.",
-                color = SettingsTextMuted,
-                fontSize = 11.sp,
-            )
-        }
-        Text(
-            text = "Reset",
-            color = SettingsAccentAmber,
-            fontSize = 12.sp,
-            modifier = Modifier.clickable(onClick = onReset),
-        )
-    }
-}
-
-@Composable
-private fun ConfigureCard(
-    icon: ImageVector,
-    accent: Color,
-    iconBg: Color,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    SettingsCard(
-        modifier = Modifier.fillMaxWidth(),
-        padding = androidx.compose.foundation.layout.PaddingValues(14.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 110.dp)
-                .testTag("settings_configure_$title")
-                .clickable(onClick = onClick),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            AccentIconCircle(
-                accent = accent,
-                background = iconBg,
-                icon = icon,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-            Text(
-                text = title,
-                color = SettingsTextPrimary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            Text(
-                text = subtitle,
-                color = SettingsTextSecondary,
-                fontSize = 11.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 14.sp,
-            )
-        }
+    rows.forEach { (label, value) ->
+        SettingsRowDivider()
+        AppRow(title = label, summary = value)
     }
 }

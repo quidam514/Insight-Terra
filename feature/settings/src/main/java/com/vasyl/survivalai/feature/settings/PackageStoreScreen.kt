@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "TooManyFunctions", "MaxLineLength", "LongParameterList")
+@file:Suppress("MagicNumber", "MaxLineLength")
 
 package com.vasyl.survivalai.feature.settings
 
@@ -6,45 +6,30 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -55,13 +40,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vasyl.survivalai.core.common.model.CompatibleModelSummary
 import com.vasyl.survivalai.core.common.model.GeneratedMapDownloadJob
@@ -75,14 +58,30 @@ import com.vasyl.survivalai.core.common.model.PackStoreSummary
 import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.PackUploadType
 import com.vasyl.survivalai.core.common.model.toReadableSize
-import com.vasyl.survivalai.core.ui.components.terraScreenBrush
-import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
-import com.vasyl.survivalai.core.ui.theme.TerraInfoDim
-import com.vasyl.survivalai.core.ui.theme.TerraSurface2
-import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
+import com.vasyl.survivalai.core.ui.components.AppBadge
+import com.vasyl.survivalai.core.ui.components.AppBadgeTone
+import com.vasyl.survivalai.core.ui.components.AppBanner
+import com.vasyl.survivalai.core.ui.components.AppButton
+import com.vasyl.survivalai.core.ui.components.AppButtonStyle
+import com.vasyl.survivalai.core.ui.components.AppContentColumn
+import com.vasyl.survivalai.core.ui.components.AppEmptyState
+import com.vasyl.survivalai.core.ui.components.AppErrorState
+import com.vasyl.survivalai.core.ui.components.AppLoadingState
+import com.vasyl.survivalai.core.ui.components.AppRow
+import com.vasyl.survivalai.core.ui.components.AppSection
+import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
+import com.vasyl.survivalai.core.ui.theme.AppAccent
+import com.vasyl.survivalai.core.ui.theme.AppDanger
+import com.vasyl.survivalai.core.ui.theme.AppRaised
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
+import com.vasyl.survivalai.feature.packs.CatalogContentState
 import com.vasyl.survivalai.feature.packs.KnowledgeVaultSourceSelectorState
 import com.vasyl.survivalai.feature.packs.MapSourceSelectorState
+import com.vasyl.survivalai.feature.packs.PacksUiState
 import com.vasyl.survivalai.feature.packs.PacksViewModel
+import com.vasyl.survivalai.feature.packs.catalogContentState
+import com.vasyl.survivalai.feature.packs.remoteCatalogFailed
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -137,7 +136,6 @@ internal fun settingsMapStorePackTypeLabel(pack: PackStoreSummary): String = whe
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 fun PackageStoreScreen(
     settingsViewModel: SettingsViewModel,
-    onBack: () -> Unit,
     packsViewModel: PacksViewModel = hiltViewModel(),
 ) {
     val uiState by packsViewModel.uiState.collectAsState()
@@ -168,10 +166,10 @@ fun PackageStoreScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Select upload target", color = SettingsTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                SheetTitle("Select upload target")
                 settingsPackageUploadActions().forEach { action ->
                     SettingsUploadTargetRow(
                         action = action,
@@ -237,291 +235,264 @@ fun PackageStoreScreen(
             .filter { matchesQuery(it.title, it.description, query) }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(terraScreenBrush()),
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                SettingsHeaderBar(title = "Downloads", onBack = onBack)
-            }
-            item {
-                PackageStoreOverviewCard(
-                    modelCount = filteredAgentModels.size + filteredStoreAgentModels.size +
-                        filteredVisionModels.size + filteredStoreVisionModels.size,
-                    mapCount = filteredMapPacks.size,
-                    knowledgeCount = filteredKnowledgePacks.size,
-                )
-            }
-            item {
-                SearchBar(
-                    query = query,
-                    onQueryChange = { query = it },
-                )
-            }
-            item {
-                PackageSectionHeader(
-                    title = "Assistant models",
-                    subtitle = "Language models that run on this device",
-                    countLabel = "${filteredAgentModels.size + filteredStoreAgentModels.size} available",
-                    accent = SettingsAccentBlue,
-                    icon = Icons.Outlined.Memory,
-                    iconBg = TerraInfoDim,
-                )
-            }
-            item {
-                AgentMemoryCard(uiState = uiState, accent = SettingsAccentBlue)
-            }
-            item {
-                Text(
-                    text = "Model Library",
-                    color = SettingsTextPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            if (settingsState.allPacks.any { it.category == PackCategory.Llm && !isVisionPack(it) }) {
-                item { LocalLabel() }
-                items(settingsState.allPacks.filter { it.category == PackCategory.Llm && !isVisionPack(it) }, key = { localPackListKey(it.id) }) { pack ->
-                    LocalPackCard(
-                        pack = pack,
-                        accent = SettingsAccentBlue,
-                        icon = Icons.Outlined.Memory,
-                        onDelete = { settingsViewModel.removePack(pack.id) },
-                    )
-                }
-            }
-            if (filteredAgentModels.isEmpty() && filteredStoreAgentModels.isEmpty()) {
-                item { SectionEmptyState() }
-            } else {
-                items(filteredStoreAgentModels, key = { storePackListKey(it.id) }) { pack ->
-                    StorePackCard(
-                        pack = pack,
-                        accent = SettingsAccentBlue,
-                        accentBg = TerraInfoDim,
-                        installedLabel = "Installed",
-                        progress = uiState.downloadProgressByPackId[pack.id],
-                        installed = settingsState.allPacks.any { it.id == pack.id },
-                        onDownload = { packsViewModel.downloadStorePack(pack.id) },
-                    )
-                }
-                items(filteredAgentModels, key = { it.repoId }) { model ->
-                    RemoteModelCard(
-                        model = model,
-                        accent = SettingsAccentBlue,
-                        accentBg = TerraInfoDim,
-                        progress = uiState.downloadProgressByPackId[model.compatibleFiles.firstOrNull()?.generatedPackId.orEmpty()],
-                        installed = settingsState.allPacks.any { pack -> model.compatibleFiles.any { it.generatedPackId == pack.id } },
-                        onDownload = {
-                            packsViewModel.openCompatibleModelDetail(model.repoId)
-                            packsViewModel.downloadCompatibleModelSelectedFile()
-                        },
-                    )
-                }
-            }
-            item { HorizontalDivider(color = SettingsDivider) }
-            item {
-                PackageSectionHeader(
-                    title = "Image models",
-                    subtitle = "Models that understand photos",
-                    countLabel = "${filteredVisionModels.size + filteredStoreVisionModels.size} available",
-                    accent = SettingsAccentViolet,
-                    icon = Icons.Outlined.Visibility,
-                    iconBg = TerraSurface2,
-                    indent = true,
-                )
-            }
-            if (settingsState.allPacks.any { it.category == PackCategory.Llm && isVisionPack(it) }) {
-                item { LocalLabel() }
-                items(settingsState.allPacks.filter { it.category == PackCategory.Llm && isVisionPack(it) }, key = { localPackListKey(it.id) }) { pack ->
-                    LocalPackCard(
-                        pack = pack,
-                        accent = SettingsAccentViolet,
-                        icon = Icons.Outlined.Visibility,
-                        onDelete = { settingsViewModel.removePack(pack.id) },
-                    )
-                }
-            }
-            if (filteredVisionModels.isEmpty() && filteredStoreVisionModels.isEmpty()) {
-                item { SectionEmptyState() }
-            } else {
-                items(filteredStoreVisionModels, key = { storePackListKey(it.id) }) { pack ->
-                    StorePackCard(
-                        pack = pack,
-                        accent = SettingsAccentViolet,
-                        accentBg = TerraSurface2,
-                        installedLabel = "Installed",
-                        progress = uiState.downloadProgressByPackId[pack.id],
-                        installed = settingsState.allPacks.any { it.id == pack.id },
-                        onDownload = { packsViewModel.downloadStorePack(pack.id) },
-                    )
-                }
-                items(filteredVisionModels, key = { it.repoId }) { model ->
-                    RemoteModelCard(
-                        model = model,
-                        accent = SettingsAccentViolet,
-                        accentBg = TerraSurface2,
-                        progress = uiState.downloadProgressByPackId[model.compatibleFiles.firstOrNull()?.generatedPackId.orEmpty()],
-                        installed = settingsState.allPacks.any { pack -> model.compatibleFiles.any { it.generatedPackId == pack.id } },
-                        onDownload = {
-                            packsViewModel.openCompatibleModelDetail(model.repoId)
-                            packsViewModel.downloadCompatibleModelSelectedFile()
-                        },
-                    )
-                }
-            }
-            item {
-                PackageSectionHeader(
-                    title = "Maps",
-                    subtitle = "Offline map downloads",
-                    countLabel = "${filteredMapPacks.size} available",
-                    accent = SettingsAccentEmerald,
-                    icon = Icons.Outlined.Map,
-                    iconBg = TerraAccentDim,
-                )
-            }
-            if (settingsState.allPacks.any { it.category == PackCategory.Maps }) {
-                item { LocalLabel() }
-                items(settingsState.allPacks.filter { it.category == PackCategory.Maps }, key = { localPackListKey(it.id) }) { pack ->
-                    LocalPackCard(
-                        pack = pack,
-                        accent = SettingsAccentEmerald,
-                        icon = Icons.Outlined.Map,
-                        onDelete = { settingsViewModel.removePack(pack.id) },
-                    )
-                }
-            }
-            if (filteredMapPacks.isEmpty()) {
-                item { SectionEmptyState() }
-            } else {
-                items(filteredMapPacks, key = { storePackListKey(it.id) }) { pack ->
-                    val action = settingsStorePackActionFor(pack)
-                    StorePackCard(
-                        pack = pack,
-                        accent = SettingsAccentEmerald,
-                        accentBg = TerraAccentDim,
-                        installedLabel = if (settingsState.mapCatalog.activePackId == pack.id) "Active" else "Installed",
-                        actionText = settingsStorePackActionLabel(action),
-                        progress = uiState.downloadProgressByPackId[pack.id],
-                        installed = action == SettingsStorePackAction.DownloadDirect &&
-                            settingsState.allPacks.any { it.id == pack.id },
-                        onDownload = {
-                            when (action) {
-                                SettingsStorePackAction.DownloadDirect -> packsViewModel.downloadStorePack(pack.id)
-                                SettingsStorePackAction.OpenMapSourceSelector -> packsViewModel.openMapSourceSelector(pack.id)
-                                SettingsStorePackAction.OpenKnowledgeVaultSourceSelector,
-                                SettingsStorePackAction.Disabled,
-                                -> Unit
-                            }
-                        },
-                    )
-                }
-            }
-            if (uiState.generatedMapJobs.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "Generated Map Jobs",
-                        color = SettingsTextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-                items(uiState.generatedMapJobs, key = { generatedMapJobListKey(it.packId) }) { job ->
-                    SettingsGeneratedMapJobCard(
-                        job = job,
-                        installed = settingsState.allPacks.any { it.id == job.packId },
-                        downloading = job.packId in uiState.downloadingPackIds,
-                        progress = uiState.downloadProgressByPackId[job.packId],
-                        onDownload = { packsViewModel.downloadGeneratedMapJob(job.packId) },
-                        onDismiss = { packsViewModel.dismissGeneratedMapJob(job.packId) },
-                    )
-                }
-            }
-            item {
-                PackageSectionHeader(
-                    title = "Knowledge Packs",
-                    subtitle = "Reference libraries for offline reading",
-                    countLabel = "${filteredKnowledgePacks.size} available",
-                    accent = SettingsAccentAmber,
-                    icon = Icons.Outlined.Public,
-                    iconBg = TerraWarnDim,
-                )
-            }
-            if (settingsState.allPacks.any { it.category == PackCategory.KnowledgeVault } || settingsState.vaultDocuments.isNotEmpty()) {
-                item { LocalLabel() }
-                items(settingsState.allPacks.filter { it.category == PackCategory.KnowledgeVault }, key = { localPackListKey(it.id) }) { pack ->
-                    LocalPackCard(
-                        pack = pack,
-                        accent = SettingsAccentAmber,
-                        icon = Icons.Outlined.Public,
-                        onDelete = { settingsViewModel.removePack(pack.id) },
-                    )
-                }
-                items(settingsState.vaultDocuments, key = { it.id }) { doc ->
-                    LocalDocumentCard(
-                        title = doc.name,
-                        subtitle = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(doc.importedAt)),
-                        accent = SettingsAccentAmber,
-                        onDelete = { settingsViewModel.removeKnowledgeDocument(doc.id) },
-                    )
-                }
-            }
-            if (filteredKnowledgePacks.isEmpty()) {
-                item { SectionEmptyState() }
-            } else {
-                items(filteredKnowledgePacks, key = { storePackListKey(it.id) }) { pack ->
-                    val action = settingsStorePackActionFor(pack)
-                    StorePackCard(
-                        pack = pack,
-                        accent = SettingsAccentAmber,
-                        accentBg = TerraWarnDim,
-                        installedLabel = "Installed",
-                        actionText = settingsStorePackActionLabel(action),
-                        progress = uiState.downloadProgressByPackId[pack.id],
-                        installed = action == SettingsStorePackAction.DownloadDirect &&
-                            settingsState.allPacks.any { it.id == pack.id },
-                        onDownload = {
-                            when (action) {
-                                SettingsStorePackAction.DownloadDirect -> packsViewModel.downloadStorePack(pack.id)
-                                SettingsStorePackAction.OpenKnowledgeVaultSourceSelector ->
-                                    packsViewModel.openKnowledgeVaultSourceSelector(pack.id)
-                                SettingsStorePackAction.OpenMapSourceSelector,
-                                SettingsStorePackAction.Disabled,
-                                -> Unit
-                            }
-                        },
-                    )
-                }
-            }
-        }
+    // Both catalogs arrive separately, so partial counts (seen as 6 models, then 2) are a loading
+    // artefact: hide counts and "nothing here" text until both have finished.
+    val catalogLoading = uiState.loadingStoreCatalog || uiState.loadingCompatibleModels
+    val installedCount = settingsState.allPacks.size + settingsState.vaultDocuments.size
+    val catalogItemCount = filteredAgentModels.size + filteredStoreAgentModels.size +
+        filteredVisionModels.size + filteredStoreVisionModels.size +
+        filteredMapPacks.size + filteredKnowledgePacks.size + installedCount
+    val contentState = catalogContentState(
+        loading = catalogLoading,
+        error = uiState.catalogError.takeIf { uiState.storePacks.isEmpty() && uiState.compatibleModels.isEmpty() },
+        itemCount = catalogItemCount,
+    )
+    val remoteFailed = remoteCatalogFailed(error = uiState.catalogError, loading = catalogLoading)
+    // An empty count beside the failure banner would read as "nothing exists", so it stays hidden.
+    fun countLabel(count: Int): String? = if (catalogLoading || (remoteFailed && count == 0)) null else "$count available"
 
-        Surface(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 20.dp)
-                .size(56.dp)
-                .clickable { uploadSheetOpen = true },
-            color = SettingsAccentTeal,
-            shape = CircleShape,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.FolderOpen,
-                    contentDescription = "Import local package",
-                    tint = SettingsBg,
+    AppContentColumn {
+        item {
+            SearchRow(
+                query = query,
+                onQueryChange = { query = it },
+                onImport = { uploadSheetOpen = true },
+            )
+        }
+        when (contentState) {
+            CatalogContentState.Loading -> item { AppLoadingState() }
+            CatalogContentState.Error -> item {
+                AppErrorState(
+                    message = uiState.catalogError ?: "Could not load the package catalog.",
+                    onRetry = {
+                        packsViewModel.clearMessage()
+                        packsViewModel.refreshStoreCatalog()
+                        packsViewModel.refreshCompatibleModelCatalog(forceRefresh = true)
+                    },
                 )
+            }
+            CatalogContentState.Empty -> item {
+                AppEmptyState(
+                    message = if (query.isBlank()) "No packages available" else "Nothing matches your search.",
+                )
+            }
+            CatalogContentState.Ready -> {
+                if (remoteFailed) {
+                    item {
+                        AppBanner(
+                            text = "Could not load the online catalog. Installed items are still available.",
+                            tone = AppBadgeTone.Warning,
+                            actionLabel = "Retry",
+                            onAction = {
+                                packsViewModel.clearMessage()
+                                packsViewModel.refreshStoreCatalog()
+                                packsViewModel.refreshCompatibleModelCatalog(forceRefresh = true)
+                            },
+                        )
+                    }
+                }
+                item {
+                    PackageSectionHeader(
+                        title = "Assistant models",
+                        subtitle = "Language models that run on this device",
+                        countLabel = countLabel(filteredAgentModels.size + filteredStoreAgentModels.size),
+                    )
+                }
+                item { AgentMemoryCard(uiState = uiState) }
+                if (settingsState.allPacks.any { it.category == PackCategory.Llm && !isVisionPack(it) }) {
+                    item { LocalLabel() }
+                    items(settingsState.allPacks.filter { it.category == PackCategory.Llm && !isVisionPack(it) }, key = { localPackListKey(it.id) }) { pack ->
+                        LocalPackCard(
+                            pack = pack,
+                            onDelete = { settingsViewModel.removePack(pack.id) },
+                        )
+                    }
+                }
+                if (filteredAgentModels.isEmpty() && filteredStoreAgentModels.isEmpty()) {
+                    if (!catalogLoading) item { SectionEmptyState(query) }
+                } else {
+                    items(filteredStoreAgentModels, key = { storePackListKey(it.id) }) { pack ->
+                        StorePackCard(
+                            pack = pack,
+                            installedLabel = "Installed",
+                            progress = uiState.downloadProgressByPackId[pack.id],
+                            installed = settingsState.allPacks.any { it.id == pack.id },
+                            onDownload = { packsViewModel.downloadStorePack(pack.id) },
+                        )
+                    }
+                    items(filteredAgentModels, key = { it.repoId }) { model ->
+                        RemoteModelCard(
+                            model = model,
+                            progress = uiState.downloadProgressByPackId[model.compatibleFiles.firstOrNull()?.generatedPackId.orEmpty()],
+                            installed = settingsState.allPacks.any { pack -> model.compatibleFiles.any { it.generatedPackId == pack.id } },
+                            onDownload = {
+                                packsViewModel.openCompatibleModelDetail(model.repoId)
+                                packsViewModel.downloadCompatibleModelSelectedFile()
+                            },
+                        )
+                    }
+                }
+                item {
+                    PackageSectionHeader(
+                        title = "Image models",
+                        subtitle = "Models that understand photos",
+                        countLabel = countLabel(filteredVisionModels.size + filteredStoreVisionModels.size),
+                    )
+                }
+                if (settingsState.allPacks.any { it.category == PackCategory.Llm && isVisionPack(it) }) {
+                    item { LocalLabel() }
+                    items(settingsState.allPacks.filter { it.category == PackCategory.Llm && isVisionPack(it) }, key = { localPackListKey(it.id) }) { pack ->
+                        LocalPackCard(
+                            pack = pack,
+                            onDelete = { settingsViewModel.removePack(pack.id) },
+                        )
+                    }
+                }
+                if (filteredVisionModels.isEmpty() && filteredStoreVisionModels.isEmpty()) {
+                    if (!catalogLoading) item { SectionEmptyState(query) }
+                } else {
+                    items(filteredStoreVisionModels, key = { storePackListKey(it.id) }) { pack ->
+                        StorePackCard(
+                            pack = pack,
+                            installedLabel = "Installed",
+                            progress = uiState.downloadProgressByPackId[pack.id],
+                            installed = settingsState.allPacks.any { it.id == pack.id },
+                            onDownload = { packsViewModel.downloadStorePack(pack.id) },
+                        )
+                    }
+                    items(filteredVisionModels, key = { it.repoId }) { model ->
+                        RemoteModelCard(
+                            model = model,
+                            progress = uiState.downloadProgressByPackId[model.compatibleFiles.firstOrNull()?.generatedPackId.orEmpty()],
+                            installed = settingsState.allPacks.any { pack -> model.compatibleFiles.any { it.generatedPackId == pack.id } },
+                            onDownload = {
+                                packsViewModel.openCompatibleModelDetail(model.repoId)
+                                packsViewModel.downloadCompatibleModelSelectedFile()
+                            },
+                        )
+                    }
+                }
+                item {
+                    PackageSectionHeader(
+                        title = "Maps",
+                        subtitle = "Offline map downloads",
+                        countLabel = countLabel(filteredMapPacks.size),
+                    )
+                }
+                if (settingsState.allPacks.any { it.category == PackCategory.Maps }) {
+                    item { LocalLabel() }
+                    items(settingsState.allPacks.filter { it.category == PackCategory.Maps }, key = { localPackListKey(it.id) }) { pack ->
+                        LocalPackCard(
+                            pack = pack,
+                            onDelete = { settingsViewModel.removePack(pack.id) },
+                        )
+                    }
+                }
+                if (filteredMapPacks.isEmpty()) {
+                    if (!catalogLoading) item { SectionEmptyState(query) }
+                } else {
+                    items(filteredMapPacks, key = { storePackListKey(it.id) }) { pack ->
+                        val action = settingsStorePackActionFor(pack)
+                        StorePackCard(
+                            pack = pack,
+                            installedLabel = if (settingsState.mapCatalog.activePackId == pack.id) "Active" else "Installed",
+                            actionText = settingsStorePackActionLabel(action),
+                            progress = uiState.downloadProgressByPackId[pack.id],
+                            installed = action == SettingsStorePackAction.DownloadDirect &&
+                                settingsState.allPacks.any { it.id == pack.id },
+                            onDownload = {
+                                when (action) {
+                                    SettingsStorePackAction.DownloadDirect -> packsViewModel.downloadStorePack(pack.id)
+                                    SettingsStorePackAction.OpenMapSourceSelector -> packsViewModel.openMapSourceSelector(pack.id)
+                                    SettingsStorePackAction.OpenKnowledgeVaultSourceSelector,
+                                    SettingsStorePackAction.Disabled,
+                                    -> Unit
+                                }
+                            },
+                        )
+                    }
+                }
+                if (uiState.generatedMapJobs.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "Generated Map Jobs",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = AppTextSecondary,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
+                    items(uiState.generatedMapJobs, key = { generatedMapJobListKey(it.packId) }) { job ->
+                        SettingsGeneratedMapJobCard(
+                            job = job,
+                            installed = settingsState.allPacks.any { it.id == job.packId },
+                            downloading = job.packId in uiState.downloadingPackIds,
+                            progress = uiState.downloadProgressByPackId[job.packId],
+                            onDownload = { packsViewModel.downloadGeneratedMapJob(job.packId) },
+                            onDismiss = { packsViewModel.dismissGeneratedMapJob(job.packId) },
+                        )
+                    }
+                }
+                item {
+                    PackageSectionHeader(
+                        title = "Knowledge Packs",
+                        subtitle = "Reference libraries for offline reading",
+                        countLabel = countLabel(filteredKnowledgePacks.size),
+                    )
+                }
+                if (settingsState.allPacks.any { it.category == PackCategory.KnowledgeVault } || settingsState.vaultDocuments.isNotEmpty()) {
+                    item { LocalLabel() }
+                    items(settingsState.allPacks.filter { it.category == PackCategory.KnowledgeVault }, key = { localPackListKey(it.id) }) { pack ->
+                        LocalPackCard(
+                            pack = pack,
+                            onDelete = { settingsViewModel.removePack(pack.id) },
+                        )
+                    }
+                    items(settingsState.vaultDocuments, key = { it.id }) { doc ->
+                        LocalDocumentCard(
+                            title = doc.name,
+                            subtitle = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(doc.importedAt)),
+                            onDelete = { settingsViewModel.removeKnowledgeDocument(doc.id) },
+                        )
+                    }
+                }
+                if (filteredKnowledgePacks.isEmpty()) {
+                    if (!catalogLoading) item { SectionEmptyState(query) }
+                } else {
+                    items(filteredKnowledgePacks, key = { storePackListKey(it.id) }) { pack ->
+                        val action = settingsStorePackActionFor(pack)
+                        StorePackCard(
+                            pack = pack,
+                            installedLabel = "Installed",
+                            actionText = settingsStorePackActionLabel(action),
+                            progress = uiState.downloadProgressByPackId[pack.id],
+                            installed = action == SettingsStorePackAction.DownloadDirect &&
+                                settingsState.allPacks.any { it.id == pack.id },
+                            onDownload = {
+                                when (action) {
+                                    SettingsStorePackAction.DownloadDirect -> packsViewModel.downloadStorePack(pack.id)
+                                    SettingsStorePackAction.OpenKnowledgeVaultSourceSelector ->
+                                        packsViewModel.openKnowledgeVaultSourceSelector(pack.id)
+                                    SettingsStorePackAction.OpenMapSourceSelector,
+                                    SettingsStorePackAction.Disabled,
+                                    -> Unit
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun SheetTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = AppText,
+        modifier = Modifier.semantics { heading() },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -535,24 +506,19 @@ private fun SettingsMapSourceSelectorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Map Source Selector", color = SettingsTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            SheetTitle("Map Source Selector")
             Text(
                 text = "Choose a country, province, or state boundary overlay. The job appears under Generated Map Jobs for download.",
-                color = SettingsTextSecondary,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTextSecondary,
             )
             when {
-                selector.loading -> {
-                    SettingsCard(padding = PaddingValues(16.dp)) {
-                        Text("Loading source regions", color = SettingsTextPrimary, fontSize = 14.sp)
-                        Text("Fetching published map scopes...", color = SettingsTextSecondary, fontSize = 12.sp)
-                    }
-                }
+                selector.loading -> AppLoadingState()
 
-                selector.options.isEmpty() -> SectionEmptyState()
+                selector.options.isEmpty() -> AppEmptyState(message = "No packages available")
 
                 else -> {
                     LazyColumn(
@@ -585,18 +551,14 @@ private fun SettingsKnowledgeVaultSourceSelectorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Knowledge Source Selector", color = SettingsTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            SheetTitle("Knowledge Source Selector")
             when {
-                selector.loading -> {
-                    SettingsCard(padding = PaddingValues(16.dp)) {
-                        Text("Loading knowledge sources", color = SettingsTextPrimary, fontSize = 14.sp)
-                    }
-                }
+                selector.loading -> AppLoadingState()
 
-                selector.options.isEmpty() -> SectionEmptyState()
+                selector.options.isEmpty() -> AppEmptyState(message = "No packages available")
 
                 else -> {
                     LazyColumn(
@@ -623,26 +585,14 @@ private fun SettingsMapSourceOptionRow(
     option: MapSourceOptionSummary,
     onClick: () -> Unit,
 ) {
-    SettingsCard(padding = PaddingValues(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(72.dp)
-                    .background(SettingsAccentEmerald, RoundedCornerShape(2.dp)),
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(option.title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text("${option.groupLabel} | ${option.regionLabel}", color = SettingsTextSecondary, fontSize = 11.sp)
-                Text(option.formatSpec, color = SettingsTextMuted, fontSize = 11.sp)
-            }
-            DownloadButton(
-                accent = SettingsAccentEmerald,
-                textColor = SettingsBg,
-                text = "Build Job",
-                onClick = onClick,
-            )
-        }
+    AppSection {
+        AppRow(
+            title = option.title,
+            summary = "${option.groupLabel} | ${option.regionLabel}\n${option.formatSpec}",
+            trailing = {
+                AppButton(text = "Build Job", onClick = onClick, style = AppButtonStyle.Secondary)
+            },
+        )
     }
 }
 
@@ -651,26 +601,14 @@ private fun SettingsKnowledgeSourceOptionRow(
     option: KnowledgeVaultSourceOptionSummary,
     onClick: () -> Unit,
 ) {
-    SettingsCard(padding = PaddingValues(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(72.dp)
-                    .background(SettingsAccentAmber, RoundedCornerShape(2.dp)),
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(option.title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text("${option.groupLabel} | ${option.fileName}", color = SettingsTextSecondary, fontSize = 11.sp)
-                Text(option.sizeBytes.toReadableSize(), color = SettingsTextMuted, fontSize = 11.sp)
-            }
-            DownloadButton(
-                accent = SettingsAccentAmber,
-                textColor = SettingsBg,
-                text = "Download",
-                onClick = onClick,
-            )
-        }
+    AppSection {
+        AppRow(
+            title = option.title,
+            summary = "${option.groupLabel} | ${option.fileName}\n${option.sizeBytes.toReadableSize()}",
+            trailing = {
+                AppButton(text = "Download", onClick = onClick, style = AppButtonStyle.Secondary)
+            },
+        )
     }
 }
 
@@ -679,28 +617,19 @@ private fun SettingsUploadTargetRow(
     action: SettingsPackageUploadAction,
     onClick: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        color = SettingsElevated,
-        shape = RoundedCornerShape(14.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AccentIconCircle(
-                accent = SettingsAccentTeal,
-                background = TerraAccentDim,
-                icon = uploadIconFor(action.type),
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(action.type.label, color = SettingsTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text(action.type.description, color = SettingsTextSecondary, fontSize = 12.sp)
-            }
-        }
+    AppSection {
+        AppRow(
+            title = action.type.label,
+            summary = action.type.description,
+            onClick = onClick,
+            trailing = {
+                Icon(
+                    imageVector = uploadIconFor(action.type),
+                    contentDescription = null,
+                    tint = AppTextSecondary,
+                )
+            },
+        )
     }
 }
 
@@ -711,64 +640,39 @@ private fun uploadIconFor(type: PackUploadType): ImageVector = when (type) {
 }
 
 @Composable
-private fun SearchBar(
+private fun SearchRow(
     query: String,
     onQueryChange: (String) -> Unit,
+    onImport: () -> Unit,
 ) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp),
-        placeholder = { Text("Search models, maps, packs...", color = SettingsTextMuted, fontSize = 14.sp) },
-        leadingIcon = {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = SettingsTextSecondary)
-        },
-        trailingIcon = {
-            if (query.isNotBlank()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Clear search", tint = SettingsTextSecondary)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AppTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = "Search",
+            placeholder = "Search models, maps, packs...",
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+            trailingIcon = if (query.isNotBlank()) {
+                {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Clear search", tint = AppTextSecondary)
+                    }
                 }
-            }
-        },
-        singleLine = true,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = SettingsSurface,
-            unfocusedContainerColor = SettingsSurface,
-            focusedBorderColor = SettingsBorder,
-            unfocusedBorderColor = SettingsBorder,
-            focusedTextColor = SettingsTextPrimary,
-            unfocusedTextColor = SettingsTextPrimary,
-            cursorColor = SettingsAccentTeal,
-        ),
-        shape = RoundedCornerShape(12.dp),
-    )
-}
-
-@Composable
-private fun PackageStoreOverviewCard(
-    modelCount: Int,
-    mapCount: Int,
-    knowledgeCount: Int,
-) {
-    SettingsCard(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(
-            text = "Offline catalog",
-            color = SettingsAccentTeal,
-            fontSize = 11.sp,
-            letterSpacing = 1.2.sp,
+            } else {
+                null
+            },
         )
-        Text(
-            text = "Install models, maps, and knowledge packs for offline use.",
-            color = SettingsTextPrimary,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetaChip(label = "$modelCount models", background = TerraInfoDim, content = SettingsAccentBlue)
-            MetaChip(label = "$mapCount maps", background = TerraAccentDim, content = SettingsAccentEmerald)
-            MetaChip(label = "$knowledgeCount knowledge", background = TerraWarnDim, content = SettingsAccentAmber)
+        IconButton(onClick = onImport, modifier = Modifier.size(56.dp)) {
+            Icon(
+                imageVector = Icons.Outlined.FolderOpen,
+                contentDescription = "Import local package",
+                tint = AppAccent,
+            )
         }
     }
 }
@@ -777,75 +681,44 @@ private fun PackageStoreOverviewCard(
 private fun PackageSectionHeader(
     title: String,
     subtitle: String,
-    countLabel: String,
-    accent: Color,
-    icon: ImageVector,
-    iconBg: Color,
-    indent: Boolean = false,
+    countLabel: String?,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = if (indent) 16.dp else 0.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(iconBg, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-            }
-            Column {
-                Text(title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(subtitle, color = SettingsTextSecondary, fontSize = 11.sp)
-            }
+            Text(title, style = MaterialTheme.typography.titleSmall, color = AppText)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = AppTextSecondary)
         }
-        Surface(
-            color = iconBg,
-            shape = RoundedCornerShape(6.dp),
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-        ) {
-            Text(
-                text = countLabel,
-                color = accent,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+        if (countLabel != null) {
+            AppBadge(text = countLabel)
         }
     }
 }
 
 @Composable
-private fun AgentMemoryCard(
-    uiState: com.vasyl.survivalai.feature.packs.PacksUiState,
-    accent: Color,
-) {
+private fun AgentMemoryCard(uiState: PacksUiState) {
     val profile = uiState.hardwareProfile
-    SettingsCard(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-        Text(
-            text = "RAM  ${profile?.availableRamGb?.let { String.format(Locale.US, "%.1f GB", it) } ?: "--"}",
-            color = SettingsTextSecondary,
-            fontSize = 12.sp,
-        )
-        Text(
-            text = "Free  ${profile?.freeStorageGb?.let { String.format(Locale.US, "%.1f GB", it) } ?: "--"}",
-            color = SettingsTextSecondary,
-            fontSize = 12.sp,
+    AppSection {
+        AppRow(
+            title = "This device",
+            summary = "Available RAM ${profile?.availableRamGb?.let { String.format(Locale.US, "%.1f GB", it) } ?: "--"}" +
+                " | Free storage ${profile?.freeStorageGb?.let { String.format(Locale.US, "%.1f GB", it) } ?: "--"}",
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                 .height(4.dp)
-                .background(SettingsElevated, RoundedCornerShape(2.dp)),
+                .background(AppRaised, MaterialTheme.shapes.small),
         ) {
             Box(
                 modifier = Modifier
@@ -857,7 +730,7 @@ private fun AgentMemoryCard(
                         },
                     )
                     .height(4.dp)
-                    .background(accent, RoundedCornerShape(2.dp)),
+                    .background(AppAccent, MaterialTheme.shapes.small),
             )
         }
     }
@@ -866,52 +739,35 @@ private fun AgentMemoryCard(
 @Composable
 private fun LocalLabel() {
     Text(
-        text = "LOCAL",
-        color = SettingsTextSecondary,
-        fontSize = 11.sp,
-        letterSpacing = 1.4.sp,
+        text = "On this device",
+        style = MaterialTheme.typography.labelMedium,
+        color = AppTextSecondary,
     )
+}
+
+@Composable
+private fun DeleteButton(label: String, onDelete: () -> Unit) {
+    IconButton(onClick = onDelete) {
+        Icon(Icons.Outlined.Delete, contentDescription = label, tint = AppDanger)
+    }
 }
 
 @Composable
 private fun LocalPackCard(
     pack: PackSummary,
-    accent: Color,
-    icon: ImageVector,
     onDelete: () -> Unit,
 ) {
-    SettingsCard(padding = PaddingValues(16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(56.dp)
-                    .background(accent, RoundedCornerShape(2.dp)),
-            )
-            Icon(icon, contentDescription = null, tint = accent)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(pack.title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(pack.sizeBytes.toReadableSize(), color = SettingsTextSecondary, fontSize = 11.sp)
-            }
-            Surface(
-                color = SettingsElevated,
-                shape = RoundedCornerShape(6.dp),
-            ) {
-                Text(
-                    text = "Loaded",
-                    color = SettingsTextSecondary,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Delete", tint = SettingsAccentCoral)
-            }
-        }
+    AppSection {
+        AppRow(
+            title = pack.title,
+            summary = pack.sizeBytes.toReadableSize(),
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppBadge(text = "Loaded")
+                    DeleteButton(label = "Delete ${pack.title}", onDelete = onDelete)
+                }
+            },
+        )
     }
 }
 
@@ -919,103 +775,87 @@ private fun LocalPackCard(
 private fun LocalDocumentCard(
     title: String,
     subtitle: String,
-    accent: Color,
     onDelete: () -> Unit,
 ) {
-    SettingsCard(padding = PaddingValues(16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(56.dp)
-                    .background(accent, RoundedCornerShape(2.dp)),
-            )
-            Icon(Icons.Outlined.Public, contentDescription = null, tint = accent)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(subtitle, color = SettingsTextSecondary, fontSize = 11.sp)
-            }
-            Surface(color = SettingsElevated, shape = RoundedCornerShape(6.dp)) {
+    AppSection {
+        AppRow(
+            title = title,
+            summary = subtitle,
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppBadge(text = "Loaded")
+                    DeleteButton(label = "Delete $title", onDelete = onDelete)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PackTrailing(
+    installed: Boolean,
+    installedLabel: String,
+    progress: Float?,
+    actionText: String,
+    onAction: () -> Unit,
+) {
+    when {
+        installed -> AppBadge(text = installedLabel)
+        progress != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (progress < 0f) {
+                CircularProgressIndicator(color = AppAccent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+            } else {
+                CircularProgressIndicator(
+                    progress = { progress },
+                    color = AppAccent,
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 2.dp,
+                )
                 Text(
-                    text = "Loaded",
-                    color = SettingsTextSecondary,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    text = "${(progress * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AppTextSecondary,
                 )
             }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Delete", tint = SettingsAccentCoral)
-            }
         }
+        else -> AppButton(text = actionText, onClick = onAction, style = AppButtonStyle.Secondary)
     }
 }
 
 @Composable
 private fun RemoteModelCard(
     model: CompatibleModelSummary,
-    accent: Color,
-    accentBg: Color,
     progress: Float?,
     installed: Boolean,
     onDownload: () -> Unit,
 ) {
-    val tags = buildList {
+    val details = buildList {
         add(estimateParamsLabel(model.displayName))
         model.compatibleFiles.firstOrNull()?.quantization?.takeIf { it.isNotBlank() }?.let(::add)
         model.license.takeIf { it.isNotBlank() }?.let(::add)
         model.modality.label.takeIf { it.isNotBlank() }?.let(::add)
-    }
-    SettingsCard(padding = PaddingValues(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(92.dp)
-                    .background(accent, RoundedCornerShape(2.dp)),
+        model.compatibleFiles.firstOrNull()?.totalDownloadSizeBytes?.toReadableSize()?.let(::add)
+    }.filter { it.isNotBlank() }
+    AppSection {
+        AppRow(
+            title = model.displayName,
+            summary = details.joinToString(" | "),
+            trailing = {
+                PackTrailing(
+                    installed = installed,
+                    installedLabel = "Installed",
+                    progress = progress,
+                    actionText = "Download",
+                    onAction = onDownload,
+                )
+            },
+        )
+        if (model.fitTier == ModelFitTier.HeavySupported) {
+            AppBadge(
+                text = "Heavy hardware fit",
+                tone = AppBadgeTone.Warning,
+                modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(model.displayName, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MetaChip(tags.firstOrNull().orEmpty(), accentBg, accent)
-                    if (tags.size > 1) {
-                        MetaChip(tags[1], SettingsElevated, SettingsTextSecondary)
-                    }
-                    Text(
-                        text = model.compatibleFiles.firstOrNull()?.totalDownloadSizeBytes?.toReadableSize() ?: "",
-                        color = SettingsTextSecondary,
-                        fontSize = 11.sp,
-                    )
-                }
-                if (model.fitTier == ModelFitTier.HeavySupported) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Close, contentDescription = null, tint = SettingsAccentAmber, modifier = Modifier.size(14.dp))
-                        Text("Heavy hardware fit", color = SettingsAccentAmber, fontSize = 11.sp)
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    tags.drop(2).forEachIndexed { index, label ->
-                        MetaChip(
-                            label = label,
-                            background = if (index == 0) TerraAccentDim else TerraSurface2,
-                            content = if (index == 0) SettingsAccentEmerald else SettingsAccentViolet,
-                        )
-                    }
-                }
-            }
-            if (installed) {
-                InstalledChip(label = "Installed", accent = accent)
-            } else if (progress != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(progress = { progress }, color = accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
-                    Text("${(progress * 100).toInt()}%", color = accent, fontSize = 11.sp)
-                }
-            } else {
-                DownloadButton(accent = accent, textColor = if (accent == SettingsAccentViolet) SettingsBg else SettingsTextPrimary, onClick = onDownload)
-            }
         }
     }
 }
@@ -1023,44 +863,32 @@ private fun RemoteModelCard(
 @Composable
 private fun StorePackCard(
     pack: PackStoreSummary,
-    accent: Color,
-    accentBg: Color,
     installedLabel: String,
     actionText: String = "Download",
     progress: Float?,
     installed: Boolean,
     onDownload: () -> Unit,
 ) {
-    SettingsCard(padding = PaddingValues(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(88.dp)
-                    .background(accent, RoundedCornerShape(2.dp)),
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(pack.title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MetaChip(storePackSizeLaneLabel(pack), accentBg, accent)
-                    MetaChip(pack.title.substringBefore(" ").ifBlank { pack.category.name }, SettingsElevated, SettingsTextSecondary)
-                    Text(pack.sizeBytes.toReadableSize(), color = SettingsTextSecondary, fontSize = 11.sp)
-                }
-                if (pack.category == PackCategory.Maps) {
-                    MetaChip(settingsMapStorePackTypeLabel(pack), TerraAccentDim, SettingsAccentEmerald)
-                }
-            }
-            if (installed) {
-                InstalledChip(label = installedLabel, accent = accent)
-            } else if (progress != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(progress = { progress }, color = accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
-                    Text("${(progress * 100).toInt()}%", color = accent, fontSize = 11.sp)
-                }
-            } else {
-                DownloadButton(accent = accent, textColor = SettingsBg, text = actionText, onClick = onDownload)
-            }
-        }
+    val details = buildList {
+        add(storePackSizeLaneLabel(pack))
+        add(pack.title.substringBefore(" ").ifBlank { pack.category.name })
+        add(pack.sizeBytes.toReadableSize())
+        if (pack.category == PackCategory.Maps) add(settingsMapStorePackTypeLabel(pack))
+    }
+    AppSection {
+        AppRow(
+            title = pack.title,
+            summary = details.joinToString(" | "),
+            trailing = {
+                PackTrailing(
+                    installed = installed,
+                    installedLabel = installedLabel,
+                    progress = progress,
+                    actionText = actionText,
+                    onAction = onDownload,
+                )
+            },
+        )
     }
 }
 
@@ -1073,126 +901,34 @@ private fun SettingsGeneratedMapJobCard(
     onDownload: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    SettingsCard(padding = PaddingValues(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(88.dp)
-                    .background(SettingsAccentEmerald, RoundedCornerShape(2.dp)),
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(job.title, color = SettingsTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(job.providerLabel, color = SettingsTextSecondary, fontSize = 11.sp)
-                Text(job.formatSpec, color = SettingsTextMuted, fontSize = 11.sp)
-                if (!installed && !downloading) {
-                    Text(
-                        text = "Dismiss Job",
-                        color = SettingsTextSecondary,
-                        fontSize = 11.sp,
-                        modifier = Modifier.clickable(onClick = onDismiss),
-                    )
-                }
-            }
-            if (installed) {
-                InstalledChip(label = "Installed", accent = SettingsAccentEmerald)
-            } else if (downloading || progress != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(
-                        progress = { progress ?: 0f },
-                        color = SettingsAccentEmerald,
-                        modifier = Modifier.size(28.dp),
-                        strokeWidth = 2.dp,
-                    )
-                    Text("${((progress ?: 0f) * 100).toInt()}%", color = SettingsAccentEmerald, fontSize = 11.sp)
-                }
-            } else {
-                DownloadButton(
-                    accent = SettingsAccentEmerald,
-                    textColor = SettingsBg,
-                    text = "Download",
-                    onClick = onDownload,
+    AppSection {
+        AppRow(
+            title = job.title,
+            summary = "${job.providerLabel}\n${job.formatSpec}",
+            trailing = {
+                PackTrailing(
+                    installed = installed,
+                    installedLabel = "Installed",
+                    progress = if (downloading || progress != null) progress ?: 0f else null,
+                    actionText = "Download",
+                    onAction = onDownload,
                 )
-            }
+            },
+        )
+        if (!installed && !downloading) {
+            AppButton(
+                text = "Dismiss Job",
+                onClick = onDismiss,
+                style = AppButtonStyle.Text,
+                modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun DownloadButton(
-    accent: Color,
-    textColor: Color,
-    text: String = "Download",
-    onClick: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier
-            .height(36.dp)
-            .clickable(onClick = onClick),
-        color = accent,
-        shape = RoundedCornerShape(10.dp),
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 14.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(text, color = textColor, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun InstalledChip(
-    label: String,
-    accent: Color,
-) {
-    Surface(
-        color = accent.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(6.dp),
-    ) {
-        Text(
-            text = label,
-            color = accent,
-            fontSize = 11.sp,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-        )
-    }
-}
-
-@Composable
-private fun MetaChip(
-    label: String,
-    background: Color,
-    content: Color,
-) {
-    if (label.isBlank()) return
-    Surface(color = background, shape = RoundedCornerShape(6.dp)) {
-        Text(
-            text = label,
-            color = content,
-            fontSize = 11.sp,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun SectionEmptyState() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.FolderOpen,
-            contentDescription = null,
-            tint = SettingsTextSecondary.copy(alpha = 0.3f),
-            modifier = Modifier.size(40.dp),
-        )
-        Text("No packages available", color = SettingsTextMuted, fontSize = 13.sp)
-    }
+private fun SectionEmptyState(query: String) {
+    AppEmptyState(message = if (query.isBlank()) "No packages available" else "Nothing matches your search.")
 }
 
 private fun matchesQuery(primary: String, secondary: String, query: String): Boolean {
@@ -1228,5 +964,34 @@ private fun visionSupportText(title: String, fileName: String, tags: List<String
     }
     return listOf("smolvlm", "vision", "vlm", "multimodal", "mmproj").any { keyword ->
         searchable.contains(keyword, ignoreCase = true)
+    }
+}
+
+internal fun estimateParamsLabel(fileName: String): String {
+    val normalized = fileName.lowercase()
+    val match = Regex("""(\d+(?:\.\d+)?)\s*b""").find(normalized)
+    return match?.groupValues?.getOrNull(1)?.let { value ->
+        val numeric = value.toDoubleOrNull()
+        when {
+            numeric == null -> ""
+            numeric % 1.0 == 0.0 -> "${numeric.toInt()}B"
+            else -> "${value}B"
+        }
+    }.orEmpty()
+}
+
+internal fun storePackSizeLaneLabel(pack: PackStoreSummary): String {
+    val normalized = buildString {
+        append(pack.title.lowercase())
+        append(' ')
+        append(pack.fileName.lowercase())
+        append(' ')
+        append(pack.tags.joinToString(" ").lowercase())
+    }
+    return when {
+        "nano" in normalized || pack.sizeBytes in 1L..900_000_000L -> "Nano"
+        "mini" in normalized || pack.sizeBytes in 900_000_001L..2_200_000_000L -> "Mini"
+        "small" in normalized || pack.sizeBytes in 2_200_000_001L..4_500_000_000L -> "Small"
+        else -> "Expanded"
     }
 }

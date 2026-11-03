@@ -18,10 +18,8 @@
     <ID>LongMethod:MeshChatRepositoryTest.kt$private fun repositoryEnvironment( peerNearby: Boolean, peerTransportType: String = "BLE", sendTimeoutMs: Long = 15_000L, unreadCount: Int = 0, transportFailures: Int = 0, extraConversations: List&lt;MeshConversationEntity&gt; = emptyList(), notifier: MeshMessageNotifier? = null, enforceConversationBeforeMessageInsert: Boolean = false, preferences: AppPreferences? = null, ): RepositoryEnvironment</ID>
     <ID>LongMethod:MeshScreens.kt$@Composable fun MeshConversationScreen( viewModel: MeshConversationViewModel = hiltViewModel(), )</ID>
     <ID>LongMethod:MeshScreens.kt$@Composable fun MeshSettingsScreen( viewModel: MeshSettingsViewModel = hiltViewModel(), )</ID>
-    <ID>LongMethod:MeshScreens.kt$@Composable fun NearbyPeersScreen( onOpenConversation: (String) -&gt; Unit, viewModel: NearbyPeersViewModel = hiltViewModel(), )</ID>
-    <ID>LongMethod:MeshScreens.kt$@Composable private fun MeshAvailabilityBanner( availability: MeshTransportAvailability, onPermissionResult: () -&gt; Unit, )</ID>
-    <ID>LongMethod:MeshScreens.kt$@Composable private fun MeshThreadCard(conversation: MeshConversationSummary, onClick: () -&gt; Unit)</ID>
     <ID>LongMethod:MeshScreens.kt$@SuppressLint("InlinedApi") @Composable fun MeshChatScreen( onOpenNearby: () -&gt; Unit, onOpenSettings: () -&gt; Unit, onOpenConversation: (String) -&gt; Unit, viewModel: MeshChatViewModel = hiltViewModel(), )</ID>
+    <ID>LongMethod:MeshScreens.kt$private fun androidx.compose.foundation.lazy.LazyListScope.meshContactsSection( contacts: List&lt;MeshContactSummary&gt;, nearbyPeers: List&lt;MeshPeerSummary&gt;, usernameInput: String, onUsernameInputChange: (String) -&gt; Unit, onAddUsername: () -&gt; Unit, onAddPeer: (String) -&gt; Unit, onShowQr: () -&gt; Unit, onScanQr: () -&gt; Unit, onOpenContact: (String) -&gt; Unit, )</ID>
     <ID>LongMethod:NostrMeshBridge.kt$NostrMeshBridge$fun mapIncomingEvent(event: NostrEvent): MeshTransportEvent.EnvelopeReceived?</ID>
     <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( conversation: MeshConversationEntity, body: String, messageId: String, timestampMs: Long, messageType: MeshMessageType, transportScope: String, )</ID>
     <ID>LongParameterList:DefaultMeshChatRepository.kt$DefaultMeshChatRepository$( conversation: MeshConversationEntity, messageId: String, recipientId: String?, body: String, timestampMs: Long, transportType: String, status: String, )</ID>
@@ -52,10 +50,8 @@
     <ID>MagicNumber:MeshEnvelope.kt$MeshMessageType.Relay$0x30</ID>
     <ID>MagicNumber:MeshNotificationManager.kt$MeshNotificationManager$10_000</ID>
     <ID>MagicNumber:MeshPresentationRepository.kt$MeshPresentationRepository$4</ID>
-    <ID>MagicNumber:MeshScreens.kt$0.80f</ID>
+    <ID>MagicNumber:MeshScreens.kt$0.85f</ID>
     <ID>MagicNumber:MeshScreens.kt$12</ID>
-    <ID>MagicNumber:MeshScreens.kt$3</ID>
-    <ID>MagicNumber:MeshScreens.kt$6</ID>
     <ID>MagicNumber:MeshScreens.kt$720</ID>
     <ID>MagicNumber:MeshScreens.kt$8</ID>
     <ID>MagicNumber:MeshViewModels.kt$MeshChatViewModel$5_000</ID>
@@ -110,42 +106,20 @@
     <ID>MaxLineLength:MeshPresentationRepositoryTest.kt$MeshPresentationRepositoryTest.&lt;no name provided&gt;$override suspend fun broadcast(envelope: MeshEnvelope, excludingPeerIds: Set&lt;String&gt;)</ID>
     <ID>MaxLineLength:MeshPresentationRepositoryTest.kt$MeshPresentationRepositoryTest.&lt;no name provided&gt;$override suspend fun setLlmRuntimeSettings(settings: com.vasyl.survivalai.core.common.model.LlmRuntimeSettings)</ID>
     <ID>MaxLineLength:MeshPresentationRepositoryTest.kt$MeshPresentationRepositoryTest.&lt;no name provided&gt;$override suspend fun setSavedMapViewport(viewport: com.vasyl.survivalai.core.common.model.SavedMapViewport?)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$.</ID>
+    <ID>MaxLineLength:MeshScreens.kt$AppButton(text = "Generate QR", onClick = onShowQr, style = AppButtonStyle.Secondary, modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:MeshScreens.kt$AppButton(text = "Scan QR", onClick = onScanQr, style = AppButtonStyle.Secondary, modifier = Modifier.weight(1f))</ID>
     <ID>MaxLineLength:MeshScreens.kt$Column</ID>
     <ID>MaxLineLength:MeshScreens.kt$ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED</ID>
     <ID>MaxLineLength:MeshScreens.kt$ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED</ID>
     <ID>MaxLineLength:MeshScreens.kt$ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Icon(Icons.Outlined.Radar, contentDescription = "Nearby peers", tint = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:MeshScreens.kt$Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "Insight Mesh contact QR", modifier = Modifier.size(240.dp))</ID>
-    <ID>MaxLineLength:MeshScreens.kt$MeshProtocolPill(text = friendlyTransportLabel(conversation.transportType ?: if (conversation.isNearby) "BLE" else "NOSTR"))</ID>
-    <ID>MaxLineLength:MeshScreens.kt$MeshThreadCard(conversation = conversation, onClick = { onOpenConversation(conversation.conversationId) })</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Row</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Surface</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("${peer.signalQuality} | ${peer.peerId.takeLast(8)}", color = TerraTextMuted, fontSize = 11.sp, fontFamily = DmMonoFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("Contact exchange", color = TerraTextMuted, fontSize = 11.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("ID ${contact.peerId.takeLast(12)}", color = TerraTextMuted, fontSize = 11.sp, fontFamily = DmMonoFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("Local ID", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("Mesh activity", color = TerraTextMuted, fontSize = 11.sp, letterSpacing = 0.sp, fontFamily = OutfitFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("Runtime", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text("Scan this code from another device to add your username and mesh identity.", color = TerraTextSecondary, fontSize = 12.sp)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text(contact.displayLabel, color = TerraTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text(text = message.body, color = TerraTextPrimary, fontSize = 11.sp, fontFamily = OutfitFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text(text, color = TerraOnAccent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = OutfitFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text(uiState.title, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = OutfitFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$Text(value, color = if (accent) MaterialTheme.colorScheme.primary else TerraTextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = DmMonoFamily)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$TextButton</ID>
-    <ID>MaxLineLength:MeshScreens.kt$color = if (peer.isNearby) MaterialTheme.colorScheme.primary else TerraTextSecondary</ID>
-    <ID>MaxLineLength:MeshScreens.kt$color = if (uiState.peerNearby || uiState.conversationType != "DIRECT") MaterialTheme.colorScheme.primary else TerraTextMuted</ID>
     <ID>MaxLineLength:MeshScreens.kt$if</ID>
-    <ID>MaxLineLength:MeshScreens.kt$is MeshTransportAvailability.PermissionRequired -&gt; "Bluetooth access is required for Insight Mesh."</ID>
-    <ID>MaxLineLength:MeshScreens.kt$is MeshTransportAvailability.Ready -&gt; "Active${if (uiState.settings.scanningEnabled) " | scanning enabled" else " | scanning paused"}"</ID>
-    <ID>MaxLineLength:MeshScreens.kt$item { Text("In reach", color = TerraTextMuted, fontSize = 11.sp, letterSpacing = 0.sp, fontFamily = DmMonoFamily, modifier = Modifier.padding(top = 6.dp)) }</ID>
-    <ID>MaxLineLength:MeshScreens.kt$items</ID>
-    <ID>MaxLineLength:MeshScreens.kt$style = MaterialTheme.typography.labelSmall.copy(fontFamily = DmMonoFamily, fontSize = 11.sp)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$style = MaterialTheme.typography.labelSmall.copy(fontFamily = OutfitFamily, fontSize = 11.sp)</ID>
-    <ID>MaxLineLength:MeshScreens.kt$text = "Enable notifications to receive Insight Mesh messages while the app is in the background."</ID>
+    <ID>MaxLineLength:MeshScreens.kt$is MeshTransportAvailability.Ready -&gt; "Active${if (uiState.settings.scanningEnabled) " · scanning enabled" else " · scanning paused"}"</ID>
+    <ID>MaxLineLength:MeshScreens.kt$message = "No peers detected. Keep Bluetooth enabled and scanning to discover other Insight Mesh devices."</ID>
+    <ID>MaxLineLength:MeshScreens.kt$private</ID>
+    <ID>MaxLineLength:MeshScreens.kt$trailing = { AppButton(text = "Add", onClick = { onAddPeer(peer.peerId) }, style = AppButtonStyle.Secondary) }</ID>
     <ID>MaxLineLength:MeshScreens.kt$val</ID>
-    <ID>MaxLineLength:MeshScreens.kt$val color = remember(contact.color) { runCatching { Color(android.graphics.Color.parseColor(contact.color)) }.getOrDefault(TerraInfo) }</ID>
+    <ID>MaxLineLength:MeshScreens.kt$val color = remember(contact.color) { runCatching { Color(android.graphics.Color.parseColor(contact.color)) }.getOrDefault(AppTextSecondary) }</ID>
     <ID>MaxLineLength:MeshScreens.kt${ context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }</ID>
     <ID>MaxLineLength:MeshStores.kt$InMemoryMeshPeerStore$peers.values.firstOrNull { it.contactState == "PENDING" &amp;&amp; it.displayName.equals(displayName, ignoreCase = true) }</ID>
     <ID>MaxLineLength:NostrMeshBridge.kt$NostrMeshBridge$registeredThreads.sortedWith(compareBy(NostrThreadRegistration::conversationType, NostrThreadRegistration::threadKey))</ID>

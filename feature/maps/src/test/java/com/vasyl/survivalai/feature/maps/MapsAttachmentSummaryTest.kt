@@ -354,7 +354,7 @@ class MapsAttachmentSummaryTest {
         )
 
         assertEquals("45.52310, -122.67650", summary.centerCoordinates)
-        assertEquals("MANUAL SEARCH", summary.focusModeLabel)
+        assertEquals("Manual search", summary.focusModeLabel)
         assertEquals("280 m", summary.altitudeLabel)
         assertTrue(summary.referenceTitle.contains("Cache Site"))
         assertTrue(summary.referenceBody.contains("Range"))
@@ -366,7 +366,7 @@ class MapsAttachmentSummaryTest {
         val contextSummary = buildTacticalSectorContextSummary(
             summary = TacticalSectorSummary(
                 centerCoordinates = "45.52310, -122.67650",
-                focusModeLabel = "MANUAL SEARCH",
+                focusModeLabel = "Manual search",
                 accuracyLabel = "6.5 m",
                 altitudeLabel = "280 m",
                 referenceTitle = "Target: Cache Site",
@@ -378,7 +378,7 @@ class MapsAttachmentSummaryTest {
         assertTrue(contextSummary.contains("Map area summary from Maps"))
         assertTrue(contextSummary.contains("Map source: BC Terrain Overlay"))
         assertTrue(contextSummary.contains("Center: 45.52310, -122.67650"))
-        assertTrue(contextSummary.contains("Focus mode: MANUAL SEARCH"))
+        assertTrue(contextSummary.contains("Focus mode: Manual search"))
         assertTrue(contextSummary.contains("Target: Cache Site"))
         assertTrue(contextSummary.contains("Range 720 m"))
     }

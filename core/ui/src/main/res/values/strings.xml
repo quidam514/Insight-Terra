@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_back">Back</string>
+    <string name="app_logo_description">Insight Terra</string>
+    <string name="app_retry">Retry</string>
+</resources>

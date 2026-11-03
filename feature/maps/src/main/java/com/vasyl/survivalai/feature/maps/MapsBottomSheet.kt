@@ -5,15 +5,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,14 +26,18 @@ import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.GridOn
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Navigation
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,14 +45,15 @@ import androidx.compose.ui.unit.sp
 import com.vasyl.survivalai.core.common.model.NavigationVector
 import com.vasyl.survivalai.core.common.model.PackCategory
 import com.vasyl.survivalai.core.common.model.PackStatus
-import com.vasyl.survivalai.core.ui.theme.TerraAccent
-import com.vasyl.survivalai.core.ui.theme.TerraBorder
-import com.vasyl.survivalai.core.ui.theme.TerraDanger
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
-import com.vasyl.survivalai.core.ui.theme.TerraSurface2
-import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
-import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
-import com.vasyl.survivalai.core.ui.theme.TerraTextSecondary
+import com.vasyl.survivalai.core.ui.components.AppButton
+import com.vasyl.survivalai.core.ui.components.AppButtonStyle
+import com.vasyl.survivalai.core.ui.theme.AppAccent
+import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppDanger
+import com.vasyl.survivalai.core.ui.theme.AppRaised
+import com.vasyl.survivalai.core.ui.theme.AppSurface
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import kotlin.math.abs
 
 internal data class MapsBottomSheetUi(
@@ -303,7 +311,7 @@ internal fun MapsBottomSheet(
 ) {
     Surface(
         color = SheetSurface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize(),
@@ -323,7 +331,7 @@ internal fun MapsBottomSheet(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(2.dp))
                         .background(SheetHandleColor)
                         .padding(horizontal = 22.dp, vertical = 3.dp),
                 )
@@ -388,7 +396,7 @@ internal fun MapsBottomSheet(
                         icon = {
                             Icon(
                                 imageVector = Icons.Outlined.Assistant,
-                                contentDescription = "Attach map context to Agent",
+                                contentDescription = "Attach map context to Assistant",
                                 tint = if (ui.hasNavigationTarget || ui.hasSelectedPlace) AccentColor else SheetTextPrimary,
                             )
                         },
@@ -455,8 +463,9 @@ private fun BottomSheetIconAction(
                 color = ActionSurface,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
-                    .size(44.dp)
-                    .clickable(enabled = enabled, onClick = onClick),
+                    .size(48.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = label }
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
                 border = androidx.compose.foundation.BorderStroke(
                     width = 1.dp,
                     color = if (highlighted) AccentColor.copy(alpha = 0.72f) else ActionBorder,
@@ -504,7 +513,7 @@ private fun NavigationSummaryCard(
 ) {
     Surface(
         color = ActionSurface,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(12.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, ActionBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -566,7 +575,7 @@ private fun NavigationSummaryCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 navigation.routeModes.forEach { routeMode ->
-                    SheetChoiceChip(
+                    SheetChoiceTab(
                         label = routeMode.mode.label,
                         selected = routeMode.selected,
                         onClick = { onSetRouteMode(routeMode.mode) },
@@ -588,7 +597,7 @@ private fun NavigationSummaryCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         navigation.alternatives.forEach { alternative ->
-                            SheetChoiceChip(
+                            SheetChoiceTab(
                                 label = alternative.label,
                                 supportingText = alternative.detail,
                                 selected = alternative.isSelected,
@@ -660,7 +669,7 @@ private fun SheetFactsGrid(
                 rowFacts.forEach { fact ->
                     Surface(
                         color = ActionSurface,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(8.dp),
                         border = androidx.compose.foundation.BorderStroke(
                             width = 1.dp,
                             color = if (fact.accent) AccentColor.copy(alpha = 0.6f) else ActionBorder,
@@ -695,39 +704,39 @@ private fun SheetFactsGrid(
 }
 
 @Composable
-private fun SheetChoiceChip(
+private fun SheetChoiceTab(
     label: String,
     selected: Boolean,
     supportingText: String? = null,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = if (selected) AccentColor.copy(alpha = 0.18f) else ActionSurface,
-        shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (selected) AccentColor.copy(alpha = 0.7f) else ActionBorder,
-        ),
-        modifier = Modifier.clickable(onClick = onClick),
+    Column(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
+        Text(
+            text = label,
+            color = if (selected) AccentColor else SheetTextPrimary,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+        supportingText?.let {
             Text(
-                text = label,
-                color = if (selected) AccentColor else SheetTextPrimary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                text = it,
+                color = SheetTextSecondary,
+                fontSize = 12.sp,
             )
-            supportingText?.let {
-                Text(
-                    text = it,
-                    color = SheetTextSecondary,
-                    fontSize = 11.sp,
-                )
-            }
         }
+        Box(
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(if (selected) AccentColor else Color.Transparent),
+        )
     }
 }
 
@@ -736,32 +745,23 @@ private fun SheetSecondaryButton(
     label: String,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = ActionSurface,
-        shape = RoundedCornerShape(14.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, ActionBorder),
-        modifier = Modifier.clickable(onClick = onClick),
-    ) {
-        Text(
-            text = label,
-            color = SheetTextPrimary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-    }
+    AppButton(
+        text = label,
+        onClick = onClick,
+        style = AppButtonStyle.Secondary,
+    )
 }
 
-private val SheetSurface = TerraSurface
-private val ActionSurface = TerraSurface2
-private val ActionBorder = TerraBorder
-private val SheetHandleColor = TerraTextPrimary.copy(alpha = 0.32f)
-private val SheetTextPrimary = TerraTextPrimary
-private val SheetTextSecondary = TerraTextSecondary
-private val SheetTextDisabled = TerraTextMuted
-private val AccentColor = TerraAccent
-private val BadgeColor = TerraDanger
-private val ErrorColor = TerraDanger
+private val SheetSurface = AppSurface
+private val ActionSurface = AppRaised
+private val ActionBorder = AppBorder
+private val SheetHandleColor = AppText.copy(alpha = 0.32f)
+private val SheetTextPrimary = AppText
+private val SheetTextSecondary = AppTextSecondary
+private val SheetTextDisabled = AppTextSecondary
+private val AccentColor = AppAccent
+private val BadgeColor = AppDanger
+private val ErrorColor = AppDanger
 
 private fun resolvePlaceSourceLabel(place: MapPlaceSelection): String = when (place.source) {
     MapPlaceSource.CurrentFix -> "Current fix"

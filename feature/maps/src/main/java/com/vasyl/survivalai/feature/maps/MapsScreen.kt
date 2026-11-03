@@ -1,21 +1,19 @@
 package com.vasyl.survivalai.feature.maps
 
 import android.Manifest
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
-import android.content.ComponentCallbacks2
-import android.net.Uri
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.net.Uri
 import android.provider.Settings
-import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +29,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,63 +43,61 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
-import com.vasyl.survivalai.core.common.model.calculateNavigationVector
 import com.vasyl.survivalai.core.common.model.GpsTelemetry
-import com.vasyl.survivalai.core.common.model.haversineDistanceMeters
 import com.vasyl.survivalai.core.common.model.LocationSnapshot
+import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
 import com.vasyl.survivalai.core.common.model.OfflineMapActivationOutcome
 import com.vasyl.survivalai.core.common.model.OfflineMapCatalogState
-import com.vasyl.survivalai.core.common.model.MapSourceOptionSummary
-import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.PackStoreSummary
+import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.RecentMapPlaceSummary
+import com.vasyl.survivalai.core.common.model.SavedLocationSummary
 import com.vasyl.survivalai.core.common.model.SavedMapTrackSummary
 import com.vasyl.survivalai.core.common.model.SavedMapViewport
-import com.vasyl.survivalai.core.common.model.SavedLocationSummary
-import com.vasyl.survivalai.core.common.model.totalTrailDistanceMeters
-import com.vasyl.survivalai.core.common.model.toReadableSize
+import com.vasyl.survivalai.core.common.model.calculateNavigationVector
+import com.vasyl.survivalai.core.common.model.haversineDistanceMeters
 import com.vasyl.survivalai.core.common.model.toLocationSnapshotOrNull
+import com.vasyl.survivalai.core.common.model.toReadableSize
+import com.vasyl.survivalai.core.common.model.totalTrailDistanceMeters
 import com.vasyl.survivalai.core.data.preferences.AppPreferences
 import com.vasyl.survivalai.core.data.preferences.AppPreferencesRepository
 import com.vasyl.survivalai.core.data.repository.MapPackLifecycleManager
+import com.vasyl.survivalai.core.data.repository.MapsRepository
 import com.vasyl.survivalai.core.data.repository.MeshMapContact
 import com.vasyl.survivalai.core.data.repository.MeshMapOverlayState
 import com.vasyl.survivalai.core.data.repository.MeshMapPath
 import com.vasyl.survivalai.core.data.repository.MeshMapRepository
-import com.vasyl.survivalai.core.data.repository.MapsRepository
 import com.vasyl.survivalai.core.data.repository.PacksRepository
 import com.vasyl.survivalai.core.data.repository.SharedContextAttachmentRepository
 import com.vasyl.survivalai.core.ui.components.buttons.GhostButton
 import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
 import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
-import com.vasyl.survivalai.core.ui.components.layout.ConsolePageHeader
+import com.vasyl.survivalai.core.ui.theme.AppBackground
+import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppMonoFamily
+import com.vasyl.survivalai.core.ui.theme.AppRaised
+import com.vasyl.survivalai.core.ui.theme.AppSurface
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
-import com.vasyl.survivalai.core.ui.theme.DmMonoFamily
-import com.vasyl.survivalai.core.ui.theme.TerraAccentDim
-import com.vasyl.survivalai.core.ui.theme.TerraBase
-import com.vasyl.survivalai.core.ui.theme.TerraBorder
-import com.vasyl.survivalai.core.ui.theme.TerraSurface
-import com.vasyl.survivalai.core.ui.theme.TerraTextMuted
-import com.vasyl.survivalai.core.ui.theme.TerraTextPrimary
-import com.vasyl.survivalai.core.ui.theme.TerraWarnDim
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.net.URLEncoder
@@ -119,8 +117,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -1651,7 +1649,7 @@ class MapsViewModel @Inject constructor(
                     ),
                 ),
             )
-            message.value = "${track.summary.title} attached. Opening Agent."
+            message.value = "${track.summary.title} attached. Opening Assistant."
             onQueued()
         }
     }
@@ -1703,7 +1701,7 @@ class MapsViewModel @Inject constructor(
                     append(locationBlock.content)
                 },
             )
-            message.value = "Current coordinates attached. Opening Agent for a location-aware prompt."
+            message.value = "Current coordinates attached. Opening Assistant for a location-aware prompt."
             onQueued()
         }
     }
@@ -1724,7 +1722,7 @@ class MapsViewModel @Inject constructor(
                     currentFix = currentFix,
                 ),
             )
-            message.value = "${location.title} attached. Opening Agent."
+            message.value = "${location.title} attached. Opening Assistant."
             onQueued()
         }
     }
@@ -1734,7 +1732,7 @@ class MapsViewModel @Inject constructor(
             val state = uiState.value
             val place = state.selectedPlace
             if (place == null) {
-                message.value = "Select a place before sending it to Agent."
+                message.value = "Select a place before sending it to Assistant."
                 return@launch
             }
             val currentFix = state.telemetry.toLocationSnapshotOrNull() ?: gpsTracker.currentSnapshotOrLastKnown()
@@ -1745,7 +1743,7 @@ class MapsViewModel @Inject constructor(
                     currentFix = currentFix,
                 ),
             )
-            message.value = "${place.title} attached. Opening Agent."
+            message.value = "${place.title} attached. Opening Assistant."
             onQueued()
         }
     }
@@ -2067,7 +2065,7 @@ private fun MapsScreenContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(TerraBase)
+            .background(AppBackground)
             .imePadding(),
     ) {
         OfflineMapPanel(
@@ -2131,23 +2129,23 @@ private fun MapsScreenContent(
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Surface(
-                color = TerraSurface,
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
+                color = AppSurface,
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppBorder),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "LIVE FIX",
+                        text = "Live fix",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
                         text = formatCoordinates(uiState.telemetry),
-                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = DmMonoFamily),
-                        color = TerraTextPrimary,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = AppMonoFamily),
+                        color = AppText,
                     )
                     Text(
                         text = buildString {
@@ -2156,42 +2154,42 @@ private fun MapsScreenContent(
                             append(if (uiState.followGps) "Follow GPS" else "Manual view")
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = TerraTextMuted,
+                        color = AppTextSecondary,
                     )
                 }
             }
 
             Surface(
-                color = TerraSurface,
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
+                color = AppSurface,
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppBorder),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "MAP SOURCE",
+                        text = "Map source",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
                         text = uiState.activePack?.displayName ?: "Maps",
                         style = MaterialTheme.typography.labelLarge,
-                        color = TerraTextPrimary,
+                        color = AppText,
                     )
                     Text(
                         text = "${pipelineStatus.installLabel} | ${pipelineStatus.activationLabel} | ${pipelineStatus.renderLabel}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = TerraTextMuted,
+                        color = AppTextSecondary,
                     )
                 }
             }
 
             Surface(
-                color = TerraSurface,
-                shape = RoundedCornerShape(14.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, TerraBorder),
+                color = AppSurface,
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -2224,7 +2222,7 @@ private fun MapsScreenContent(
                             uiState.recentSearches.forEach { result ->
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { viewModel.selectRecentSearch(result.place) },
@@ -2248,7 +2246,7 @@ private fun MapsScreenContent(
                             uiState.searchResults.forEach { result ->
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { viewModel.selectSearchResult(result.place) },
@@ -2290,7 +2288,7 @@ private fun MapsScreenContent(
         if (degradedLocationAccessState != null) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = spacing.md, top = spacing.md * 10),
@@ -2423,7 +2421,7 @@ private fun MapsScreenContent(
         if (fullscreen) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = spacing.md, vertical = spacing.md),
@@ -2437,7 +2435,7 @@ private fun MapsScreenContent(
         } else {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -2493,7 +2491,7 @@ private fun MapsScreenContent(
                     uiState.activeNavigationPlace?.let { target ->
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -2580,7 +2578,7 @@ private fun MapsScreenContent(
                                                     } else {
                                                         MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                                                     },
-                                                    shape = RoundedCornerShape(16.dp),
+                                                    shape = RoundedCornerShape(12.dp),
                                                     modifier = Modifier.clickable {
                                                         viewModel.selectRouteAlternative(alternative.index)
                                                     },
@@ -2693,7 +2691,7 @@ private fun MapsScreenContent(
                     uiState.selectedPlace?.let { selectedPlace ->
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -2739,7 +2737,7 @@ private fun MapsScreenContent(
                                             } else {
                                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                                             },
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.clickable { viewModel.setRouteMode(mode) },
                                         ) {
                                             Text(
@@ -2920,7 +2918,7 @@ private fun MapsScreenContent(
                         if (uiState.savedTracks.isNotEmpty()) {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
@@ -2931,7 +2929,7 @@ private fun MapsScreenContent(
                                     uiState.savedTracks.take(4).forEach { track ->
                                         Surface(
                                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Column(
@@ -3039,7 +3037,7 @@ private fun MapsScreenContent(
                         uiState.regionalMapDownload?.let { selector ->
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
@@ -3070,7 +3068,7 @@ private fun MapsScreenContent(
                                                     } else {
                                                         MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                                                     },
-                                                    shape = RoundedCornerShape(18.dp),
+                                                    shape = RoundedCornerShape(12.dp),
                                                     modifier = Modifier.clickable {
                                                         viewModel.selectRegionalMapSourcePack(sourcePack.id)
                                                     },
@@ -3099,7 +3097,7 @@ private fun MapsScreenContent(
                                                         } else {
                                                             MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                                                         },
-                                                        shape = RoundedCornerShape(18.dp),
+                                                        shape = RoundedCornerShape(12.dp),
                                                         modifier = Modifier.clickable {
                                                             viewModel.selectRegionalMapGroup(group.label)
                                                         },
@@ -3131,7 +3129,7 @@ private fun MapsScreenContent(
                                                     } else {
                                                         MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                                                     },
-                                                    shape = RoundedCornerShape(16.dp),
+                                                    shape = RoundedCornerShape(12.dp),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .clickable { viewModel.selectRegionalMapOption(option.id) },
@@ -3277,7 +3275,7 @@ private fun MapsScreenContent(
                                         } else {
                                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                                         },
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.clickable { viewModel.activateMapPack(pack.id) },
                                     ) {
                                         Column(
@@ -3296,7 +3294,7 @@ private fun MapsScreenContent(
                         } else if (uiState.mapPacks.isNotEmpty()) {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
@@ -3322,7 +3320,7 @@ private fun MapsScreenContent(
                                         } else {
                                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                                         },
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.clickable {
                                             viewModel.setBookmarkCategoryFilter(null)
                                         },
@@ -3340,7 +3338,7 @@ private fun MapsScreenContent(
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                                             },
-                                            shape = RoundedCornerShape(18.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.clickable {
                                                 viewModel.setBookmarkCategoryFilter(category)
                                             },
@@ -3357,7 +3355,7 @@ private fun MapsScreenContent(
                                 uiState.visibleSavedLocations.take(3).forEach { location ->
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Column(
@@ -3401,7 +3399,7 @@ private fun MapsScreenContent(
                                 if (uiState.visibleSavedLocations.isEmpty()) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Text(
@@ -3438,7 +3436,7 @@ private fun MapsScreenContent(
                         uiState.selectedPackIssue?.let { issue ->
                             Surface(
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.74f),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
@@ -3454,7 +3452,7 @@ private fun MapsScreenContent(
                     uiState.message?.let { message ->
                         Surface(
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -3851,21 +3849,21 @@ private fun StreetLabelOverlay(
     Box(modifier = modifier) {
         labels.forEach { label ->
             val backgroundColor = when (label.emphasis) {
-                MapStreetLabelEmphasis.Highway -> TerraWarnDim.copy(alpha = 0.8f)
-                MapStreetLabelEmphasis.Arterial -> TerraAccentDim.copy(alpha = 0.8f)
-                MapStreetLabelEmphasis.Street -> TerraBase.copy(alpha = 0.82f)
-                MapStreetLabelEmphasis.Poi -> TerraWarnDim.copy(alpha = 0.62f)
+                MapStreetLabelEmphasis.Highway -> AppRaised.copy(alpha = 0.8f)
+                MapStreetLabelEmphasis.Arterial -> AppRaised.copy(alpha = 0.8f)
+                MapStreetLabelEmphasis.Street -> AppBackground.copy(alpha = 0.82f)
+                MapStreetLabelEmphasis.Poi -> AppRaised.copy(alpha = 0.62f)
             }
             val contentColor = when (label.emphasis) {
-                MapStreetLabelEmphasis.Highway -> TerraTextPrimary
-                MapStreetLabelEmphasis.Arterial -> TerraTextPrimary
-                MapStreetLabelEmphasis.Street -> TerraTextPrimary
-                MapStreetLabelEmphasis.Poi -> TerraTextPrimary
+                MapStreetLabelEmphasis.Highway -> AppText
+                MapStreetLabelEmphasis.Arterial -> AppText
+                MapStreetLabelEmphasis.Street -> AppText
+                MapStreetLabelEmphasis.Poi -> AppText
             }
             Surface(
                 color = backgroundColor,
                 contentColor = contentColor,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.offset {
                     IntOffset(
                         x = label.xPx.roundToInt(),
@@ -3892,7 +3890,7 @@ private fun FloatingMapAction(
     Surface(
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
         Text(
@@ -4231,7 +4229,7 @@ private fun CompactMapStatusChip(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.64f),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier,
     ) {
         Column(
@@ -4239,7 +4237,7 @@ private fun CompactMapStatusChip(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = label.uppercase(),
+                text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -4276,7 +4274,7 @@ internal fun MapStateOverlay(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = modifier,
     ) {
         Column(
@@ -4284,7 +4282,7 @@ internal fun MapStateOverlay(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "OFFLINE MAP STATUS",
+                text = "Offline map status",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -5045,10 +5043,10 @@ internal fun buildTacticalSectorSummary(
     return TacticalSectorSummary(
         centerCoordinates = formatCoordinates(effectiveCenter.latitude, effectiveCenter.longitude),
         focusModeLabel = when {
-            manualCenter != null -> "MANUAL SEARCH"
-            activeNavigationTarget != null -> "TARGET LOCK"
-            telemetry.latitude != null && telemetry.longitude != null -> "LIVE GNSS"
-            else -> "BASIC MAP"
+            manualCenter != null -> "Manual search"
+            activeNavigationTarget != null -> "Target set"
+            telemetry.latitude != null && telemetry.longitude != null -> "Live location"
+            else -> "Basic map"
         },
         accuracyLabel = telemetry.accuracyMeters?.let { "${it.format(1)} m" } ?: "Awaiting fix",
         altitudeLabel = telemetry.altitudeMeters?.let { String.format(Locale.US, "%.0f m", it) } ?: "No altitude",

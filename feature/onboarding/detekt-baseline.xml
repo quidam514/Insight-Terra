@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:OnboardingLogic.kt$internal fun resolveMapPackRecommendations( options: List&lt;MapSourceOptionSummary&gt;, fix: LocationFix?, fallbackRegion: String?, ): List&lt;PackStoreSummary&gt;</ID>
-    <ID>LongMethod:OnboardingScreen.kt$@Composable private fun DeviceCapabilityCard( deviceInfo: DeviceInfo?, modifier: Modifier = Modifier, )</ID>
     <ID>LongParameterList:OnboardingViewModel.kt$OnboardingViewModel$( @ApplicationContext private val appContext: Context, private val preferencesRepository: AppPreferencesRepository, private val packsRepository: PacksRepository, private val agentRepository: AgentRepository, private val mapPackLifecycleManager: MapPackLifecycleManager, private val packageStoreRepository: PackageStoreRepository, private val deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer, )</ID>
     <ID>LongParameterList:OnboardingViewModel.kt$OnboardingViewModel$( id: ProvisioningItemId, defaultTitle: String, override: ProvisioningOverride?, assignedPack: PackStoreSummary?, completeCheck: (PackStoreSummary) -&gt; Boolean, completeMessage: String, isRequired: Boolean = true, )</ID>
     <ID>MagicNumber:OnboardingLogic.kt$125.0</ID>

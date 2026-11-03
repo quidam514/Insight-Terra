@@ -39,6 +39,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:data"))
     implementation(project(":core:llm"))
+    implementation(project(":core:network"))
     implementation(project(":core:storage"))
     implementation(project(":core:ui"))
     implementation(project(":feature:packs"))

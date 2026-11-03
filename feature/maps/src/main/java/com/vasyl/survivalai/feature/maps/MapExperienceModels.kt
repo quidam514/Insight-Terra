@@ -122,7 +122,7 @@ internal fun LocationSnapshot.toMapPlaceSelection(
     title: String = "Current location",
 ): MapPlaceSelection = MapPlaceSelection(
     title = title,
-    subtitle = "Live GNSS fix",
+    subtitle = "Live location",
     latitude = latitude,
     longitude = longitude,
     source = MapPlaceSource.CurrentFix,

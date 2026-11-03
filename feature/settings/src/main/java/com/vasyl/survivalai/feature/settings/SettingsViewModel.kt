@@ -33,6 +33,8 @@ import com.vasyl.survivalai.core.llm.ModelPreflightReport
 import com.vasyl.survivalai.core.llm.ModelPreflightService
 import com.vasyl.survivalai.core.llm.ModelSmokeTestResult
 import com.vasyl.survivalai.core.llm.ModelSmokeTestService
+import com.vasyl.survivalai.core.network.repository.PackageStoreRepository
+import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
 import com.vasyl.survivalai.core.storage.StorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -40,12 +42,14 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -101,6 +105,8 @@ class SettingsViewModel @Inject constructor(
     private val modelSmokeTestService: ModelSmokeTestService,
     private val storageManager: StorageManager,
     private val meshPathPointDao: MeshPathPointDao,
+    private val deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer,
+    private val packageStoreRepository: PackageStoreRepository,
 ) : ViewModel() {
     private val selectedAgentId = MutableStateFlow<String?>(null)
     private val agentName = MutableStateFlow("")
@@ -297,6 +303,21 @@ class SettingsViewModel @Inject constructor(
             )
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsSummaryState())
+
+    /** Read lazily: the capability check and catalog status are only needed once the Details row is open. */
+    val deviceDetails: StateFlow<SettingsDeviceDetails> = packageStoreRepository.sourceStatus
+        .map { source ->
+            val hardware = runCatching { deviceCapabilityAnalyzer.analyze() }.getOrNull()
+            SettingsDeviceDetails(
+                tier = hardware?.tier?.label.orEmpty(),
+                abi = hardware?.primaryAbi.orEmpty(),
+                cpuCores = hardware?.cpuCores ?: 0,
+                catalogSource = listOf(source.mode.label, source.configuredBaseUrl.ifBlank { "unset" })
+                    .joinToString(" | "),
+            )
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsDeviceDetails())
 
     init {
         viewModelScope.launch {

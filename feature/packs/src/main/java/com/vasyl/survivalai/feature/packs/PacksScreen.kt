@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -42,14 +48,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -87,11 +93,25 @@ import com.vasyl.survivalai.core.network.repository.PackageStoreFallbackScope
 import com.vasyl.survivalai.core.network.repository.PackageStoreRepository
 import com.vasyl.survivalai.core.network.repository.PackageStoreSourceMode
 import com.vasyl.survivalai.core.network.repository.PackageStoreSourceStatus
-import com.vasyl.survivalai.core.ui.components.terraScreenBrush
-import com.vasyl.survivalai.core.ui.components.buttons.GhostButton
+import com.vasyl.survivalai.core.ui.components.AppBadge
+import com.vasyl.survivalai.core.ui.components.AppBadgeTone
+import com.vasyl.survivalai.core.ui.components.AppBanner
+import com.vasyl.survivalai.core.ui.components.AppButton
+import com.vasyl.survivalai.core.ui.components.AppButtonStyle
+import com.vasyl.survivalai.core.ui.components.AppContentColumn
+import com.vasyl.survivalai.core.ui.components.AppEmptyState
+import com.vasyl.survivalai.core.ui.components.AppErrorState
+import com.vasyl.survivalai.core.ui.components.AppLoadingState
+import com.vasyl.survivalai.core.ui.components.AppRow
+import com.vasyl.survivalai.core.ui.components.AppSection
 import com.vasyl.survivalai.core.ui.components.inputs.AppTextField
 import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
-import com.vasyl.survivalai.core.ui.components.buttons.PrimaryButton
+import com.vasyl.survivalai.core.ui.theme.AppAccent
+import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppRaised
+import com.vasyl.survivalai.core.ui.theme.AppSurface
+import com.vasyl.survivalai.core.ui.theme.AppText
+import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import com.vasyl.survivalai.core.ui.theme.LocalSpacing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
@@ -108,6 +128,26 @@ const val packsRoute = "packs"
 const val insightStoreRoute = "insight-store"
 private const val packsViewModelTag = "PacksViewModel"
 
+/** What a catalog list should show: a spinner only while there is nothing yet, never a false empty. */
+enum class CatalogContentState { Loading, Empty, Error, Ready }
+
+fun mergeCatalogError(storeError: String?, modelsError: String?): String? = storeError ?: modelsError
+
+/**
+ * A remote list failure matters even when installed items keep the screen non-empty, and even when
+ * only one of the two catalogs failed and the other still returned items.
+ */
+fun remoteCatalogFailed(error: String?, loading: Boolean): Boolean = error != null && !loading
+
+fun catalogSummaryVisible(state: CatalogContentState): Boolean = state == CatalogContentState.Ready
+
+fun catalogContentState(loading: Boolean, error: String?, itemCount: Int): CatalogContentState = when {
+    itemCount > 0 -> CatalogContentState.Ready
+    loading -> CatalogContentState.Loading
+    error != null -> CatalogContentState.Error
+    else -> CatalogContentState.Empty
+}
+
 data class PacksUiState(
     val packs: List<PackSummary> = emptyList(),
     val mapCatalog: OfflineMapCatalogState = OfflineMapCatalogState(),
@@ -118,8 +158,10 @@ data class PacksUiState(
     val compatibleModelQuery: String = "",
     val agents: List<AgentSummary> = emptyList(),
     val hardwareProfile: HardwareProfile? = null,
-    val loadingStoreCatalog: Boolean = false,
-    val loadingCompatibleModels: Boolean = false,
+    val packsLoaded: Boolean = false,
+    val catalogError: String? = null,
+    val loadingStoreCatalog: Boolean = true,
+    val loadingCompatibleModels: Boolean = true,
     val compatibleModelDetail: CompatibleModelDetailState? = null,
     val postInstallSetup: PostInstallSetupState? = null,
     val mapSourceSelector: MapSourceSelectorState? = null,
@@ -189,11 +231,11 @@ class PacksViewModel @Inject constructor(
 ) : ViewModel() {
     private val hardwareProfile = MutableStateFlow<HardwareProfile?>(null)
     private val storePacks = MutableStateFlow<List<PackStoreSummary>>(emptyList())
-    private val loadingStoreCatalog = MutableStateFlow(false)
+    private val loadingStoreCatalog = MutableStateFlow(true)
     private val compatibleModels = MutableStateFlow<List<CompatibleModelSummary>>(emptyList())
     private val defaultCompatibleModels = MutableStateFlow<List<CompatibleModelSummary>>(emptyList())
     private val compatibleModelQuery = MutableStateFlow("")
-    private val loadingCompatibleModels = MutableStateFlow(false)
+    private val loadingCompatibleModels = MutableStateFlow(true)
     private val compatibleModelDetail = MutableStateFlow<CompatibleModelDetailState?>(null)
     private val postInstallSetup = MutableStateFlow<PostInstallSetupState?>(null)
     private val mapSourceSelector = MutableStateFlow<MapSourceSelectorState?>(null)
@@ -203,6 +245,8 @@ class PacksViewModel @Inject constructor(
     private val downloadProgressByPackId = MutableStateFlow<Map<String, Float>>(emptyMap())
     private val removingPackIds = MutableStateFlow<Set<String>>(emptySet())
     private val message = MutableStateFlow<String?>(null)
+    private val storeCatalogError = MutableStateFlow<String?>(null)
+    private val compatibleCatalogError = MutableStateFlow<String?>(null)
     private val activeDownloadJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
 
     private data class PackStoreUiState(
@@ -222,6 +266,7 @@ class PacksViewModel @Inject constructor(
         val downloadProgressByPackId: Map<String, Float>,
         val removingPackIds: Set<String>,
         val message: String?,
+        val catalogError: String?,
     )
 
     private data class CompatibleCatalogState(
@@ -229,6 +274,7 @@ class PacksViewModel @Inject constructor(
         val defaultCompatibleModels: List<CompatibleModelSummary>,
         val loadingCompatibleModels: Boolean,
         val compatibleModelDetail: CompatibleModelDetailState?,
+        val catalogError: String?,
     )
 
     private val compatibleCatalogState = combine(
@@ -236,12 +282,14 @@ class PacksViewModel @Inject constructor(
         defaultCompatibleModels,
         loadingCompatibleModels,
         compatibleModelDetail,
-    ) { compatibleModels, defaultCompatibleModels, loadingCompatibleModels, compatibleModelDetail ->
+        compatibleCatalogError,
+    ) { compatibleModels, defaultCompatibleModels, loadingCompatibleModels, compatibleModelDetail, compatibleError ->
         CompatibleCatalogState(
             compatibleModels = compatibleModels,
             defaultCompatibleModels = defaultCompatibleModels,
             loadingCompatibleModels = loadingCompatibleModels,
             compatibleModelDetail = compatibleModelDetail,
+            catalogError = compatibleError,
         )
     }
 
@@ -250,7 +298,8 @@ class PacksViewModel @Inject constructor(
         packageStoreRepository.sourceStatus,
         loadingStoreCatalog,
         compatibleCatalogState,
-    ) { storePacks, packageStoreSourceStatus, loadingStoreCatalog, compatibleCatalogState ->
+        storeCatalogError,
+    ) { storePacks, packageStoreSourceStatus, loadingStoreCatalog, compatibleCatalogState, storeError ->
         RemoteCatalogState(
             storePacks = storePacks,
             packageStoreSourceStatus = packageStoreSourceStatus,
@@ -259,6 +308,7 @@ class PacksViewModel @Inject constructor(
             defaultCompatibleModels = compatibleCatalogState.defaultCompatibleModels,
             loadingCompatibleModels = compatibleCatalogState.loadingCompatibleModels,
             compatibleModelDetail = compatibleCatalogState.compatibleModelDetail,
+            catalogError = mergeCatalogError(storeError, compatibleCatalogState.catalogError),
         )
     }
 
@@ -270,6 +320,7 @@ class PacksViewModel @Inject constructor(
         val defaultCompatibleModels: List<CompatibleModelSummary>,
         val loadingCompatibleModels: Boolean,
         val compatibleModelDetail: CompatibleModelDetailState?,
+        val catalogError: String?,
     )
 
     private val selectionState = combine(
@@ -319,6 +370,7 @@ class PacksViewModel @Inject constructor(
             downloadProgressByPackId = emptyMap(),
             removingPackIds = emptySet(),
             message = null,
+            catalogError = remoteCatalogState.catalogError,
         )
     }
 
@@ -368,6 +420,8 @@ class PacksViewModel @Inject constructor(
             compatibleModelQuery = packStoreUiState.compatibleModelQuery,
             agents = agents,
             hardwareProfile = hardware,
+            packsLoaded = true,
+            catalogError = packStoreUiState.catalogError,
             loadingStoreCatalog = packStoreUiState.loadingStoreCatalog,
             loadingCompatibleModels = packStoreUiState.loadingCompatibleModels,
             compatibleModelDetail = packStoreUiState.compatibleModelDetail,
@@ -434,8 +488,11 @@ class PacksViewModel @Inject constructor(
                 }
             }.onSuccess { catalog ->
                 compatibleModels.value = catalog
+                compatibleCatalogError.value = null
             }.onFailure { throwable ->
-                message.value = throwable.message ?: "Compatible Hugging Face model refresh failed."
+                val failure = throwable.message ?: "Compatible Hugging Face model refresh failed."
+                compatibleCatalogError.value = failure
+                message.value = failure
             }
             loadingCompatibleModels.value = false
         }
@@ -465,8 +522,11 @@ class PacksViewModel @Inject constructor(
                 packageStoreRepository.fetchCatalog()
             }.onSuccess { catalog ->
                 storePacks.value = catalog
+                storeCatalogError.value = null
             }.onFailure { throwable ->
-                message.value = throwable.message ?: "INSIGHT TERRA Package Store refresh failed."
+                val failure = throwable.message ?: "INSIGHT TERRA Package Store refresh failed."
+                storeCatalogError.value = failure
+                message.value = failure
             }
             loadingStoreCatalog.value = false
         }
@@ -870,7 +930,10 @@ private fun File.deleteDownloadedPayload() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PacksScreen(viewModel: PacksViewModel = hiltViewModel()) {
+fun PacksScreen(
+    viewModel: PacksViewModel = hiltViewModel(),
+    onOpenStore: (() -> Unit)? = null,
+) {
     val uiState by viewModel.uiState.collectAsState()
     val spacing = LocalSpacing.current
     val context = LocalContext.current
@@ -997,10 +1060,10 @@ fun PacksScreen(viewModel: PacksViewModel = hiltViewModel()) {
                     label = "Custom instruction prompt",
                     modifier = Modifier.fillMaxWidth(),
                 )
-                PrimaryButton(
+                AppButton(
                     text = "Create Agent",
                     onClick = {
-                        val packId = selectedBuilderPackId ?: llmPacks.firstOrNull()?.id ?: return@PrimaryButton
+                        val packId = selectedBuilderPackId ?: llmPacks.firstOrNull()?.id ?: return@AppButton
                         viewModel.createAgent(
                             packId = packId,
                             name = builderName.trim().ifBlank { "Custom Agent" },
@@ -1020,119 +1083,94 @@ fun PacksScreen(viewModel: PacksViewModel = hiltViewModel()) {
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(terraScreenBrush())
-            .padding(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
-    ) {
-        PackCard(
-            title = "Library",
-            subtitle = "Models, knowledge packs, and maps stored on this device.",
-            metadata = buildString {
-                append("${uiState.packs.size} local package(s)")
-                append(" | ")
-                append("${uiState.agents.size} saved agent profile(s)")
-            },
-        )
+    val libraryPacks = if (selectedCategory == PackCategory.Maps) {
+        uiState.mapCatalog.packs.map { it.pack }
+    } else {
+        uiState.packs.filter { it.category == selectedCategory }
+    }
+    val libraryState = catalogContentState(
+        loading = !uiState.packsLoaded,
+        error = null,
+        itemCount = libraryPacks.size,
+    )
 
-        HardwareTelemetry(
-            hardwareProfile = uiState.hardwareProfile,
-            onRefresh = viewModel::refreshHardware,
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            PackCategory.entries.forEach { category ->
-                CategoryPill(
-                    modifier = Modifier.weight(1f),
-                    label = category.label,
-                    selected = selectedCategory == category,
-                    onClick = { selectedCategory = category },
-                )
-            }
-        }
-
-        uiState.message?.let { message ->
-            InsightMessageCard(
-                message = message,
-                onDismiss = viewModel::clearMessage,
+    AppContentColumn {
+        item {
+            DeviceCheckRow(
+                hardwareProfile = uiState.hardwareProfile,
+                onRefresh = viewModel::refreshHardware,
             )
         }
-
-        PrimaryButton(
-            text = "Import Local Package",
-            onClick = { uploadSheetOpen = true },
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            val packs = if (selectedCategory == PackCategory.Maps) {
-                uiState.mapCatalog.packs.map { it.pack }
-            } else {
-                uiState.packs.filter { it.category == selectedCategory }
-            }
+        item {
+            CategoryTabs(
+                selected = selectedCategory,
+                onSelect = { selectedCategory = it },
+            )
+        }
+        uiState.message?.let { message ->
             item {
-                PackCard(
-                    title = when (selectedCategory) {
-                        PackCategory.Llm -> "Local model containers"
-                        PackCategory.KnowledgeVault -> "Local knowledge containers"
-                        PackCategory.Maps -> "Local map containers"
-                    },
-                    subtitle = "Installed or imported packages available for offline use on this device.",
-                    metadata = if (packs.isEmpty()) {
-                        "Nothing installed in this section yet."
-                    } else {
-                        "${packs.size} package(s) available locally."
-                    },
+                AppBanner(
+                    text = message,
+                    tone = AppBadgeTone.Neutral,
+                    actionLabel = "Dismiss",
+                    onAction = viewModel::clearMessage,
                 )
             }
-            if (packs.isEmpty()) {
-                item {
-                    PackCard(
-                        title = selectedCategory.label,
-                        subtitle = "Nothing is installed yet. Browse the Store or import a file.",
-                        metadata = "Expected import: ${
-                            when (selectedCategory) {
-                                PackCategory.Llm -> ".gguf"
-                                PackCategory.KnowledgeVault -> ".zim"
-                                PackCategory.Maps -> "custom map package"
-                            }
-                        }",
-                    )
+        }
+        item {
+            AppButton(
+                text = "Import Local Package",
+                onClick = { uploadSheetOpen = true },
+                style = AppButtonStyle.Secondary,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        when (libraryState) {
+            CatalogContentState.Loading -> item { AppLoadingState() }
+            CatalogContentState.Empty, CatalogContentState.Error -> item {
+                AppEmptyState(
+                    message = "Nothing is installed yet. Browse the Store or import a ${
+                        when (selectedCategory) {
+                            PackCategory.Llm -> ".gguf"
+                            PackCategory.KnowledgeVault -> ".zim"
+                            PackCategory.Maps -> "map package"
+                        }
+                    } file.",
+                    actionLabel = onOpenStore?.let { "Open Store" },
+                    onAction = onOpenStore,
+                )
+            }
+            CatalogContentState.Ready -> items(libraryPacks) { pack ->
+                val mapPackState = if (selectedCategory == PackCategory.Maps) {
+                    uiState.mapCatalog.packs.firstOrNull { it.pack.id == pack.id }
+                } else {
+                    null
                 }
-            } else {
-                items(packs) { pack ->
-                    val mapPackState = if (selectedCategory == PackCategory.Maps) {
-                        uiState.mapCatalog.packs.firstOrNull { it.pack.id == pack.id }
+                PackCard(
+                    title = pack.title,
+                    subtitle = pack.description,
+                    metadata = if (mapPackState != null) {
+                        "${pack.fileName} | ${mapPackState.lifecycleStatus.label} | ${pack.sizeBytes.toReadableSize()} | ${pack.formatSpec}"
                     } else {
-                        null
-                    }
-                    PackCard(
-                        title = pack.title,
-                        subtitle = pack.description,
-                        metadata = if (mapPackState != null) {
-                            "${pack.fileName} | ${mapPackState.lifecycleStatus.label} | ${pack.sizeBytes.toReadableSize()} | ${pack.formatSpec}"
-                        } else {
-                            "${pack.fileName} | ${pack.status.label} | ${pack.sizeBytes.toReadableSize()} | ${pack.formatSpec}"
-                        },
-                        footer = buildString {
-                            append("Source ${pack.source.label} | Fit ${pack.hardwareFit}")
-                            if (mapPackState != null) {
-                                append("\nValidation: ")
-                                append(
-                                    mapPackState.descriptor.validationErrors.firstOrNull()
-                                        ?: mapPackState.descriptor.validationWarnings.firstOrNull()
-                                        ?: "render-ready",
-                                )
-                            }
-                            append("\nLocal path ${pack.localPath}")
-                        },
-                        actionText = if (pack.id in uiState.removingPackIds) "Removing Local Package" else "Remove Local Package",
-                        actionEnabled = pack.id !in uiState.removingPackIds,
-                        onAction = { viewModel.removeLocalPack(pack.id) },
-                    )
-                }
+                        "${pack.fileName} | ${pack.status.label} | ${pack.sizeBytes.toReadableSize()} | ${pack.formatSpec}"
+                    },
+                    footer = buildString {
+                        append("Source ${pack.source.label} | Fit ${pack.hardwareFit}")
+                        if (mapPackState != null) {
+                            append("\nValidation: ")
+                            append(
+                                mapPackState.descriptor.validationErrors.firstOrNull()
+                                    ?: mapPackState.descriptor.validationWarnings.firstOrNull()
+                                    ?: "render-ready",
+                            )
+                        }
+                        append("\nLocal path ${pack.localPath}")
+                    },
+                    actionText = if (pack.id in uiState.removingPackIds) "Removing Local Package" else "Remove Local Package",
+                    actionEnabled = pack.id !in uiState.removingPackIds,
+                    actionStyle = AppButtonStyle.Secondary,
+                    onAction = { viewModel.removeLocalPack(pack.id) },
+                )
             }
         }
     }
@@ -1548,7 +1586,7 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                         label = "Custom instruction prompt",
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    PrimaryButton(
+                    AppButton(
                         text = "Create Active Agent",
                         onClick = {
                             viewModel.createAgent(
@@ -1562,417 +1600,435 @@ fun InsightStoreScreen(viewModel: PacksViewModel = hiltViewModel()) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    PrimaryButton(
+                    AppButton(
                         text = "Use as Shared Vision Support",
                         onClick = { viewModel.useVisionSupportPack(setup.packId) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                PrimaryButton(
+                AppButton(
                     text = "Configure Later",
                     onClick = viewModel::dismissPostInstallSetup,
+                    style = AppButtonStyle.Text,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(terraScreenBrush())
-            .padding(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
-    ) {
-        PackCard(
-            title = "Store",
-            subtitle = "Browse models, knowledge packs, and maps to download.",
-            metadata = buildString {
-                append("${uiState.storePacks.size} published package(s)")
-                if (uiState.loadingStoreCatalog) {
-                    append(" | Refreshing")
-                }
-            },
-        )
-
-        uiState.packageStoreSourceStatus?.let { sourceStatus ->
-            val sourceOverview = buildPackageStoreSourceOverview(
-                sourceStatus = sourceStatus,
-                packageCount = uiState.storePacks.size,
-                loading = uiState.loadingStoreCatalog,
-            )
-            PackCard(
-                title = sourceOverview.title,
-                subtitle = sourceOverview.subtitle,
-                metadata = sourceOverview.metadata,
-                footer = sourceOverview.footer,
-            )
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            PackCategory.entries.forEach { category ->
-                CategoryPill(
-                    modifier = Modifier.weight(1f),
-                    label = category.label,
-                    selected = selectedCategory == category,
-                    onClick = { selectedCategory = category },
-                )
-            }
-        }
-
-        uiState.message?.let { message ->
-            InsightMessageCard(
-                message = message,
-                onDismiss = viewModel::clearMessage,
-            )
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            PrimaryButton(
-                text = if (uiState.loadingStoreCatalog) "Refreshing Catalog" else "Refresh Catalog",
-                onClick = viewModel::refreshStoreCatalog,
-                modifier = Modifier.weight(1f),
-                enabled = !uiState.loadingStoreCatalog,
-            )
-            if (selectedCategory == PackCategory.KnowledgeVault) {
-                GhostButton(
-                    text = "Upload .zim",
-                    onClick = {
-                        pendingCatalogUploadType = PackUploadType.KnowledgeVault
-                        catalogPicker.launch(arrayOf("*/*"))
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-            } else if (selectedCategory == PackCategory.Maps) {
-                GhostButton(
-                    text = "Upload map",
-                    onClick = {
-                        pendingCatalogUploadType = PackUploadType.Maps
-                        catalogPicker.launch(arrayOf("*/*"))
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
-        if (selectedCategory == PackCategory.Llm) {
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                LlmCatalogSource.entries.forEach { source ->
-                    CategoryPill(
-                        modifier = Modifier.weight(1f),
-                        label = source.label,
-                        selected = llmCatalogSource == source,
-                        onClick = { llmCatalogSource = source },
-                    )
-                }
-            }
-        }
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            val storePacks = uiState.storePacks.filter { it.category == selectedCategory }
+    AppContentColumn {
+        if (uiState.packageStoreSourceStatus?.mode == PackageStoreSourceMode.EmbeddedRecovered &&
+            !uiState.loadingStoreCatalog
+        ) {
             item {
-                when {
-                    selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.Published -> {
-                        PackCard(
-                            title = "Models",
-                            subtitle = "Choose a primary chat model or a separate shared vision support model. The two lanes stay split below so text agents and image-support stacks do not blur together.",
-                            metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)",
-                            footer = buildString {
-                                publishedChatStorePacks.take(3).takeIf { it.isNotEmpty() }?.let { packs ->
-                                    append("Chat quick picks: ")
-                                    append(packs.joinToString { it.title })
-                                }
-                                publishedVisionSupportPacks.take(3).takeIf { it.isNotEmpty() }?.let { packs ->
-                                    if (isNotBlank()) append('\n')
-                                    append("Vision quick picks: ")
-                                    append(packs.joinToString { it.title })
-                                }
-                            }.ifBlank { null },
-                        )
-                    }
-
-                    selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.HuggingFace -> {
-                        PackCard(
-                            title = "Compatibility-ranked search",
-                            subtitle = "Browse alternative text and vision repos filtered to what this device can realistically download and run.",
-                            metadata = "${compatibleModels.size} currently visible result(s) | ${benchmarkCatalog.size} benchmarked compatible model(s)",
-                            footer = buildString {
-                                benchmarkTextModels.takeIf { it.isNotEmpty() }?.let { models ->
-                                    append("Text quick picks: ")
-                                    append(models.joinToString { it.displayName })
-                                }
-                                benchmarkVisionModels.takeIf { it.isNotEmpty() }?.let { models ->
-                                    if (isNotBlank()) append('\n')
-                                    append("Vision quick picks: ")
-                                    append(models.joinToString { it.displayName })
-                                }
-                            }.ifBlank { null },
-                        )
-                    }
-
-                    selectedCategory == PackCategory.KnowledgeVault -> {
-                        PackCard(
-                            title = "Knowledge packs",
-                            subtitle = "Published sources open a second-step selector so users can choose among multiple `.zim` archives before any download starts.",
-                            metadata = "${knowledgeVaultCatalogPacks.size} source catalog(s) | ${uiState.packs.count { it.category == PackCategory.KnowledgeVault }} installed knowledge pack(s)",
-                            footer = "The Wikipedia source exposes mini, medicine, and larger archive variants when those builds are published.",
-                        )
-                    }
-
-                    selectedCategory == PackCategory.Maps -> {
-                        PackCard(
-                            title = "Offline maps",
-                            subtitle = "Use direct published packages for fixed overlays or open an external catalog to choose country versus province or state scope before creating a download job.",
-                            metadata = "${mapCatalogPacks.size} published map source(s) | ${uiState.generatedMapJobs.size} generated job(s)",
-                            footer = "North America catalogs expose province and state splits; other regions stay published as country overlays.",
-                        )
-                    }
-                }
-            }
-            val renderPackageStoreCard: @Composable (PackStoreSummary) -> Unit = { storePack ->
-                val isDirectDownload = storePack.deliveryMode == PackStoreDeliveryMode.DirectDownload
-                PackageStoreCard(
-                    pack = storePack,
-                    installed = isDirectDownload && uiState.packs.any { it.id == storePack.id },
-                    downloading = isDirectDownload && storePack.id in uiState.downloadingPackIds,
-                    downloadProgress = if (isDirectDownload) uiState.downloadProgressByPackId[storePack.id] else null,
-                    actionText = when {
-                        storePack.deliveryMode == PackStoreDeliveryMode.ExternalCatalog &&
-                            storePack.category == PackCategory.Maps -> "Build Download Job"
-                        storePack.deliveryMode == PackStoreDeliveryMode.ExternalCatalog &&
-                            storePack.category == PackCategory.KnowledgeVault -> "Browse ZIM Catalog"
-                        uiState.packs.any { it.id == storePack.id } -> "Installed"
-                        storePack.id in uiState.downloadingPackIds -> "Downloading"
-                        else -> "Download from Package Store"
-                    },
-                    actionEnabled = when (storePack.deliveryMode) {
-                        PackStoreDeliveryMode.DirectDownload ->
-                            storePack.id !in uiState.downloadingPackIds && uiState.packs.none { it.id == storePack.id }
-                        PackStoreDeliveryMode.ExternalCatalog -> true
-                    },
-                    onPrimaryAction = {
-                        when (storePack.deliveryMode) {
-                            PackStoreDeliveryMode.DirectDownload -> viewModel.downloadStorePack(storePack.id)
-                            PackStoreDeliveryMode.ExternalCatalog -> when (storePack.category) {
-                                PackCategory.Maps -> viewModel.openMapSourceSelector(storePack.id)
-                                PackCategory.KnowledgeVault -> viewModel.openKnowledgeVaultSourceSelector(storePack.id)
-                                PackCategory.Llm -> Unit
-                            }
-                        }
-                    },
+                AppBanner(
+                    text = "The online store is unavailable. You can keep installing from the built-in package list.",
+                    tone = AppBadgeTone.Warning,
+                    actionLabel = "Refresh Store",
+                    onAction = viewModel::refreshStoreCatalog,
                 )
             }
-            if (selectedCategory == PackCategory.Maps && uiState.generatedMapJobs.isNotEmpty()) {
-                item {
-                    PackCard(
-                        title = "Maps",
-                        subtitle = "Country and province/state boundary overlays prepared from the remote source catalog.",
-                        metadata = "${uiState.generatedMapJobs.size} generated job(s) ready.",
-                    )
-                }
-                items(uiState.generatedMapJobs, key = { it.packId }) { job ->
-                    GeneratedMapJobCard(
-                        job = job,
-                        installed = uiState.packs.any { it.id == job.packId },
-                        downloading = job.packId in uiState.downloadingPackIds,
-                        downloadProgress = uiState.downloadProgressByPackId[job.packId] ?: 0f,
-                        onDownload = { viewModel.downloadGeneratedMapJob(job.packId) },
-                        onCancelDownload = { viewModel.cancelDownload(job.packId) },
-                        onDismiss = { viewModel.dismissGeneratedMapJob(job.packId) },
-                    )
-                }
+        }
+        item {
+            CategoryTabs(
+                selected = selectedCategory,
+                onSelect = { selectedCategory = it },
+            )
+        }
+        uiState.message?.let { message ->
+            item {
+                AppBanner(
+                    text = message,
+                    tone = AppBadgeTone.Neutral,
+                    actionLabel = "Dismiss",
+                    onAction = viewModel::clearMessage,
+                )
             }
-            if (selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.HuggingFace) {
-                item {
-                    PackCard(
-                        title = "Available models",
-                        subtitle = "Curated from Hugging Face and filtered to models this app can realistically install and use.",
-                        metadata = if (uiState.loadingCompatibleModels) {
-                            "Refreshing compatible model catalog..."
-                        } else if (uiState.compatibleModelQuery.isNotBlank()) {
-                            "${uiState.compatibleModels.size} compatible result(s) for \"${uiState.compatibleModelQuery}\"."
-                        } else {
-                            "${uiState.compatibleModels.size} compatible model repo(s) available."
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                AppButton(
+                    text = if (uiState.loadingStoreCatalog) "Refreshing Store" else "Refresh Store",
+                    onClick = viewModel::refreshStoreCatalog,
+                    style = AppButtonStyle.Text,
+                    enabled = !uiState.loadingStoreCatalog,
+                )
+                if (selectedCategory == PackCategory.KnowledgeVault) {
+                    AppButton(
+                        text = "Upload .zim",
+                        onClick = {
+                            pendingCatalogUploadType = PackUploadType.KnowledgeVault
+                            catalogPicker.launch(arrayOf("*/*"))
                         },
-                        actionText = if (uiState.loadingCompatibleModels) "Refreshing Models" else "Refresh Models",
-                        actionEnabled = !uiState.loadingCompatibleModels,
-                        onAction = { viewModel.refreshCompatibleModelCatalog(forceRefresh = true) },
+                        style = AppButtonStyle.Secondary,
+                    )
+                } else if (selectedCategory == PackCategory.Maps) {
+                    AppButton(
+                        text = "Upload map",
+                        onClick = {
+                            pendingCatalogUploadType = PackUploadType.Maps
+                            catalogPicker.launch(arrayOf("*/*"))
+                        },
+                        style = AppButtonStyle.Secondary,
                     )
                 }
-                item {
-                    HardwareBenchmarkCard(
-                        hardwareProfile = uiState.hardwareProfile,
-                        textModels = benchmarkTextModels,
-                        visionModels = benchmarkVisionModels,
-                        onOpenModel = viewModel::openCompatibleModelDetail,
-                    )
-                }
-                item {
-                    AppTextField(
-                        value = uiState.compatibleModelQuery,
-                        onValueChange = viewModel::updateCompatibleModelQuery,
-                        label = "Search compatible models",
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        PrimaryButton(
-                            text = "Search Compatible Models",
-                            onClick = viewModel::searchCompatibleModelCatalog,
+            }
+        }
+        if (selectedCategory == PackCategory.Llm) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    LlmCatalogSource.entries.forEach { source ->
+                        CategoryPill(
                             modifier = Modifier.weight(1f),
-                            enabled = !uiState.loadingCompatibleModels,
-                        )
-                        PrimaryButton(
-                            text = "Reset Search",
-                            onClick = viewModel::clearCompatibleModelQuery,
-                            modifier = Modifier.weight(1f),
-                            enabled = !uiState.loadingCompatibleModels,
+                            label = source.label,
+                            selected = llmCatalogSource == source,
+                            onClick = { llmCatalogSource = source },
                         )
                     }
                 }
-                item {
-                    ModelFilterSection(
-                        selectedModality = selectedModelModality,
-                        onSelectModality = { selectedModelModality = it },
-                        selectedFamily = selectedFamily,
-                        onSelectFamily = { selectedFamily = it },
-                        familyOptions = listOf("All") + uiState.compatibleModels
-                            .map(CompatibleModelSummary::modelFamily)
-                            .distinct()
-                            .sorted(),
-                        selectedSizeTier = selectedSizeTier,
-                        onSelectSizeTier = { selectedSizeTier = it },
-                        sizeOptions = listOf("All") + ModelSizeTier.entries.map(ModelSizeTier::label),
-                        selectedQuantization = selectedQuantization,
-                        onSelectQuantization = { selectedQuantization = it },
-                        quantizationOptions = listOf("All") + uiState.compatibleModels
-                            .flatMap { model -> model.compatibleFiles.map(CompatibleModelFile::quantization) }
-                            .distinct()
-                            .sorted(),
-                        selectedLicense = selectedLicense,
-                        onSelectLicense = { selectedLicense = it },
-                        licenseOptions = listOf("All") + uiState.compatibleModels
-                            .map(CompatibleModelSummary::license)
-                            .filter(String::isNotBlank)
-                            .distinct()
-                            .sorted(),
-                        recommendedOnly = recommendedOnly,
-                        onToggleRecommended = { recommendedOnly = !recommendedOnly },
-                        installedOnly = installedOnly,
-                        onToggleInstalled = { installedOnly = !installedOnly },
-                        selectedSort = selectedSort,
-                        onSelectSort = { selectedSort = it },
+            }
+        }
+
+        val storePacks = uiState.storePacks.filter { it.category == selectedCategory }
+        val storeState = catalogContentState(
+            loading = uiState.loadingStoreCatalog,
+            error = uiState.catalogError.takeIf { uiState.storePacks.isEmpty() },
+            itemCount = storePacks.size,
+        )
+        val summaryState = if (selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.HuggingFace) {
+            catalogContentState(
+                loading = uiState.loadingCompatibleModels,
+                error = uiState.catalogError,
+                itemCount = benchmarkCatalog.size,
+            )
+        } else {
+            storeState
+        }
+        if (catalogSummaryVisible(summaryState)) item {
+            when {
+                selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.Published -> {
+                    PackCard(
+                        title = "Models",
+                        subtitle = "Choose an Assistant model, or add an image model to let it understand photos.",
+                        metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)",
+                        footer = buildString {
+                            publishedChatStorePacks.take(3).takeIf { it.isNotEmpty() }?.let { packs ->
+                                append("Chat quick picks: ")
+                                append(packs.joinToString { it.title })
+                            }
+                            publishedVisionSupportPacks.take(3).takeIf { it.isNotEmpty() }?.let { packs ->
+                                if (isNotBlank()) append('\n')
+                                append("Vision quick picks: ")
+                                append(packs.joinToString { it.title })
+                            }
+                        }.ifBlank { null },
                     )
                 }
-                if (!uiState.loadingCompatibleModels && compatibleModels.isEmpty()) {
+
+                selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.HuggingFace -> {
+                    PackCard(
+                        title = "Compatibility-ranked search",
+                        subtitle = "Browse alternative text and vision repos filtered to what this device can realistically download and run.",
+                        metadata = "${compatibleModels.size} currently visible result(s) | ${benchmarkCatalog.size} benchmarked compatible model(s)",
+                        footer = buildString {
+                            benchmarkTextModels.takeIf { it.isNotEmpty() }?.let { models ->
+                                append("Text quick picks: ")
+                                append(models.joinToString { it.displayName })
+                            }
+                            benchmarkVisionModels.takeIf { it.isNotEmpty() }?.let { models ->
+                                if (isNotBlank()) append('\n')
+                                append("Vision quick picks: ")
+                                append(models.joinToString { it.displayName })
+                            }
+                        }.ifBlank { null },
+                    )
+                }
+
+                selectedCategory == PackCategory.KnowledgeVault -> {
+                    PackCard(
+                        title = "Knowledge packs",
+                        subtitle = "Published sources open a second-step selector so users can choose among multiple `.zim` archives before any download starts.",
+                        metadata = "${knowledgeVaultCatalogPacks.size} source catalog(s) | ${uiState.packs.count { it.category == PackCategory.KnowledgeVault }} installed knowledge pack(s)",
+                        footer = "The Wikipedia source exposes mini, medicine, and larger archive variants when those builds are published.",
+                    )
+                }
+
+                selectedCategory == PackCategory.Maps -> {
+                    PackCard(
+                        title = "Offline maps",
+                        subtitle = "Use direct published packages for fixed overlays or open an external catalog to choose country versus province or state scope before creating a download job.",
+                        metadata = "${mapCatalogPacks.size} published map source(s) | ${uiState.generatedMapJobs.size} generated job(s)",
+                        footer = "North America catalogs expose province and state splits; other regions stay published as country overlays.",
+                    )
+                }
+            }
+        }
+        val renderPackageStoreCard: @Composable (PackStoreSummary) -> Unit = { storePack ->
+            val isDirectDownload = storePack.deliveryMode == PackStoreDeliveryMode.DirectDownload
+            PackageStoreCard(
+                pack = storePack,
+                installed = isDirectDownload && uiState.packs.any { it.id == storePack.id },
+                downloading = isDirectDownload && storePack.id in uiState.downloadingPackIds,
+                downloadProgress = if (isDirectDownload) uiState.downloadProgressByPackId[storePack.id] else null,
+                actionText = when {
+                    storePack.deliveryMode == PackStoreDeliveryMode.ExternalCatalog &&
+                        storePack.category == PackCategory.Maps -> "Build Download Job"
+                    storePack.deliveryMode == PackStoreDeliveryMode.ExternalCatalog &&
+                        storePack.category == PackCategory.KnowledgeVault -> "Browse ZIM Catalog"
+                    uiState.packs.any { it.id == storePack.id } -> "Installed"
+                    storePack.id in uiState.downloadingPackIds -> "Downloading"
+                    else -> "Download from Package Store"
+                },
+                actionEnabled = when (storePack.deliveryMode) {
+                    PackStoreDeliveryMode.DirectDownload ->
+                        storePack.id !in uiState.downloadingPackIds && uiState.packs.none { it.id == storePack.id }
+                    PackStoreDeliveryMode.ExternalCatalog -> true
+                },
+                onPrimaryAction = {
+                    when (storePack.deliveryMode) {
+                        PackStoreDeliveryMode.DirectDownload -> viewModel.downloadStorePack(storePack.id)
+                        PackStoreDeliveryMode.ExternalCatalog -> when (storePack.category) {
+                            PackCategory.Maps -> viewModel.openMapSourceSelector(storePack.id)
+                            PackCategory.KnowledgeVault -> viewModel.openKnowledgeVaultSourceSelector(storePack.id)
+                            PackCategory.Llm -> Unit
+                        }
+                    }
+                },
+            )
+        }
+        if (selectedCategory == PackCategory.Maps && uiState.generatedMapJobs.isNotEmpty()) {
+            item {
+                PackCard(
+                    title = "Maps",
+                    subtitle = "Country and province/state boundary overlays prepared from the remote source catalog.",
+                    metadata = "${uiState.generatedMapJobs.size} generated job(s) ready.",
+                )
+            }
+            items(uiState.generatedMapJobs, key = { it.packId }) { job ->
+                GeneratedMapJobCard(
+                    job = job,
+                    installed = uiState.packs.any { it.id == job.packId },
+                    downloading = job.packId in uiState.downloadingPackIds,
+                    downloadProgress = uiState.downloadProgressByPackId[job.packId] ?: 0f,
+                    onDownload = { viewModel.downloadGeneratedMapJob(job.packId) },
+                    onCancelDownload = { viewModel.cancelDownload(job.packId) },
+                    onDismiss = { viewModel.dismissGeneratedMapJob(job.packId) },
+                )
+            }
+        }
+        if (selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.HuggingFace) {
+            item {
+                PackCard(
+                    title = "Available models",
+                    subtitle = "Curated from Hugging Face and filtered to models this app can realistically install and use.",
+                    metadata = if (uiState.loadingCompatibleModels) {
+                        "Refreshing compatible model catalog..."
+                    } else if (uiState.compatibleModelQuery.isNotBlank()) {
+                        "${uiState.compatibleModels.size} compatible result(s) for \"${uiState.compatibleModelQuery}\"."
+                    } else {
+                        "${uiState.compatibleModels.size} compatible model repo(s) available."
+                    },
+                    actionText = if (uiState.loadingCompatibleModels) "Refreshing Models" else "Refresh Models",
+                    actionEnabled = !uiState.loadingCompatibleModels,
+                    onAction = { viewModel.refreshCompatibleModelCatalog(forceRefresh = true) },
+                )
+            }
+            item {
+                HardwareBenchmarkCard(
+                    hardwareProfile = uiState.hardwareProfile,
+                    textModels = benchmarkTextModels,
+                    visionModels = benchmarkVisionModels,
+                    onOpenModel = viewModel::openCompatibleModelDetail,
+                )
+            }
+            item {
+                AppTextField(
+                    value = uiState.compatibleModelQuery,
+                    onValueChange = viewModel::updateCompatibleModelQuery,
+                    label = "Search compatible models",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    AppButton(
+                        text = "Search Compatible Models",
+                        onClick = viewModel::searchCompatibleModelCatalog,
+                        modifier = Modifier.weight(1f),
+                        enabled = !uiState.loadingCompatibleModels,
+                    )
+                    AppButton(
+                        text = "Reset Search",
+                        onClick = viewModel::clearCompatibleModelQuery,
+                        style = AppButtonStyle.Secondary,
+                        modifier = Modifier.weight(1f),
+                        enabled = !uiState.loadingCompatibleModels,
+                    )
+                }
+            }
+            item {
+                ModelFilterSection(
+                    selectedModality = selectedModelModality,
+                    onSelectModality = { selectedModelModality = it },
+                    selectedFamily = selectedFamily,
+                    onSelectFamily = { selectedFamily = it },
+                    familyOptions = listOf("All") + uiState.compatibleModels
+                        .map(CompatibleModelSummary::modelFamily)
+                        .distinct()
+                        .sorted(),
+                    selectedSizeTier = selectedSizeTier,
+                    onSelectSizeTier = { selectedSizeTier = it },
+                    sizeOptions = listOf("All") + ModelSizeTier.entries.map(ModelSizeTier::label),
+                    selectedQuantization = selectedQuantization,
+                    onSelectQuantization = { selectedQuantization = it },
+                    quantizationOptions = listOf("All") + uiState.compatibleModels
+                        .flatMap { model -> model.compatibleFiles.map(CompatibleModelFile::quantization) }
+                        .distinct()
+                        .sorted(),
+                    selectedLicense = selectedLicense,
+                    onSelectLicense = { selectedLicense = it },
+                    licenseOptions = listOf("All") + uiState.compatibleModels
+                        .map(CompatibleModelSummary::license)
+                        .filter(String::isNotBlank)
+                        .distinct()
+                        .sorted(),
+                    recommendedOnly = recommendedOnly,
+                    onToggleRecommended = { recommendedOnly = !recommendedOnly },
+                    installedOnly = installedOnly,
+                    onToggleInstalled = { installedOnly = !installedOnly },
+                    selectedSort = selectedSort,
+                    onSelectSort = { selectedSort = it },
+                )
+            }
+            val compatibleState = catalogContentState(
+                loading = uiState.loadingCompatibleModels,
+                error = uiState.catalogError.takeIf { uiState.compatibleModels.isEmpty() },
+                itemCount = compatibleModels.size,
+            )
+            if (compatibleState != CatalogContentState.Ready) {
+                item {
+                    CatalogStateBlock(
+                        state = compatibleState,
+                        emptyMessage = if (uiState.compatibleModelQuery.isBlank()) {
+                            "No compatible models match these filters. Reset a filter to see more."
+                        } else {
+                            "No compatible models found for this search. Broaden the query or reset a filter."
+                        },
+                        errorMessage = uiState.catalogError ?: "Could not load compatible models.",
+                        onRetry = {
+                            viewModel.clearMessage()
+                            viewModel.refreshCompatibleModelCatalog(forceRefresh = true)
+                        },
+                    )
+                }
+                if (compatibleState == CatalogContentState.Empty &&
+                    uiState.compatibleModelQuery.isNotBlank() &&
+                    alternativeCompatibleModels.isNotEmpty()
+                ) {
                     item {
                         PackCard(
-                            title = "No compatible models found for this search",
-                            subtitle = "Broaden the query or reset one of the compatibility filters.",
-                            metadata = if (uiState.compatibleModelQuery.isBlank()) {
-                                "No compatible models survived the current filter combination."
-                            } else {
-                                "Hugging Face search returned no models that survive INSIGHT TERRA compatibility filtering."
+                            title = "Broader compatible alternatives",
+                            subtitle = alternativeCompatibleModels.take(3).joinToString("\n") { model ->
+                                "${model.displayName} | ${model.recommendationBadge}"
                             },
+                            metadata = "Top compatible fallback recommendations from the default compatible catalog.",
                         )
                     }
-                    if (uiState.compatibleModelQuery.isNotBlank() && alternativeCompatibleModels.isNotEmpty()) {
-                        item {
-                            PackCard(
-                                title = "Broader compatible alternatives",
-                                subtitle = alternativeCompatibleModels.take(3).joinToString("\n") { model ->
-                                    "${model.displayName} | ${model.recommendationBadge}"
-                                },
-                                metadata = "Top compatible fallback recommendations from the default compatible catalog.",
-                            )
-                        }
-                    }
-                } else {
-                    items(compatibleModels, key = { it.repoId }) { model ->
-                        CompatibleModelCard(
-                            model = model,
-                            installedPacks = uiState.packs,
-                            downloadingPackIds = uiState.downloadingPackIds,
-                            downloadProgressByPackId = uiState.downloadProgressByPackId,
-                            onOpenDetail = { viewModel.openCompatibleModelDetail(model.repoId) },
-                            onCancelDownload = viewModel::cancelDownload,
-                        )
-                    }
-                }
-            } else if (!uiState.loadingStoreCatalog && storePacks.isEmpty()) {
-                item {
-                    PackCard(
-                        title = selectedCategory.label,
-                        subtitle = "No remote packages are published in this section yet.",
-                        metadata = "Publish packages to the INSIGHT TERRA Package Store catalog and refresh this view.",
-                    )
-                }
-            } else if (selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.Published) {
-                item {
-                    PackCard(
-                        title = "Assistant models",
-                        subtitle = "Chat models and image models are listed separately so they are easy to compare.",
-                        metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)",
-                    )
-                }
-                if (publishedChatStorePacks.isNotEmpty()) {
-                    item {
-                        CatalogDropdownCard(
-                            title = "Alternative chat models",
-                            helperText = "Browse nano, mini, and small published chat models without rendering the full catalog at once.",
-                            selectedLabel = selectedPublishedChatPack?.let(::publishedPackDropdownLabel)
-                                ?: "No published chat models",
-                            options = publishedChatStorePacks.map { pack ->
-                                pack.id to publishedPackDropdownLabel(pack)
-                            },
-                            onSelect = { selectedPublishedChatPackId = it },
-                        )
-                    }
-                    selectedPublishedChatPack?.let { storePack ->
-                        item {
-                            renderPackageStoreCard(storePack)
-                        }
-                    }
-                }
-                if (publishedVisionSupportPacks.isNotEmpty()) {
-                    item {
-                        CatalogDropdownCard(
-                            title = "Alternative vision support",
-                            helperText = "Choose among mini, nano, and small image-support stacks. SmolVLM stays the default first pick when it is published.",
-                            selectedLabel = selectedPublishedVisionPack?.let(::publishedPackDropdownLabel)
-                                ?: "No published vision support models",
-                            options = publishedVisionSupportPacks.map { pack ->
-                                pack.id to publishedPackDropdownLabel(pack)
-                            },
-                            onSelect = { selectedPublishedVisionPackId = it },
-                        )
-                    }
-                    selectedPublishedVisionPack?.let { storePack ->
-                        item {
-                            renderPackageStoreCard(storePack)
-                        }
-                    }
-                }
-            } else if (selectedCategory == PackCategory.KnowledgeVault) {
-                val sortedKnowledgeVaultPacks = storePacks.sortedWith(
-                    compareByDescending<PackStoreSummary> { isWikipediaCatalogPack(it) }
-                        .thenBy { it.title },
-                )
-                item {
-                    PackCard(
-                        title = "Knowledge Vault sources",
-                        subtitle = "Choose among multiple `.zim` archives from published source catalogs. The Wikipedia source opens a selector with the available mini, medicine, and other archive variants before download.",
-                        metadata = "${sortedKnowledgeVaultPacks.size} catalog source(s) available.",
-                    )
-                }
-                items(sortedKnowledgeVaultPacks) { storePack ->
-                    renderPackageStoreCard(storePack)
                 }
             } else {
-                items(storePacks) { storePack ->
-                    renderPackageStoreCard(storePack)
+                items(compatibleModels, key = { it.repoId }) { model ->
+                    CompatibleModelCard(
+                        model = model,
+                        installedPacks = uiState.packs,
+                        downloadingPackIds = uiState.downloadingPackIds,
+                        downloadProgressByPackId = uiState.downloadProgressByPackId,
+                        onOpenDetail = { viewModel.openCompatibleModelDetail(model.repoId) },
+                        onCancelDownload = viewModel::cancelDownload,
+                    )
                 }
+            }
+        } else if (storeState != CatalogContentState.Ready) {
+            item {
+                CatalogStateBlock(
+                    state = storeState,
+                    emptyMessage = "No packages are published in this section yet.",
+                    errorMessage = uiState.catalogError ?: "Could not load the package catalog.",
+                    onRetry = {
+                        viewModel.clearMessage()
+                        viewModel.refreshStoreCatalog()
+                    },
+                )
+            }
+        } else if (selectedCategory == PackCategory.Llm && llmCatalogSource == LlmCatalogSource.Published) {
+            item {
+                PackCard(
+                    title = "Assistant models",
+                    subtitle = "Assistant models and image models are listed separately.",
+                    metadata = "${publishedChatStorePacks.size} chat model(s) | ${publishedVisionSupportPacks.size} vision support model(s)",
+                )
+            }
+            if (publishedChatStorePacks.isNotEmpty()) {
+                item {
+                    CatalogDropdownCard(
+                        title = "Alternative chat models",
+                        helperText = "Browse nano, mini, and small published chat models without rendering the full catalog at once.",
+                        selectedLabel = selectedPublishedChatPack?.let(::publishedPackDropdownLabel)
+                            ?: "No published chat models",
+                        options = publishedChatStorePacks.map { pack ->
+                            pack.id to publishedPackDropdownLabel(pack)
+                        },
+                        onSelect = { selectedPublishedChatPackId = it },
+                    )
+                }
+                selectedPublishedChatPack?.let { storePack ->
+                    item {
+                        renderPackageStoreCard(storePack)
+                    }
+                }
+            }
+            if (publishedVisionSupportPacks.isNotEmpty()) {
+                item {
+                    CatalogDropdownCard(
+                        title = "Alternative vision support",
+                        helperText = "Choose among mini, nano, and small image-support stacks. SmolVLM stays the default first pick when it is published.",
+                        selectedLabel = selectedPublishedVisionPack?.let(::publishedPackDropdownLabel)
+                            ?: "No published vision support models",
+                        options = publishedVisionSupportPacks.map { pack ->
+                            pack.id to publishedPackDropdownLabel(pack)
+                        },
+                        onSelect = { selectedPublishedVisionPackId = it },
+                    )
+                }
+                selectedPublishedVisionPack?.let { storePack ->
+                    item {
+                        renderPackageStoreCard(storePack)
+                    }
+                }
+            }
+        } else if (selectedCategory == PackCategory.KnowledgeVault) {
+            val sortedKnowledgeVaultPacks = storePacks.sortedWith(
+                compareByDescending<PackStoreSummary> { isWikipediaCatalogPack(it) }
+                    .thenBy { it.title },
+            )
+            item {
+                PackCard(
+                    title = "Knowledge Vault sources",
+                    subtitle = "Choose among multiple `.zim` archives from published source catalogs. The Wikipedia source opens a selector with the available mini, medicine, and other archive variants before download.",
+                    metadata = "${sortedKnowledgeVaultPacks.size} catalog source(s) available.",
+                )
+            }
+            items(sortedKnowledgeVaultPacks) { storePack ->
+                renderPackageStoreCard(storePack)
+            }
+        } else {
+            items(storePacks) { storePack ->
+                renderPackageStoreCard(storePack)
             }
         }
     }
@@ -2095,121 +2151,6 @@ internal fun buildProvisioningReviewSummary(
 }
 
 @Composable
-private fun HardwareTelemetry(
-    hardwareProfile: HardwareProfile?,
-    onRefresh: () -> Unit,
-) {
-    val spacing = LocalSpacing.current
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(24.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            Text(
-                text = "PACKAGE MANAGER",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            if (hardwareProfile == null) {
-                Text(text = "Checking your device...", style = MaterialTheme.typography.bodyLarge)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                    TelemetryCell(
-                        modifier = Modifier.weight(1f),
-                        label = "DEVICE STATUS",
-                        value = hardwareProfile.tier.label.uppercase(),
-                    )
-                    TelemetryCell(
-                        modifier = Modifier.weight(1f),
-                        label = "STORAGE LINK",
-                        value = hardwareProfile.freeStorageGb.toReadableStat(),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                    TelemetryCell(
-                        modifier = Modifier.weight(1f),
-                        label = "COMPUTE CORE",
-                        value = "${hardwareProfile.cpuCores} CORE",
-                    )
-                    TelemetryCell(
-                        modifier = Modifier.weight(1f),
-                        label = "ABI",
-                        value = hardwareProfile.primaryAbi,
-                    )
-                }
-            }
-            PrimaryButton(
-                text = "Refresh Capability Check",
-                onClick = onRefresh,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProvisioningReviewCard(
-    hardwareProfile: HardwareProfile?,
-    installedPacks: List<PackSummary>,
-    onRefreshHardware: () -> Unit,
-) {
-    val summary = buildProvisioningReviewSummary(
-        hardwareProfile = hardwareProfile,
-        installedPacks = installedPacks,
-    )
-    PackCard(
-        title = "Review and install",
-        subtitle = "Compare installed items with your device hardware before adding more packages.",
-        metadata = "${summary.readinessLabel} | ${summary.metadataLine}",
-        footer = buildString {
-            appendLine("Asset manifest")
-            summary.manifestLines.forEach(::appendLine)
-            appendLine()
-            appendLine("System status")
-            summary.statusLines.forEach(::appendLine)
-            appendLine()
-            append(summary.nextStep)
-        }.trim(),
-        actionText = "Refresh Device Review",
-        onAction = onRefreshHardware,
-    )
-}
-
-@Composable
-private fun TelemetryCell(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(18.dp),
-            )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Black,
-        )
-    }
-}
-
-@Composable
 private fun CategoryPill(
     label: String,
     selected: Boolean,
@@ -2218,19 +2159,103 @@ private fun CategoryPill(
 ) {
     Box(
         modifier = modifier
-            .background(
-                color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(18.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 12.dp),
+            .heightIn(min = 48.dp)
+            .background(if (selected) AppRaised else Color.Transparent, MaterialTheme.shapes.medium)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) AppAccent else AppTextSecondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+private fun PackCategory.displayLabel(): String = when (this) {
+    PackCategory.Llm -> "Models"
+    PackCategory.Maps -> "Maps"
+    PackCategory.KnowledgeVault -> "Knowledge"
+}
+
+@Composable
+private fun CategoryTabs(
+    selected: PackCategory,
+    onSelect: (PackCategory) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PackCategory.entries.forEach { category ->
+            CategoryPill(
+                modifier = Modifier.weight(1f),
+                label = category.displayLabel(),
+                selected = selected == category,
+                onClick = { onSelect(category) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeviceCheckRow(
+    hardwareProfile: HardwareProfile?,
+    onRefresh: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = hardwareProfile?.let { "${it.tier.label} device | ${it.freeStorageGb.toReadableStat()} free" }
+                ?: "Checking your device...",
+            style = MaterialTheme.typography.bodyMedium,
+            color = AppTextSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        AppButton(
+            text = "Refresh Capability Check",
+            onClick = onRefresh,
+            style = AppButtonStyle.Text,
+        )
+    }
+}
+
+@Composable
+private fun CatalogStateBlock(
+    state: CatalogContentState,
+    emptyMessage: String,
+    errorMessage: String,
+    onRetry: () -> Unit,
+) {
+    when (state) {
+        CatalogContentState.Loading -> AppLoadingState()
+        CatalogContentState.Empty -> AppEmptyState(message = emptyMessage)
+        CatalogContentState.Error -> AppErrorState(message = errorMessage, onRetry = onRetry)
+        CatalogContentState.Ready -> Unit
+    }
+}
+
+@Composable
+private fun PackPanel(
+    modifier: Modifier = Modifier,
+    container: Color = AppSurface,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(container, MaterialTheme.shapes.large)
+            .border(1.dp, AppBorder, MaterialTheme.shapes.large)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
 }
 
 @Composable
@@ -2238,23 +2263,8 @@ private fun PackUploadRow(
     type: PackUploadType,
     onClick: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(20.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(text = type.label, style = MaterialTheme.typography.titleLarge)
-        Text(
-            text = type.description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    AppSection {
+        AppRow(title = type.label, summary = type.description, onClick = onClick)
     }
 }
 
@@ -2266,57 +2276,43 @@ private fun CatalogDropdownCard(
     options: List<Pair<String, String>>,
     onSelect: (String) -> Unit,
 ) {
-    val spacing = LocalSpacing.current
     var expanded by rememberSaveable(title) { mutableStateOf(false) }
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shape = RoundedCornerShape(18.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
+    PackPanel {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = AppText,
+        )
+        Text(
+            text = helperText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = AppTextSecondary,
+        )
+        Box(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                text = selectedLabel,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .background(AppRaised, MaterialTheme.shapes.medium)
+                    .clickable(role = Role.DropdownList) { expanded = true }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                color = AppText,
             )
-            Text(
-                text = helperText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { expanded = true },
-                ) {
-                    Text(
-                        text = selectedLabel,
-                        modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                options.forEach { (id, label) ->
+                    DropdownMenuItem(
+                        text = { Text(text = label) },
+                        onClick = {
+                            expanded = false
+                            onSelect(id)
+                        },
                     )
-                }
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                ) {
-                    options.forEach { (id, label) ->
-                        DropdownMenuItem(
-                            text = { Text(text = label) },
-                            onClick = {
-                                expanded = false
-                                onSelect(id)
-                            },
-                        )
-                    }
                 }
             }
         }
@@ -2332,60 +2328,43 @@ private fun PackCard(
     progress: Float? = null,
     actionText: String? = null,
     actionEnabled: Boolean = true,
+    actionStyle: AppButtonStyle = AppButtonStyle.Secondary,
     onAction: (() -> Unit)? = null,
 ) {
-    val spacing = LocalSpacing.current
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shape = RoundedCornerShape(18.dp),
-    ) {
-        Box(
-            modifier = Modifier.background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-                    ),
-                ),
-            ),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                Text(text = title, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = metadata,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-                footer?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                progress?.let { activeProgress ->
-                    DownloadProgressStrip(progress = activeProgress)
-                }
-                if (!actionText.isNullOrBlank() && onAction != null) {
-                    PrimaryButton(
-                        text = actionText,
-                        onClick = onAction,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = actionEnabled,
-                    )
-                }
-            }
+    PackPanel {
+        Text(text = title, style = MaterialTheme.typography.titleMedium, color = AppText)
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTextSecondary,
+            )
+        }
+        if (metadata.isNotBlank()) {
+            Text(
+                text = metadata,
+                style = MaterialTheme.typography.labelMedium,
+                color = AppTextSecondary,
+            )
+        }
+        footer?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTextSecondary,
+            )
+        }
+        progress?.let { activeProgress ->
+            DownloadProgressStrip(progress = activeProgress)
+        }
+        if (!actionText.isNullOrBlank() && onAction != null) {
+            AppButton(
+                text = actionText,
+                onClick = onAction,
+                style = actionStyle,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = actionEnabled,
+            )
         }
     }
 }
@@ -2400,97 +2379,72 @@ private fun PackageStoreCard(
     actionEnabled: Boolean,
     onPrimaryAction: () -> Unit,
 ) {
-    val spacing = LocalSpacing.current
     val wikipediaTile = isWikipediaCatalogPack(pack)
     val categoryIcon = packageStoreIcon(pack)
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shape = RoundedCornerShape(22.dp),
-    ) {
-        Box(
-            modifier = Modifier.background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.64f),
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-                    ),
-                ),
-            ),
+    PackPanel {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (wikipediaTile) {
+                Image(
+                    painter = painterResource(id = R.drawable.wikipedia_logo),
+                    contentDescription = "Wikipedia logo",
+                    modifier = Modifier.size(44.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            } else {
+                Icon(
+                    imageVector = categoryIcon,
+                    contentDescription = pack.category.displayLabel(),
+                    modifier = Modifier.size(24.dp),
+                    tint = AppTextSecondary,
+                )
+            }
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                    if (wikipediaTile) {
-                        Image(
-                            painter = painterResource(id = R.drawable.wikipedia_logo),
-                            contentDescription = "Wikipedia logo",
-                            modifier = Modifier.size(44.dp),
-                            contentScale = ContentScale.Fit,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = categoryIcon,
-                            contentDescription = pack.category.label,
-                            modifier = Modifier.size(24.dp),
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        Text(
-                            text = pack.category.label.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(text = pack.title, style = MaterialTheme.typography.headlineSmall)
-                        if (wikipediaTile) {
-                            Text(
-                                text = "Wikipedia catalog",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.secondary,
-                            )
-                        }
-                    }
-                }
+                Text(text = pack.title, style = MaterialTheme.typography.titleMedium, color = AppText)
                 Text(
-                    text = pack.description,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "${pack.fileName} | ${formatStoreSize(pack.sizeBytes)} | ${pack.formatSpec}",
+                    text = if (wikipediaTile) "Wikipedia catalog" else pack.category.displayLabel(),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-                Text(
-                    text = "Provider ${pack.providerLabel} | Fit ${pack.hardwareFit} | Tags ${pack.tags.joinToString()}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (downloading) {
-                    DownloadProgressStrip(progress = downloadProgress ?: 0f)
-                }
-                PrimaryButton(
-                    text = if (installed && pack.deliveryMode == PackStoreDeliveryMode.DirectDownload) {
-                        "Installed"
-                    } else if (downloading && pack.deliveryMode == PackStoreDeliveryMode.DirectDownload) {
-                        "Downloading"
-                    } else {
-                        actionText
-                    },
-                    onClick = onPrimaryAction,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = actionEnabled,
+                    color = AppTextSecondary,
                 )
             }
         }
+        Text(
+            text = pack.description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = AppTextSecondary,
+        )
+        Text(
+            text = "${pack.fileName} | ${formatStoreSize(pack.sizeBytes)} | ${pack.formatSpec}",
+            style = MaterialTheme.typography.labelMedium,
+            color = AppTextSecondary,
+        )
+        Text(
+            text = "Provider ${pack.providerLabel} | Fit ${pack.hardwareFit} | Tags ${pack.tags.joinToString()}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = AppTextSecondary,
+        )
+        if (downloading) {
+            DownloadProgressStrip(progress = downloadProgress ?: 0f)
+        }
+        AppButton(
+            text = if (installed && pack.deliveryMode == PackStoreDeliveryMode.DirectDownload) {
+                "Installed"
+            } else if (downloading && pack.deliveryMode == PackStoreDeliveryMode.DirectDownload) {
+                "Downloading"
+            } else {
+                actionText
+            },
+            onClick = onPrimaryAction,
+            style = AppButtonStyle.Secondary,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = actionEnabled,
+        )
     }
 }
 
@@ -2502,20 +2456,24 @@ private fun DownloadProgressStrip(progress: Float) {
         Text(
             text = if (indeterminate) "Downloading..." else "Download ${(clampedProgress * 100f).toInt()}%",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.secondary,
+            color = AppTextSecondary,
         )
         if (indeterminate) {
             LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(999.dp)),
+                    .clip(MaterialTheme.shapes.small),
+                color = AppAccent,
+                trackColor = AppRaised,
             )
         } else {
             LinearProgressIndicator(
                 progress = { clampedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(999.dp)),
+                    .clip(MaterialTheme.shapes.small),
+                color = AppAccent,
+                trackColor = AppRaised,
             )
         }
     }
@@ -2531,80 +2489,32 @@ private fun GeneratedMapJobCard(
     onCancelDownload: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    PackCard(
-        title = job.title,
-        subtitle = job.description,
-        metadata = "${job.fileName} | ${formatStoreSize(job.sizeBytes)} | ${job.formatSpec}",
-        footer = buildString {
-            append("Provider ${job.providerLabel} | Tags ${job.tags.joinToString()}")
-            if (job.warning.isNotBlank()) {
-                append("\n")
-                append(job.warning)
-            }
-        },
-        actionText = when {
-            installed -> "Installed Locally"
-            downloading -> "Downloading"
-            else -> "Download Boundary Overlay"
-        },
-        progress = if (downloading) downloadProgress else null,
-        actionEnabled = !installed && !downloading,
-        onAction = onDownload,
-    )
-    Text(
-        text = if (downloading) "Cancel Download" else "Dismiss Job",
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.secondary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = LocalSpacing.current.md)
-            .clickable(onClick = if (downloading) onCancelDownload else onDismiss),
-    )
-}
-
-@Composable
-private fun MapSourceOptionCard(
-    option: MapSourceOptionSummary,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val spacing = LocalSpacing.current
-
-    Surface(
-        color = if (selected) {
-            MaterialTheme.colorScheme.surface
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        },
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            Text(text = option.title, style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = "${option.regionLabel} | ${formatStoreSize(option.sizeBytes)} | ${option.formatSpec}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary,
-            )
-            Text(
-                text = option.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (option.warning.isNotBlank()) {
-                Text(
-                    text = option.warning,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PackCard(
+            title = job.title,
+            subtitle = job.description,
+            metadata = "${job.fileName} | ${formatStoreSize(job.sizeBytes)} | ${job.formatSpec}",
+            footer = buildString {
+                append("Provider ${job.providerLabel} | Tags ${job.tags.joinToString()}")
+                if (job.warning.isNotBlank()) {
+                    append("\n")
+                    append(job.warning)
+                }
+            },
+            actionText = when {
+                installed -> "Installed Locally"
+                downloading -> "Downloading"
+                else -> "Download Boundary Overlay"
+            },
+            progress = if (downloading) downloadProgress else null,
+            actionEnabled = !installed && !downloading,
+            onAction = onDownload,
+        )
+        AppButton(
+            text = if (downloading) "Cancel Download" else "Dismiss Job",
+            onClick = if (downloading) onCancelDownload else onDismiss,
+            style = AppButtonStyle.Text,
+        )
     }
 }
 
@@ -2657,125 +2567,6 @@ internal fun knowledgeVaultOptionDropdownLabel(option: KnowledgeVaultSourceOptio
     append(option.title)
     append(" | ")
     append(formatStoreSize(option.sizeBytes))
-}
-
-@Composable
-private fun MapSourceGroupCard(
-    label: String,
-    summary: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val spacing = LocalSpacing.current
-
-    Surface(
-        color = if (selected) {
-            MaterialTheme.colorScheme.surface
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        },
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            Text(text = label, style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun KnowledgeVaultSourceOptionCard(
-    option: KnowledgeVaultSourceOptionSummary,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val spacing = LocalSpacing.current
-
-    Surface(
-        color = if (selected) {
-            MaterialTheme.colorScheme.surface
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        },
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.wikipedia_logo),
-                contentDescription = "Wikipedia logo",
-                modifier = Modifier.size(36.dp),
-                contentScale = ContentScale.Fit,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                Text(text = option.title, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    text = "${option.languageLabel} | ${formatStoreSize(option.sizeBytes)} | ${option.formatSpec}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-                Text(
-                    text = option.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (option.warning.isNotBlank()) {
-                    Text(
-                        text = option.warning,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun InsightMessageCard(
-    message: String,
-    onDismiss: () -> Unit,
-) {
-    val spacing = LocalSpacing.current
-
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
-        ) {
-            Text(text = message, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = "Dismiss",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.clickable(onClick = onDismiss),
-            )
-        }
-    }
 }
 
 private fun formatStoreSize(sizeBytes: Long): String = if (sizeBytes > 0L) {
@@ -2861,31 +2652,35 @@ private fun HardwareBenchmarkCard(
         return
     }
 
-    PackCard(
-        title = "Hardware benchmark",
-        subtitle = "Capability output feeding Hugging Face model recommendation and ranking.",
-        metadata = "${hardwareProfile.tier.label.uppercase()} | RAM ${hardwareProfile.totalRamGb.toReadableStat()} | Free storage ${hardwareProfile.freeStorageGb.toReadableStat()} | ABI ${hardwareProfile.primaryAbi}",
-        footer = buildString {
-            append("Recommended text models:\n")
-            append(textModels.joinToString("\n") { "${it.displayName} | ${it.recommendationBadge}" })
-            append("\n\nRecommended vision models:\n")
-            append(visionModels.joinToString("\n") { "${it.displayName} | ${it.recommendationBadge}" })
-        },
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.sm)) {
-        textModels.firstOrNull()?.let { model ->
-            PrimaryButton(
-                text = "Open Text Recommendation",
-                onClick = { onOpenModel(model.repoId) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        visionModels.firstOrNull()?.let { model ->
-            PrimaryButton(
-                text = "Open Vision Recommendation",
-                onClick = { onOpenModel(model.repoId) },
-                modifier = Modifier.weight(1f),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PackCard(
+            title = "Hardware benchmark",
+            subtitle = "Capability output feeding Hugging Face model recommendation and ranking.",
+            metadata = "${hardwareProfile.tier.label} | RAM ${hardwareProfile.totalRamGb.toReadableStat()} | Free storage ${hardwareProfile.freeStorageGb.toReadableStat()} | ABI ${hardwareProfile.primaryAbi}",
+            footer = buildString {
+                append("Recommended text models:\n")
+                append(textModels.joinToString("\n") { "${it.displayName} | ${it.recommendationBadge}" })
+                append("\n\nRecommended vision models:\n")
+                append(visionModels.joinToString("\n") { "${it.displayName} | ${it.recommendationBadge}" })
+            },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.sm)) {
+            textModels.firstOrNull()?.let { model ->
+                AppButton(
+                    text = "Open Text Recommendation",
+                    onClick = { onOpenModel(model.repoId) },
+                    style = AppButtonStyle.Secondary,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            visionModels.firstOrNull()?.let { model ->
+                AppButton(
+                    text = "Open Vision Recommendation",
+                    onClick = { onOpenModel(model.repoId) },
+                    style = AppButtonStyle.Secondary,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -2915,75 +2710,66 @@ private fun ModelFilterSection(
 ) {
     val spacing = LocalSpacing.current
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(22.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            Text(
-                text = "Compatible model filters",
-                style = MaterialTheme.typography.titleLarge,
+    PackPanel {
+        Text(
+            text = "Compatible model filters",
+            style = MaterialTheme.typography.titleMedium,
+            color = AppText,
+        )
+        FilterPillRow(
+            label = "Modality",
+            options = ModelModality.entries.map(ModelModality::label),
+            selected = selectedModality.label,
+            onSelect = { label ->
+                ModelModality.entries.firstOrNull { it.label == label }?.let(onSelectModality)
+            },
+        )
+        FilterPillRow(
+            label = "Family",
+            options = familyOptions,
+            selected = selectedFamily,
+            onSelect = onSelectFamily,
+        )
+        FilterPillRow(
+            label = "Size",
+            options = sizeOptions,
+            selected = selectedSizeTier,
+            onSelect = onSelectSizeTier,
+        )
+        FilterPillRow(
+            label = "Quantization",
+            options = quantizationOptions,
+            selected = selectedQuantization,
+            onSelect = onSelectQuantization,
+        )
+        FilterPillRow(
+            label = "License",
+            options = licenseOptions,
+            selected = selectedLicense,
+            onSelect = onSelectLicense,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            CategoryPill(
+                modifier = Modifier.weight(1f),
+                label = if (recommendedOnly) "Recommended only" else "All recommendations",
+                selected = recommendedOnly,
+                onClick = onToggleRecommended,
             )
-            FilterPillRow(
-                label = "Modality",
-                options = ModelModality.entries.map(ModelModality::label),
-                selected = selectedModality.label,
-                onSelect = { label ->
-                    ModelModality.entries.firstOrNull { it.label == label }?.let(onSelectModality)
-                },
-            )
-            FilterPillRow(
-                label = "Family",
-                options = familyOptions,
-                selected = selectedFamily,
-                onSelect = onSelectFamily,
-            )
-            FilterPillRow(
-                label = "Size",
-                options = sizeOptions,
-                selected = selectedSizeTier,
-                onSelect = onSelectSizeTier,
-            )
-            FilterPillRow(
-                label = "Quantization",
-                options = quantizationOptions,
-                selected = selectedQuantization,
-                onSelect = onSelectQuantization,
-            )
-            FilterPillRow(
-                label = "License",
-                options = licenseOptions,
-                selected = selectedLicense,
-                onSelect = onSelectLicense,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                CategoryPill(
-                    modifier = Modifier.weight(1f),
-                    label = if (recommendedOnly) "Recommended only" else "All recommendations",
-                    selected = recommendedOnly,
-                    onClick = onToggleRecommended,
-                )
-                CategoryPill(
-                    modifier = Modifier.weight(1f),
-                    label = if (installedOnly) "Installed only" else "All install states",
-                    selected = installedOnly,
-                    onClick = onToggleInstalled,
-                )
-            }
-            FilterPillRow(
-                label = "Sort",
-                options = ModelSortOption.entries.map(ModelSortOption::label),
-                selected = selectedSort.label,
-                onSelect = { label ->
-                    ModelSortOption.entries.firstOrNull { it.label == label }?.let(onSelectSort)
-                },
+            CategoryPill(
+                modifier = Modifier.weight(1f),
+                label = if (installedOnly) "Installed only" else "All install states",
+                selected = installedOnly,
+                onClick = onToggleInstalled,
             )
         }
+        FilterPillRow(
+            label = "Sort",
+            options = ModelSortOption.entries.map(ModelSortOption::label),
+            selected = selectedSort.label,
+            onSelect = { label ->
+                ModelSortOption.entries.firstOrNull { it.label == label }?.let(onSelectSort)
+            },
+        )
     }
 }
 
@@ -2994,17 +2780,15 @@ private fun FilterPillRow(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    val spacing = LocalSpacing.current
-
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = AppTextSecondary,
         )
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             options.forEach { option ->
                 CategoryPill(
@@ -3069,37 +2853,22 @@ private fun CompatibleModelFileCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val spacing = LocalSpacing.current
-
-    Surface(
-        color = if (selected) {
-            MaterialTheme.colorScheme.surface
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        },
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth(),
+    PackPanel(
+        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        container = if (selected) AppRaised else AppSurface,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            Text(text = file.fileName, style = MaterialTheme.typography.titleLarge)
+        Text(text = file.fileName, style = MaterialTheme.typography.titleMedium, color = AppText)
+        Text(
+            text = "${file.quantization} | ${file.totalDownloadSizeBytes.toReadableSize()} total",
+            style = MaterialTheme.typography.labelMedium,
+            color = AppTextSecondary,
+        )
+        if (file.auxiliaryParts.isNotEmpty()) {
             Text(
-                text = "${file.quantization} | ${file.totalDownloadSizeBytes.toReadableSize()} total",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary,
+                text = "Includes ${file.auxiliaryParts.joinToString { it.fileName }}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTextSecondary,
             )
-            if (file.auxiliaryParts.isNotEmpty()) {
-                Text(
-                    text = "Includes ${file.auxiliaryParts.joinToString { it.fileName }}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }

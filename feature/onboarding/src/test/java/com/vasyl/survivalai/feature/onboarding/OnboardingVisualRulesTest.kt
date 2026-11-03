@@ -21,22 +21,7 @@ class OnboardingVisualRulesTest {
         assertEquals(ReadableTextColor, progressSummaryTextColor())
     }
 
-    @Test
-    fun tierLabelUsesAtLeastSeventyPercentPrimaryText() {
-        assertEquals(ReadableTextColor.copy(alpha = 0.7f), tierLabelTextColor())
-    }
-
-    @Test
-    fun tierValueUsesPrimaryTextColor() {
-        assertEquals(ReadableTextColor, tierValueTextColor())
-    }
-
-    @Test
-    fun decorativeDividerHasEightDpSpacingFromText() {
-        assertEquals(8.dp, ProgressDividerVerticalPadding)
-    }
-
     private companion object {
-        val ReadableTextColor = Color(0xFFE8EDF2)
+        val ReadableTextColor = Color(0xFFE8F4F8)
     }
 }
