@@ -106,9 +106,14 @@ import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 @AndroidEntryPoint
@@ -200,16 +205,24 @@ class MainViewModel @Inject constructor(
     mapPackLifecycleManager: MapPackLifecycleManager,
     deviceCapabilityAnalyzer: DeviceCapabilityAnalyzer,
 ) : ViewModel() {
-    private val requiresChatModel: Boolean = runCatching {
-        deviceCapabilityAnalyzer.analyze().supportedModels
-            .any { model -> model.family == SupportedModelFamily.Chat }
-    }.getOrDefault(true)
+    // The capability scan is slow, so it runs off the main thread; until it answers, a chat model is required.
+    private val requiresChatModel: Flow<Boolean> = flow {
+        emit(
+            runCatching {
+                deviceCapabilityAnalyzer.analyze().supportedModels
+                    .any { model -> model.family == SupportedModelFamily.Chat }
+            }.getOrDefault(true),
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .onStart { emit(true) }
 
     val uiState: StateFlow<MainUiState> = combine(
         preferencesRepository.observePreferences(),
         agentRepository.observeActiveAgent(),
         mapPackLifecycleManager.observeCatalogState(),
-    ) { preferences, activeAgent, mapCatalog ->
+        requiresChatModel,
+    ) { preferences, activeAgent, mapCatalog, requiresChatModel ->
         val modelReady = activeAgent != null &&
             activeAgent.packLocalPath.isNotBlank() &&
             File(activeAgent.packLocalPath).exists()
@@ -223,7 +236,7 @@ class MainViewModel @Inject constructor(
             ),
             preferencesLoaded = true,
         )
-        }
+    }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
@@ -481,35 +494,35 @@ private fun SurvivalBottomBar(
                 fontScale = minOf(density.fontScale, BOTTOM_BAR_MAX_FONT_SCALE),
             ),
         ) {
-        NavigationBar(
-            containerColor = AppBackground,
-            contentColor = AppTextSecondary,
-            tonalElevation = 0.dp,
-        ) {
-            destinations.forEach { destination ->
-                NavigationBarItem(
-                    selected = destination.route == selectedTab,
-                    onClick = { onTabClick(destination.route) },
-                    icon = { Icon(imageVector = destination.icon, contentDescription = null) },
-                    label = {
-                        Text(
-                            text = destination.label,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    alwaysShowLabel = true,
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = AppAccent,
-                        selectedTextColor = AppAccent,
-                        unselectedIconColor = AppTextSecondary,
-                        unselectedTextColor = AppTextSecondary,
-                        indicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.testTag("bottom_nav_${destination.route}"),
-                )
+            NavigationBar(
+                containerColor = AppBackground,
+                contentColor = AppTextSecondary,
+                tonalElevation = 0.dp,
+            ) {
+                destinations.forEach { destination ->
+                    NavigationBarItem(
+                        selected = destination.route == selectedTab,
+                        onClick = { onTabClick(destination.route) },
+                        icon = { Icon(imageVector = destination.icon, contentDescription = null) },
+                        label = {
+                            Text(
+                                text = destination.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        alwaysShowLabel = true,
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = AppAccent,
+                            selectedTextColor = AppAccent,
+                            unselectedIconColor = AppTextSecondary,
+                            unselectedTextColor = AppTextSecondary,
+                            indicatorColor = Color.Transparent,
+                        ),
+                        modifier = Modifier.testTag("bottom_nav_${destination.route}"),
+                    )
+                }
             }
-        }
         }
     }
 }

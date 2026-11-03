@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vasyl.survivalai.core.ui.theme.AppAccent
@@ -26,7 +27,7 @@ import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
  * A field with a trailing action keeps separate nodes so that the action stays reachable.
  */
 @Composable
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LongMethod")
 fun AppTextField(
     value: String,
     onValueChange: (String) -> Unit,
@@ -56,7 +57,12 @@ fun AppTextField(
             onValueChange = onValueChange,
             enabled = enabled,
             isError = isError,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    // With a trailing action the label cannot merge, so name the field itself.
+                    if (trailingIcon != null) Modifier.semantics { contentDescription = label } else Modifier,
+                ),
             placeholder = placeholder.takeIf(String::isNotBlank)?.let { hint ->
                 {
                     Text(

@@ -396,7 +396,7 @@ internal fun MapsBottomSheet(
                         icon = {
                             Icon(
                                 imageVector = Icons.Outlined.Assistant,
-                                contentDescription = "Attach map context to Agent",
+                                contentDescription = "Attach map context to Assistant",
                                 tint = if (ui.hasNavigationTarget || ui.hasSelectedPlace) AccentColor else SheetTextPrimary,
                             )
                         },

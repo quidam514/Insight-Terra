@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -274,207 +276,220 @@ internal fun MapsNavigationScreenContent(
 
         var sheetHeightPx by remember { mutableIntStateOf(0) }
 
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        // Search bar, control column and status line are fixed-size chrome, so their text stops growing at 130%.
+        val chromeDensity = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                chromeDensity.density,
+                fontScale = minOf(chromeDensity.fontScale, MAP_CHROME_MAX_FONT_SCALE),
+            ),
         ) {
-            MapFloatingSearchBar(
-                query = uiState.searchQuery,
-                onQueryChange = {
-                    searchExpanded = true
-                    viewModel.updateSearchQuery(it)
-                },
-                expanded = searchExpanded,
-                onExpandedChange = { searchExpanded = it },
-                onClearQuery = {
-                    viewModel.updateSearchQuery("")
-                    searchExpanded = false
-                },
-            )
-
-            if (visibleSearchResults.isNotEmpty()) {
-                SearchResultDropdown(
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MapFloatingSearchBar(
                     query = uiState.searchQuery,
-                    results = visibleSearchResults,
-                    onSelectResult = { place ->
-                        if (uiState.searchQuery.isBlank()) {
-                            viewModel.selectRecentSearch(place)
-                        } else {
-                            viewModel.selectSearchResult(place)
-                        }
+                    onQueryChange = {
+                        searchExpanded = true
+                        viewModel.updateSearchQuery(it)
+                    },
+                    expanded = searchExpanded,
+                    onExpandedChange = { searchExpanded = it },
+                    onClearQuery = {
+                        viewModel.updateSearchQuery("")
                         searchExpanded = false
                     },
-                    onClearRecent = viewModel::clearRecentSearches,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 72.dp),
+                )
+
+                if (visibleSearchResults.isNotEmpty()) {
+                    SearchResultDropdown(
+                        query = uiState.searchQuery,
+                        results = visibleSearchResults,
+                        onSelectResult = { place ->
+                            if (uiState.searchQuery.isBlank()) {
+                                viewModel.selectRecentSearch(place)
+                            } else {
+                                viewModel.selectSearchResult(place)
+                            }
+                            searchExpanded = false
+                        },
+                        onClearRecent = viewModel::clearRecentSearches,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 72.dp),
+                    )
+                }
+
+                StatusPillRow(
+                    telemetry = uiState.telemetry,
+                    modifier = Modifier.padding(end = 120.dp),
                 )
             }
 
-            StatusPillRow(
-                telemetry = uiState.telemetry,
-                modifier = Modifier.padding(end = 120.dp),
+            CompassWidget(
+                headingDegrees = headingDegrees,
+                enabled = uiState.renderState !is MapRenderState.Uninitialized,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 68.dp, end = 12.dp),
+                onClick = { resetNorthUpRequestId += 1 },
             )
-        }
 
-        CompassWidget(
-            headingDegrees = headingDegrees,
-            enabled = uiState.renderState !is MapRenderState.Uninitialized,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(top = 68.dp, end = 12.dp),
-            onClick = { resetNorthUpRequestId += 1 },
-        )
-
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        val controlsMaxHeight = (
-            maxHeight - statusTop - 124.dp - with(LocalDensity.current) { sheetHeightPx.toDp() } - 24.dp
-            ).coerceAtLeast(96.dp)
-        Surface(
-            color = ChromeSurface,
-            shape = RoundedCornerShape(8.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, ChromeBorder),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(top = 124.dp, end = 12.dp)
-                .heightIn(max = controlsMaxHeight),
-        ) {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.End,
-        ) {
-            FloatingIconButton(
-                label = "Zoom in",
-                icon = {
-                    Text(
-                        text = "+",
-                        color = iconTint(),
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                onClick = {
-                    if (uiState.followGps) {
-                        viewModel.setFollowGps(false)
-                    }
-                    zoomInRequestId += 1
-                },
-            )
-            FloatingIconButton(
-                label = "Zoom out",
-                icon = {
-                    Text(
-                        text = "-",
-                        color = iconTint(),
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                onClick = {
-                    if (uiState.followGps) {
-                        viewModel.setFollowGps(false)
-                    }
-                    zoomOutRequestId += 1
-                },
-            )
-            FloatingIconButton(
-                label = "Follow location",
-                active = uiState.followGps,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Outlined.MyLocation,
-                        contentDescription = "Follow location",
-                        tint = iconTint(
-                            active = uiState.followGps,
-                            warning = locateControl.action != MapLocateControlAction.FollowGps,
-                        ),
-                    )
-                },
-                onClick = launchLocateControl,
-            )
-            if (uiState.activeNavigationPlace != null) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val controlsMaxHeight = (
+                maxHeight - statusTop - 124.dp - with(LocalDensity.current) { sheetHeightPx.toDp() } - 24.dp
+                ).coerceAtLeast(96.dp)
+            Surface(
+                color = ChromeSurface,
+                shape = RoundedCornerShape(8.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, ChromeBorder),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 124.dp, end = 12.dp)
+                    .heightIn(max = controlsMaxHeight),
+            ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.End,
+            ) {
                 FloatingIconButton(
-                    label = "Show route overview",
+                    label = "Zoom in",
                     icon = {
                         Text(
-                            text = "Route",
+                            text = "+",
+                            color = iconTint(),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
+                    onClick = {
+                        if (uiState.followGps) {
+                            viewModel.setFollowGps(false)
+                        }
+                        zoomInRequestId += 1
+                    },
+                )
+                FloatingIconButton(
+                    label = "Zoom out",
+                    icon = {
+                        Text(
+                            text = "-",
+                            color = iconTint(),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
+                    onClick = {
+                        if (uiState.followGps) {
+                            viewModel.setFollowGps(false)
+                        }
+                        zoomOutRequestId += 1
+                    },
+                )
+                FloatingIconButton(
+                    label = "Follow location",
+                    active = uiState.followGps,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Outlined.MyLocation,
+                            contentDescription = "Follow location",
+                            tint = iconTint(
+                                active = uiState.followGps,
+                                warning = locateControl.action != MapLocateControlAction.FollowGps,
+                            ),
+                        )
+                    },
+                    onClick = launchLocateControl,
+                )
+                if (uiState.activeNavigationPlace != null) {
+                    FloatingIconButton(
+                        label = "Show route overview",
+                        icon = {
+                            Text(
+                                text = "Route",
+                                color = iconTint(),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        },
+                        onClick = { overviewRouteRequestId += 1 },
+                    )
+                }
+                FloatingIconButton(
+                    label = if (uiState.headingUp) {
+                        "Heading up, switch to north up"
+                    } else {
+                        "North up, switch to heading up"
+                    },
+                    active = uiState.headingUp,
+                    icon = {
+                        Text(
+                            text = if (uiState.headingUp) "Head" else "North",
+                            color = iconTint(
+                                active = uiState.headingUp,
+                                warning = uiState.headingUp && uiState.activeNavigationPlace == null,
+                            ),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    onClick = {
+                        val enableHeading = !uiState.headingUp
+                        viewModel.setHeadingUp(enableHeading)
+                        if (!enableHeading) {
+                            resetNorthUpRequestId += 1
+                        }
+                    },
+                )
+                FloatingIconButton(
+                    label = "Toggle tilt",
+                    icon = {
+                        Text(
+                            text = "Tilt",
                             color = iconTint(),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                     },
-                    onClick = { overviewRouteRequestId += 1 },
+                    onClick = {
+                        if (uiState.followGps) {
+                            viewModel.setFollowGps(false)
+                        }
+                        togglePerspectiveRequestId += 1
+                    },
+                )
+                FloatingIconButton(
+                    label = "Open layers",
+                    active = sheetExpanded,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Layers,
+                            contentDescription = "Open layers",
+                            tint = iconTint(active = sheetExpanded),
+                        )
+                    },
+                    onClick = { sheetExpanded = !sheetExpanded },
+                )
+                FloatingIconButton(
+                    label = if (fullscreen) "Exit fullscreen" else "Open fullscreen",
+                    icon = {
+                        Icon(
+                            imageVector = if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.OpenInFull,
+                            contentDescription = if (fullscreen) "Exit fullscreen" else "Open fullscreen",
+                            tint = iconTint(),
+                        )
+                    },
+                    onClick = if (fullscreen) onExitFullscreen else onEnterFullscreen,
                 )
             }
-            FloatingIconButton(
-                label = if (uiState.headingUp) "Heading up, switch to north up" else "North up, switch to heading up",
-                active = uiState.headingUp,
-                icon = {
-                    Text(
-                        text = if (uiState.headingUp) "Head" else "North",
-                        color = iconTint(
-                            active = uiState.headingUp,
-                            warning = uiState.headingUp && uiState.activeNavigationPlace == null,
-                        ),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                onClick = {
-                    val enableHeading = !uiState.headingUp
-                    viewModel.setHeadingUp(enableHeading)
-                    if (!enableHeading) {
-                        resetNorthUpRequestId += 1
-                    }
-                },
-            )
-            FloatingIconButton(
-                label = "Toggle tilt",
-                icon = {
-                    Text(
-                        text = "Tilt",
-                        color = iconTint(),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                onClick = {
-                    if (uiState.followGps) {
-                        viewModel.setFollowGps(false)
-                    }
-                    togglePerspectiveRequestId += 1
-                },
-            )
-            FloatingIconButton(
-                label = "Open layers",
-                active = sheetExpanded,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Layers,
-                        contentDescription = "Open layers",
-                        tint = iconTint(active = sheetExpanded),
-                    )
-                },
-                onClick = { sheetExpanded = !sheetExpanded },
-            )
-            FloatingIconButton(
-                label = if (fullscreen) "Exit fullscreen" else "Open fullscreen",
-                icon = {
-                    Icon(
-                        imageVector = if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.OpenInFull,
-                        contentDescription = if (fullscreen) "Exit fullscreen" else "Open fullscreen",
-                        tint = iconTint(),
-                    )
-                },
-                onClick = if (fullscreen) onExitFullscreen else onEnterFullscreen,
-            )
-        }
-        }
+            }
+            }
         }
 
         if (shouldShowBlockingMapOverlay(uiState.renderState, uiState.supportingOverlayPacks.isNotEmpty())) {
@@ -765,3 +780,5 @@ private val IconTint = AppText
 private val SearchIconTint = AppTextSecondary
 private val AccentColor = AppAccent
 private val WarningTint = AppWarning
+
+private const val MAP_CHROME_MAX_FONT_SCALE = 1.3f

@@ -88,6 +88,5 @@
     <ID>TopLevelPropertyNaming:PacksScreen.kt$const val packsRoute = "packs"</ID>
     <ID>TopLevelPropertyNaming:PacksScreen.kt$internal const val indeterminateDownloadProgress = -1f</ID>
     <ID>TopLevelPropertyNaming:PacksScreen.kt$private const val packsViewModelTag = "PacksViewModel"</ID>
-    <ID>UnusedPrivateMember:PacksScreen.kt$@Composable private fun ProvisioningReviewCard( hardwareProfile: HardwareProfile?, installedPacks: List&lt;PackSummary&gt;, onRefreshHardware: () -&gt; Unit, )</ID>
   </CurrentIssues>
 </SmellBaseline>

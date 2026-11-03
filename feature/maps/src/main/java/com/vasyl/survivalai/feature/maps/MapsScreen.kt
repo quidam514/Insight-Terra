@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,8 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -1652,7 +1649,7 @@ class MapsViewModel @Inject constructor(
                     ),
                 ),
             )
-            message.value = "${track.summary.title} attached. Opening Agent."
+            message.value = "${track.summary.title} attached. Opening Assistant."
             onQueued()
         }
     }
@@ -1704,7 +1701,7 @@ class MapsViewModel @Inject constructor(
                     append(locationBlock.content)
                 },
             )
-            message.value = "Current coordinates attached. Opening Agent for a location-aware prompt."
+            message.value = "Current coordinates attached. Opening Assistant for a location-aware prompt."
             onQueued()
         }
     }
@@ -1725,7 +1722,7 @@ class MapsViewModel @Inject constructor(
                     currentFix = currentFix,
                 ),
             )
-            message.value = "${location.title} attached. Opening Agent."
+            message.value = "${location.title} attached. Opening Assistant."
             onQueued()
         }
     }
@@ -1735,7 +1732,7 @@ class MapsViewModel @Inject constructor(
             val state = uiState.value
             val place = state.selectedPlace
             if (place == null) {
-                message.value = "Select a place before sending it to Agent."
+                message.value = "Select a place before sending it to Assistant."
                 return@launch
             }
             val currentFix = state.telemetry.toLocationSnapshotOrNull() ?: gpsTracker.currentSnapshotOrLastKnown()
@@ -1746,7 +1743,7 @@ class MapsViewModel @Inject constructor(
                     currentFix = currentFix,
                 ),
             )
-            message.value = "${place.title} attached. Opening Agent."
+            message.value = "${place.title} attached. Opening Assistant."
             onQueued()
         }
     }
@@ -1924,24 +1921,16 @@ fun MapsScreen(
     onOpenPacks: () -> Unit = {},
     onOpenInsightStore: () -> Unit = {},
 ) {
-    // The map overlays sit in fixed-size chrome (search bar, control column), so text stops growing at 130%.
-    val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalDensity provides Density(density.density, fontScale = minOf(density.fontScale, MAP_MAX_FONT_SCALE)),
-    ) {
-        MapsNavigationScreenContent(
-            viewModel = viewModel,
-            fullscreen = fullscreen,
-            onEnterFullscreen = onEnterFullscreen,
-            onExitFullscreen = onExitFullscreen,
-            onOpenChat = onOpenChat,
-            onOpenPacks = onOpenPacks,
-            onOpenInsightStore = onOpenInsightStore,
-        )
-    }
+    MapsNavigationScreenContent(
+        viewModel = viewModel,
+        fullscreen = fullscreen,
+        onEnterFullscreen = onEnterFullscreen,
+        onExitFullscreen = onExitFullscreen,
+        onOpenChat = onOpenChat,
+        onOpenPacks = onOpenPacks,
+        onOpenInsightStore = onOpenInsightStore,
+    )
 }
-
-private const val MAP_MAX_FONT_SCALE = 1.3f
 
 @Composable
 private fun MapsScreenContent(

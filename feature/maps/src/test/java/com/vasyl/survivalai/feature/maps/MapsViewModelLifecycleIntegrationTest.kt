@@ -498,7 +498,7 @@ class MapsViewModelLifecycleIntegrationTest {
             var openedChat = false
             viewModel.queueSavedTrackForChat(savedTrack.id) { openedChat = true }
 
-            val queuedState = awaitState(viewModel) { it.message == "Ridge Patrol attached. Opening Agent." }
+            val queuedState = awaitState(viewModel) { it.message == "Ridge Patrol attached. Opening Assistant." }
             val attachment = harness.attachmentsRepository.observePendingAttachments().value.single()
             assertEquals("Trail Ridge Patrol", attachment.name)
             assertTrue(attachment.contextSummary.contains("Trail summary from Maps"))
@@ -580,14 +580,17 @@ class MapsViewModelLifecycleIntegrationTest {
             viewModel.queueCurrentLocationForChat { openedChat = true }
 
             val queuedState = awaitState(viewModel) {
-                it.message == "Current coordinates attached. Opening Agent for a location-aware prompt."
+                it.message == "Current coordinates attached. Opening Assistant for a location-aware prompt."
             }
             val attachment = harness.attachmentsRepository.observePendingAttachments().value.single()
             assertEquals("Current location", attachment.name)
             assertTrue(attachment.contextSummary.contains("Location attachment from Maps"))
             assertTrue(attachment.contextSummary.contains("CURRENT_LOCATION_MARKER"))
             assertTrue(openedChat)
-            assertEquals("Current coordinates attached. Opening Agent for a location-aware prompt.", queuedState.message)
+            assertEquals(
+                "Current coordinates attached. Opening Assistant for a location-aware prompt.",
+                queuedState.message,
+            )
 
             collectionJob.cancel()
         }

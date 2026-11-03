@@ -2151,34 +2151,6 @@ internal fun buildProvisioningReviewSummary(
 }
 
 @Composable
-private fun ProvisioningReviewCard(
-    hardwareProfile: HardwareProfile?,
-    installedPacks: List<PackSummary>,
-    onRefreshHardware: () -> Unit,
-) {
-    val summary = buildProvisioningReviewSummary(
-        hardwareProfile = hardwareProfile,
-        installedPacks = installedPacks,
-    )
-    PackCard(
-        title = "Review and install",
-        subtitle = "Compare installed items with your device hardware before adding more packages.",
-        metadata = "${summary.readinessLabel} | ${summary.metadataLine}",
-        footer = buildString {
-            appendLine("Asset manifest")
-            summary.manifestLines.forEach(::appendLine)
-            appendLine()
-            appendLine("System status")
-            summary.statusLines.forEach(::appendLine)
-            appendLine()
-            append(summary.nextStep)
-        }.trim(),
-        actionText = "Refresh Device Review",
-        onAction = onRefreshHardware,
-    )
-}
-
-@Composable
 private fun CategoryPill(
     label: String,
     selected: Boolean,
