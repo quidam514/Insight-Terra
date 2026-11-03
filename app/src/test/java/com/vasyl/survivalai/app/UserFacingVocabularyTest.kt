@@ -12,7 +12,7 @@ import org.junit.Test
 class UserFacingVocabularyTest {
     private val banned = Regex(
         "tactical|field session|field kit|field-|field guid|field analy|field note|mission domain|" +
-            "reconnaissance|\\boperators?\\b|\\bsector|expedition|provision|\\bwaypoint",
+            "readiness|critical|reconnaissance|\\boperators?\\b|\\bsector|expedition|provision|\\bwaypoint",
         RegexOption.IGNORE_CASE,
     )
 

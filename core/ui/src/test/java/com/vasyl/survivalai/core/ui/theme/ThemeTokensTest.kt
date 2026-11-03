@@ -10,14 +10,16 @@ import org.junit.Test
 class ThemeTokensTest {
     @Test
     fun tokensMatchSpecHex() {
-        assertEquals(Color(0xFF121315), AppBackground)
-        assertEquals(Color(0xFF18191C), AppSurface)
-        assertEquals(Color(0xFF1F2023), AppRaised)
-        assertEquals(Color(0xFF2A2C30), AppBorder)
-        assertEquals(Color(0xFFE8E9EB), AppText)
-        assertEquals(Color(0xFFA3A6AD), AppTextSecondary)
-        assertEquals(Color(0xFF5DBB9A), AppAccent)
-        assertEquals(Color(0xFF0B1410), AppOnAccent)
+        assertEquals(Color(0xFF070D14), AppBackground)
+        assertEquals(Color(0xFF101C28), AppSurface)
+        assertEquals(Color(0xFF152433), AppRaised)
+        assertEquals(Color(0xFF1E3442), AppBorder)
+        assertEquals(Color(0xFFE8F4F8), AppText)
+        assertEquals(Color(0xFF9DB4BF), AppTextSecondary)
+        assertEquals(Color(0xFF3FD6E8), AppAccent)
+        assertEquals(Color(0xFF031318), AppOnAccent)
+        assertEquals(Color(0xFF5FB58A), AppAccentSecondary)
+        assertEquals(Color(0xFF0C1520), AppBackgroundDeep)
         assertEquals(Color(0xFFD9A441), AppWarning)
         assertEquals(Color(0xFFE0605F), AppDanger)
     }
@@ -26,6 +28,16 @@ class ThemeTokensTest {
     fun textMeetsContrastOnEverySurface() {
         listOf(AppText, AppTextSecondary).forEach { foreground ->
             listOf(AppBackground, AppSurface, AppRaised).forEach { background ->
+                val ratio = contrastRatio(foreground, background)
+                assertTrue("$foreground on $background is $ratio", ratio >= 4.5)
+            }
+        }
+    }
+
+    @Test
+    fun accentsAndStatusColoursAreReadableAsTextOnEverySurface() {
+        listOf(AppAccent, AppAccentSecondary, AppWarning, AppDanger).forEach { foreground ->
+            listOf(AppBackground, AppBackgroundDeep, AppSurface, AppRaised).forEach { background ->
                 val ratio = contrastRatio(foreground, background)
                 assertTrue("$foreground on $background is $ratio", ratio >= 4.5)
             }

@@ -1,7 +1,5 @@
 package com.vasyl.survivalai.core.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,11 +25,10 @@ import com.vasyl.survivalai.core.ui.theme.AppAccent
 import com.vasyl.survivalai.core.ui.theme.AppBorder
 import com.vasyl.survivalai.core.ui.theme.AppOnAccent
 import com.vasyl.survivalai.core.ui.theme.AppRaised
-import com.vasyl.survivalai.core.ui.theme.AppSurface
 import com.vasyl.survivalai.core.ui.theme.AppText
 import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 
-/** A titled group on a Surface with one 1dp border and a 12dp radius. */
+/** A titled group on a shaded surface with one 1dp border and a 12dp radius. */
 @Composable
 fun AppSection(
     title: String? = null,
@@ -52,8 +49,7 @@ fun AppSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(AppSurface, MaterialTheme.shapes.large)
-                .border(1.dp, AppBorder, MaterialTheme.shapes.large),
+                .appPanel(MaterialTheme.shapes.large),
             content = content,
         )
     }

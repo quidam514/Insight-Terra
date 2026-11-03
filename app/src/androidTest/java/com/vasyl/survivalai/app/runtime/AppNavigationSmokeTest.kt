@@ -88,7 +88,7 @@ class AppNavigationSmokeTest {
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.waitForIdle()
 
-        val visiblePixelCount = countPixelsDifferentFrom(Color(0xFF121315).toArgb())
+        val visiblePixelCount = countPixelsDifferentFrom(Color(0xFF070D14).toArgb())
         assertTrue(
             "Expected onboarding to draw visible content, " +
                 "but only $visiblePixelCount sampled pixels differed from the background.",

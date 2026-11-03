@@ -115,6 +115,10 @@ data class HomeUiState(
     val location: HomeLocationUi = HomeLocationUi(),
     val readinessSummary: ReadinessSummary = ReadinessSummary(),
     val attention: HomeAttention? = null,
+    /** Free space on the device, or null until it has been measured. */
+    val freeStorageLabel: String? = null,
+    /** Share of storage in use (0..1), or null unless both free and total space were measured. */
+    val storageUsedFraction: Float? = null,
 )
 
 /** The one thing Home asks the user to fix first, naming the item and linking to it. */
@@ -151,6 +155,8 @@ data class HomeLocationUi(
     val coordinateLabel: String? = null,
     val saveEnabled: Boolean = false,
     val message: String? = null,
+    /** Coordinates when known, otherwise "Location off" or "Searching". */
+    val summary: String = "",
 )
 
 data class ReadinessSummary(
@@ -200,6 +206,12 @@ internal fun buildHomeUiState(snapshot: HomeSnapshot): HomeUiState {
         location = buildLocationUi(snapshot, gpsState),
         readinessSummary = readinessSummary,
         attention = buildHomeAttention(readinessItems, readinessSummary),
+        freeStorageLabel = snapshot.freeStorageBytes?.toReadableSize(),
+        storageUsedFraction = if (snapshot.freeStorageBytes != null && (snapshot.totalStorageBytes ?: 0L) > 0L) {
+            deriveStorageUsedRatio(snapshot.freeStorageBytes, snapshot.totalStorageBytes)
+        } else {
+            null
+        },
     )
 }
 
@@ -240,6 +252,7 @@ private fun selectAgentModel(snapshot: HomeSnapshot): String? {
 
 private fun resolveAgentSummary(snapshot: HomeSnapshot): String? {
     return when {
+        snapshot.model.checking -> "Checking"
         snapshot.model.summary.isNotBlank() -> snapshot.model.summary
         snapshot.model.ready -> "Ready"
         snapshot.model.agentName.isNotBlank() -> "Needs setup"
@@ -408,6 +421,11 @@ internal fun buildLocationUi(snapshot: HomeSnapshot, gpsState: GpsState): HomeLo
         coordinateLabel = if (hasFix) gpsState.coordinateLabel else null,
         saveEnabled = hasFix,
         message = snapshot.statusMessage,
+        summary = when {
+            hasFix -> gpsState.coordinateLabel
+            !snapshot.telemetry.permissionGranted || !snapshot.telemetry.providerEnabled -> "Location off"
+            else -> "Searching"
+        },
     )
 }
 
@@ -428,7 +446,7 @@ internal fun formatCoordinatePair(latitude: Double, longitude: Double): String {
     val lonHemisphere = if (longitude >= 0.0) "E" else "W"
     val latLabel = String.format(Locale.US, "%.4f", abs(latitude))
     val lonLabel = String.format(Locale.US, "%.4f", abs(longitude))
-    return "${latLabel}° $latHemisphere  ${lonLabel}° $lonHemisphere"
+    return "${latLabel}\u00B0 $latHemisphere  ${lonLabel}\u00B0 $lonHemisphere"
 }
 
 internal fun formatFixAgeLabel(ageMillis: Long): String = "Updated ${formatCompactDuration(ageMillis)} ago"

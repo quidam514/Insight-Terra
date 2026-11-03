@@ -140,7 +140,7 @@ class ModelSmokeTestService @Inject constructor(
 
 private fun smokeTestSuccessSummary(responsePreview: String): String =
     if (responsePreview.contains("ready", ignoreCase = true)) {
-        "Smoke test passed. The local model generated the expected readiness response."
+        "Smoke test passed. The local model generated the expected response."
     } else {
         "Smoke test passed. The local model generated output, but not the exact READY probe."
     }

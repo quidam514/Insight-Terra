@@ -2,6 +2,8 @@
 
 package com.vasyl.survivalai.app.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
@@ -269,6 +271,7 @@ fun HomeScreen(
 
     HomeScreenContent(
         uiState = uiState,
+        deviceStatus = rememberHomeDeviceStatus(),
         onRetry = viewModel::retry,
         onAction = { action ->
             when (action) {
@@ -293,165 +296,31 @@ internal fun HomeScreenContent(
     uiState: HomeUiState,
     onAction: (HomeAction) -> Unit,
     onRetry: () -> Unit = {},
+    deviceStatus: HomeDeviceStatus = HomeDeviceStatus(),
 ) {
-    AppContentColumn {
-        when (uiState.contentState) {
-            HomeContentState.Loading -> item(key = "loading") {
-                AppLoadingState(modifier = Modifier.testTag("home_loading"))
-            }
+    Box(modifier = Modifier.fillMaxSize()) {
+        HomeMeshBackground(modifier = Modifier.matchParentSize())
+        AppContentColumn {
+            when (uiState.contentState) {
+                HomeContentState.Loading -> item(key = "loading") {
+                    AppLoadingState(modifier = Modifier.testTag("home_loading"))
+                }
 
-            HomeContentState.Failed -> item(key = "failed") {
-                AppErrorState(
-                    message = "Home could not load your setup.",
-                    onRetry = onRetry,
-                    modifier = Modifier.testTag("home_error"),
-                )
-            }
+                HomeContentState.Failed -> item(key = "failed") {
+                    AppErrorState(
+                        message = "Home could not load your setup.",
+                        onRetry = onRetry,
+                        modifier = Modifier.testTag("home_error"),
+                    )
+                }
 
-            HomeContentState.Ready -> readyContent(uiState, onAction)
-        }
-    }
-}
-
-private fun LazyListScope.readyContent(
-    uiState: HomeUiState,
-    onAction: (HomeAction) -> Unit,
-) {
-    uiState.attention?.let { attention ->
-        item(key = "attention") {
-            AppBanner(
-                text = attention.text,
-                tone = if (uiState.readinessSummary.status == ReadinessStatus.MISSING) {
-                    AppBadgeTone.Danger
-                } else {
-                    AppBadgeTone.Warning
-                },
-                actionLabel = attention.actionLabel,
-                onAction = { onAction(attention.action) },
-                modifier = Modifier.testTag("home_attention"),
-            )
-        }
-    }
-
-    item(key = "continue") {
-        val title = uiState.activeMapName ?: uiState.recentSession?.label ?: "Add offline content"
-        val summary = when {
-            uiState.activeMapName != null -> "Continue with your offline map"
-            uiState.recentSession != null -> "Continue your latest chat"
-            else -> "Downloads and maps you add will appear here"
-        }
-        val action = when {
-            uiState.activeMapName != null -> HomeAction.OpenMaps
-            uiState.recentSession != null -> HomeAction.ResumeChat
-            else -> HomeAction.OpenCatalog
-        }
-        AppSection(title = "Continue") {
-            AppRow(
-                title = title,
-                summary = summary,
-                onClick = { onAction(action) },
-                modifier = Modifier.testTag("home_continue"),
-            )
-        }
-    }
-
-    item(key = "browse") {
-        AppSection {
-            AppRow(
-                title = "Library",
-                summary = if (uiState.libraryPackCount > 0) {
-                    "${uiState.libraryPackCount} ${if (uiState.libraryPackCount == 1) "pack" else "packs"} installed"
-                } else {
-                    "No packages installed yet"
-                },
-                onClick = { onAction(HomeAction.OpenLibrary) },
-                modifier = Modifier.testTag("home_chip_OpenLibrary"),
-            )
-            RowDivider()
-            AppRow(
-                title = "Store",
-                summary = "Find maps, models and knowledge packs",
-                onClick = { onAction(HomeAction.OpenCatalog) },
-                modifier = Modifier.testTag("home_chip_OpenCatalog"),
-            )
-        }
-    }
-
-    item(key = "readiness") {
-        AppSection(title = "Setup status") {
-            uiState.fieldReadinessItems.forEachIndexed { index, item ->
-                if (index > 0) RowDivider()
-                AppRow(
-                    title = item.label,
-                    summary = item.detail,
-                    onClick = { onAction(item.action) },
-                    modifier = Modifier.testTag("home_readiness_${item.id}"),
-                    trailing = {
-                        AppBadge(text = statusLabel(item.status), tone = statusTone(item.status))
-                    },
-                )
+                HomeContentState.Ready -> readyContent(uiState, deviceStatus, onAction)
             }
         }
     }
-
-    if (uiState.recentSession != null && uiState.activeMapName != null) {
-        item(key = "recent") {
-            AppSection(title = "Recent chat") {
-                AppRow(
-                    title = uiState.recentSession.label,
-                    summary = "Open this conversation",
-                    onClick = { onAction(HomeAction.ResumeChat) },
-                    modifier = Modifier.testTag("home_recent_chat"),
-                )
-            }
-        }
-    }
-
-    // Saving the current position is a feature of Home, so it stays reachable as a plain row.
-    item(key = "save_location") {
-        val location = uiState.location
-        AppSection {
-            AppRow(
-                title = "Save current location",
-                summary = location.message
-                    ?: location.coordinateLabel
-                    ?: "Location is not available yet",
-                onClick = if (location.saveEnabled) {
-                    { onAction(HomeAction.SaveLocation) }
-                } else {
-                    null
-                },
-                modifier = Modifier.testTag("home_save_location"),
-            )
-        }
-    }
 }
 
-@Composable
-private fun RowDivider() {
-    HorizontalDivider(color = AppBorder)
-}
-
-private fun statusLabel(status: ReadinessStatus): String = when (status) {
-    ReadinessStatus.MISSING -> "Missing"
-    ReadinessStatus.PARTIAL -> "Partial"
-    ReadinessStatus.READY -> "Ready"
-    ReadinessStatus.NEEDS_SETUP -> "Needs setup"
-    ReadinessStatus.CHECKING -> "Checking"
-}
-
-private fun statusTone(status: ReadinessStatus): AppBadgeTone = when (status) {
-    ReadinessStatus.MISSING -> AppBadgeTone.Danger
-    ReadinessStatus.PARTIAL,
-    ReadinessStatus.NEEDS_SETUP,
-    -> AppBadgeTone.Warning
-
-    ReadinessStatus.READY,
-    ReadinessStatus.CHECKING,
-    -> AppBadgeTone.Neutral
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF121315)
+@Preview(showBackground = true, backgroundColor = 0xFF070D14)
 @Composable
 @Suppress("UnusedPrivateMember")
 private fun HomeScreenReadyPreview() {
@@ -460,7 +329,7 @@ private fun HomeScreenReadyPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF121315)
+@Preview(showBackground = true, backgroundColor = 0xFF070D14)
 @Composable
 @Suppress("UnusedPrivateMember")
 private fun HomeScreenSetupPreview() {
@@ -469,7 +338,7 @@ private fun HomeScreenSetupPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF121315)
+@Preview(showBackground = true, backgroundColor = 0xFF070D14)
 @Composable
 @Suppress("UnusedPrivateMember")
 private fun HomeScreenLoadingPreview() {

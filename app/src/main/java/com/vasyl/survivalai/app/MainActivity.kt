@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -46,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -71,10 +71,11 @@ import com.vasyl.survivalai.core.data.repository.MapPackLifecycleManager
 import com.vasyl.survivalai.core.storage.DeviceCapabilityAnalyzer
 import com.vasyl.survivalai.core.ui.components.AppBadge
 import com.vasyl.survivalai.core.ui.components.AppBadgeTone
+import com.vasyl.survivalai.core.ui.components.AppHairline
 import com.vasyl.survivalai.core.ui.components.AppTopBar
 import com.vasyl.survivalai.core.ui.theme.AppAccent
 import com.vasyl.survivalai.core.ui.theme.AppBackground
-import com.vasyl.survivalai.core.ui.theme.AppBorder
+import com.vasyl.survivalai.core.ui.theme.AppBackgroundDeep
 import com.vasyl.survivalai.core.ui.theme.AppTextSecondary
 import com.vasyl.survivalai.core.ui.theme.AppTheme
 import com.vasyl.survivalai.feature.chat.ChatScreen
@@ -182,6 +183,22 @@ internal fun tabTapActionFor(tab: String, currentRoute: String?, selectedTab: St
 }
 
 internal fun routeShowsBackArrow(route: String?): Boolean = route != null && route !in shellTabRoutes
+
+private val HomeLogoHeight = 88.dp
+private val TabLogoHeight = 48.dp
+
+/** Tab routes carry the Insight Terra logo in the top bar; nested routes keep the back arrow and title. */
+internal fun routeShowsLogo(route: String?): Boolean = route != null && route in shellTabRoutes
+
+/** Home gets the tall brand header; other tabs a smaller logo beside their title; nested routes none. */
+private fun topBarLogoHeightFor(route: String?): Dp? = when {
+    !routeShowsLogo(route) -> null
+    route == homeRoute -> HomeLogoHeight
+    else -> TabLogoHeight
+}
+
+/** Home shows the logo alone, since the logo already says where you are. */
+internal fun topBarTitleFor(route: String?): String = if (route == homeRoute) "" else routeLabel(route)
 
 internal fun shellChromeStateForRoute(route: String?): ShellChromeState = when (route) {
     mapsFullscreenRoute -> ShellChromeState(
@@ -465,9 +482,9 @@ private fun InsightTerraTopBar(
     setupReady: Boolean,
     onNavigateBack: () -> Unit,
 ) {
-    // Tab routes show the title only: AppTopBar has no logo slot, and the mark is not worth a new variant.
     AppTopBar(
-        title = routeLabel(currentRoute),
+        title = topBarTitleFor(currentRoute),
+        logoHeight = topBarLogoHeightFor(currentRoute),
         onBack = if (routeShowsBackArrow(currentRoute)) onNavigateBack else null,
         modifier = Modifier
             .background(AppBackground)
@@ -485,7 +502,7 @@ private fun SurvivalBottomBar(
     onTabClick: (String) -> Unit,
 ) {
     Column {
-        HorizontalDivider(color = AppBorder)
+        AppHairline()
         // Five tab labels share the width, so the bar stops growing past 110% font scale.
         val density = LocalDensity.current
         CompositionLocalProvider(
@@ -495,7 +512,7 @@ private fun SurvivalBottomBar(
             ),
         ) {
             NavigationBar(
-                containerColor = AppBackground,
+                containerColor = AppBackgroundDeep,
                 contentColor = AppTextSecondary,
                 tonalElevation = 0.dp,
             ) {

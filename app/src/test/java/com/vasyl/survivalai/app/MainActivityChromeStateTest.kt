@@ -242,6 +242,19 @@ class MainActivityChromeStateTest {
     }
 
     @Test
+    fun logoShowsOnTabRoutesAndHomeDropsTheRedundantTitle() {
+        listOf(homeRoute, chatRoute, meshChatRoute, mapsRoute, settingsRoute).forEach { route ->
+            assertTrue(route, routeShowsLogo(route))
+        }
+        listOf(packsRoute, insightStoreRoute, SETTINGS_PACKAGE_STORE_ROUTE, meshChatNearbyRoute).forEach { route ->
+            assertFalse(route, routeShowsLogo(route))
+        }
+        assertEquals("", topBarTitleFor(homeRoute))
+        assertEquals("Assistant", topBarTitleFor(chatRoute))
+        assertEquals("Library", topBarTitleFor(packsRoute))
+    }
+
+    @Test
     fun meshRoutesUseMeshTitle() {
         assertEquals("Insight Mesh", routeLabel(meshChatRoute))
         assertEquals("Insight Mesh", routeLabel(meshChatConversationRoute(conversationId = "conv-7")))

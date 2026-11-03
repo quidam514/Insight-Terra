@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Guards the calm design system: no gradients, large radii, uppercase or tracked labels in
+ * Guards the design system: gradients only in the shared panel helper, large radii, uppercase or tracked labels in
  * composable UI, raw colour literals outside the theme, or the retired token and font names.
  * Files that still violate a rule would be listed in [allowedFiles], which is now empty.
  */
@@ -59,7 +59,11 @@ class UiConsistencyTest {
     private fun violations(path: String, file: File): List<String> {
         val text = file.readText()
         val found = mutableListOf<String>()
-        rules.forEach { (name, regex) -> if (regex.containsMatchIn(text)) found += name }
+        rules.forEach { (name, regex) ->
+            // Gradients live in one shared helper; no screen builds its own Brush.
+            if (name == "Brush." && path == gradientHelper) return@forEach
+            if (regex.containsMatchIn(text)) found += name
+        }
         val tooRound = cornerShape.findAll(text).any { shape ->
             dpValue.findAll(shape.groupValues[1]).any { it.groupValues[1].toDouble() > 12.0 }
         }
@@ -80,6 +84,14 @@ class UiConsistencyTest {
                 .map { file -> file.relativeTo(repoRoot).path.replace('\\', '/') to file }
                 .toList()
         }
+
+    private val gradientHelper = "core/ui/src/main/java/com/vasyl/survivalai/core/ui/components/AppPanel.kt"
+
+    @Test
+    fun gradientsAreOnlyBuiltInTheSharedPanelHelper() {
+        val repoRoot = repoRoot()
+        assertTrue("Shared gradient helper is missing", File(repoRoot, gradientHelper).exists())
+    }
 
     val allowedFiles: Set<String> = emptySet()
 }

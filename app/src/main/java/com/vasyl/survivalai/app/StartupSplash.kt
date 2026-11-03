@@ -87,10 +87,10 @@ fun StartupSplash(preferencesLoaded: Boolean, skipHold: Boolean = false, onFinis
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
-                painter = painterResource(id = UiR.drawable.insight_terra_logo_header),
+                painter = painterResource(id = UiR.drawable.insight_terra_logo_wordmark),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(width = 160.dp, height = 107.dp)
+                    .size(width = 220.dp, height = 99.dp)
                     .alpha(markAlpha.value),
             )
             Spacer(Modifier.height(16.dp))

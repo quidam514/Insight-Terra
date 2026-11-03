@@ -94,6 +94,8 @@ User-facing text uses plain, consistent product language. Do not use tactical or
 | Device performance level | Basic, Standard, High-end | Field, Expedition, Command |
 | Knowledge packages | Knowledge | Vault |
 | Image-understanding model | Image model | Vision support stack |
+| Setup state of Home items | Setup | Readiness |
+| Urgent problem | Needs attention, Missing | Critical |
 
 ## Current UI Risk Notes
 
@@ -108,12 +110,13 @@ Shared design tokens and reusable components live under `core/ui/`. Build new UI
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `AppBackground` | `#121315` | Screen background |
-| `AppSurface` | `#18191C` | Sections, inputs, bars |
-| `AppRaised` | `#1F2023` | Pressed, selected and nested fills |
-| `AppBorder` | `#2A2C30` | The single 1dp border of a surface, dividers |
-| `AppText` / `AppTextSecondary` | `#E8E9EB` / `#A3A6AD` | Primary and secondary text |
-| `AppAccent` / `AppOnAccent` | `#5DBB9A` / `#0B1410` | Primary action, active state |
+| `AppBackground` / `AppBackgroundDeep` | `#070D14` / `#0C1520` | Screen background, bottom bar |
+| `AppSurface` | `#101C28` | Sections, inputs, bars |
+| `AppRaised` | `#152433` | Pressed, selected and nested fills |
+| `AppBorder` | `#1E3442` | The single 1dp border of a surface, dividers |
+| `AppText` / `AppTextSecondary` | `#E8F4F8` / `#9DB4BF` | Primary and secondary text |
+| `AppAccent` / `AppOnAccent` | `#3FD6E8` / `#031318` | Primary action, active state (cyan of the logo road) |
+| `AppAccentSecondary` | `#5FB58A` | Secondary meters (green of "TERRA") |
 | `AppWarning` / `AppDanger` | `#D9A441` / `#E0605F` | Only for an input or banner in that state |
 
 Type is Inter at 20, 16, 14 and 12sp (`AppTypography`). `AppMonoFamily` is reserved for coordinates, IDs and file sizes. Radius is 6dp for badges, 8dp for buttons and inputs, 12dp for sections; circles only for avatars and switch thumbs. Spacing steps are 4, 8, 12, 16, 24 and 32dp.
@@ -125,7 +128,7 @@ Type is Inter at 20, 16, 14 and 12sp (`AppTypography`). `AppMonoFamily` is reser
 - Scrolling screens use `AppContentColumn`, which centres content at a 720dp maximum so tablets and landscape stay readable.
 - Rows use `heightIn(min = 48.dp)`, never a fixed height, so they grow at large font sizes. Touch targets are at least 48dp and icon-only controls carry a content description.
 - Expandable rows announce `Expanded` or `Collapsed` through `stateDescription`.
-- Motion is limited to 100-200ms fades. No gradients, glass, noise, glows, shadows on in-flow content, or uppercase and tracked labels.
+- Motion is limited to 100-200ms fades. Gradients are built only in `AppPanel.kt` (`appPanel`, `AppHairline`): a faint surface shade and 1dp luminous lines. No glass, noise, shadows on in-flow content, or uppercase and tracked labels. Home has a calm `HomeMeshBackground` (Canvas, Handler-ticked so it never holds Compose busy, still when animations are off) and the tall logo header.
 
 ### Guard test
 

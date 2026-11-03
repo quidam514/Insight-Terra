@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_deep">#121315</color>
+    <color name="bg_deep">#070D14</color>
     <color name="bg_card">#131926</color>
     <color name="bg_card_elevated">#1C2435</color>
     <color name="bg_card_accent">#0E1E2C</color>

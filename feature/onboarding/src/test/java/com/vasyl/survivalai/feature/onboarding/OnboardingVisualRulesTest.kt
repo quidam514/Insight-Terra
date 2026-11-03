@@ -22,6 +22,6 @@ class OnboardingVisualRulesTest {
     }
 
     private companion object {
-        val ReadableTextColor = Color(0xFFE8E9EB)
+        val ReadableTextColor = Color(0xFFE8F4F8)
     }
 }

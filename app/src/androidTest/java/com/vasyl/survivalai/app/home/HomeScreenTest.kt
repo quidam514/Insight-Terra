@@ -3,6 +3,8 @@ package com.vasyl.survivalai.app.home
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -49,11 +51,59 @@ class HomeScreenTest {
     }
 
     @Test
-    fun quickActionsThatRepeatTabsAreGone() {
+    fun shortcutTilesDispatchTheirActions() {
+        val actions = show(populatedState())
+
+        composeRule.onNodeWithTag("home_chip_OpenChat").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("home_chip_OpenMaps").assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertEquals(listOf(HomeAction.ResumeChat, HomeAction.OpenMaps), actions) }
+        listOf("Assistant", "Maps", "Store", "Library").forEach { label ->
+            composeRule.onNode(hasTestTag("home_chip_Open" + label.tileKey()) and hasText(label)).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun deviceSummaryShowsRealValuesOnly() {
+        show(readyState(), HomeDeviceStatus(timeLabel = "09:41", batteryPercent = 87))
+
+        composeRule.onNodeWithTag("home_device_time").assertIsDisplayed()
+        composeRule.onNodeWithText("87%").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_device_location").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_device_storage").assertIsDisplayed()
+        composeRule.onAllNodesWithText("--", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun deviceSummaryLeavesOutWhatIsUnknown() {
+        show(readyState())
+
+        composeRule.onAllNodesWithTag("home_device_time").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("home_device_battery").assertCountEquals(0)
+    }
+
+    @Test
+    fun assistantSectionOffersSetupWhenMissingAndOpenWhenReady() {
+        val missing = show(buildHomeUiState(HomeSnapshot(nowMillis = NOW)))
+        composeRule.onNode(hasScrollAction()).performScrollToKey("assistant")
+        composeRule.onNodeWithTag("home_assistant").assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertEquals(listOf(HomeAction.OpenSettings), missing) }
+    }
+
+    @Test
+    fun assistantSectionOpensChatWhenReady() {
+        val actions = show(readyState())
+        composeRule.onNode(hasScrollAction()).performScrollToKey("assistant")
+        composeRule.onNodeWithTag("home_assistant").performClick()
+        composeRule.onNodeWithText("Open assistant").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(listOf(HomeAction.ResumeChat), actions) }
+    }
+
+    @Test
+    fun nothingOnScreenUsesTheWordReadiness() {
         show(populatedState())
 
-        composeRule.onAllNodesWithTag("home_chip_NewChat").assertCountEquals(0)
-        composeRule.onAllNodesWithTag("home_dashboard_header").assertCountEquals(0)
+        composeRule.onAllNodesWithText("readiness", substring = true, ignoreCase = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("critical", substring = true, ignoreCase = true).assertCountEquals(0)
     }
 
     @Test
@@ -61,7 +111,9 @@ class HomeScreenTest {
         show(HomeUiState())
 
         composeRule.onNodeWithTag("home_loading").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Setup status").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Setup").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Device").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("home_chip_OpenChat").assertCountEquals(0)
         composeRule.onAllNodesWithText("Offline content").assertCountEquals(0)
         composeRule.onAllNodesWithText("%", substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithTag("home_attention").assertCountEquals(0)
@@ -100,15 +152,15 @@ class HomeScreenTest {
     fun noBannerWhenEverythingIsReady() {
         show(readyState())
 
-        composeRule.onNodeWithText("Setup status").assertIsDisplayed()
+        composeRule.onNodeWithText("Setup").assertIsDisplayed()
         composeRule.onAllNodesWithTag("home_attention").assertCountEquals(0)
     }
 
     @Test
-    fun readinessRowsShowStatusWordsWithoutPercentages() {
+    fun setupRowsShowStatusWordsWithoutPercentages() {
         show(populatedState())
 
-        composeRule.onNodeWithTag("home_readiness_ai_model").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_setup_ai_model").assertIsDisplayed()
         composeRule.onAllNodesWithText("%", substring = true).assertCountEquals(0)
     }
 
@@ -121,11 +173,13 @@ class HomeScreenTest {
         composeRule.runOnIdle { assertEquals(listOf(HomeAction.SaveLocation), actions) }
     }
 
-    private fun show(state: HomeUiState): MutableList<HomeAction> {
+    private fun String.tileKey(): String = if (this == "Assistant") "Chat" else if (this == "Store") "Catalog" else this
+
+    private fun show(state: HomeUiState, deviceStatus: HomeDeviceStatus = HomeDeviceStatus()): MutableList<HomeAction> {
         val actions = mutableListOf<HomeAction>()
         composeRule.setContent {
             AppTheme {
-                HomeScreenContent(uiState = state, onAction = { actions += it })
+                HomeScreenContent(uiState = state, onAction = { actions += it }, deviceStatus = deviceStatus)
             }
         }
         composeRule.waitForIdle()

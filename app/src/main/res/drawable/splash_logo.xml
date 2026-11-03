@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- System splash icon: the frameless Insight Terra logo, centred inside the 192dp visible circle. -->
+<!-- System splash icon: the trimmed Insight Terra logo, centred inside the 192dp visible circle. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:width="288dp" android:height="288dp">
         <shape android:shape="rectangle">
@@ -8,10 +8,10 @@
     </item>
     <item
         android:width="160dp"
-        android:height="107dp"
+        android:height="72dp"
         android:gravity="center">
         <bitmap
             android:gravity="fill"
-            android:src="@drawable/insight_terra_logo_header" />
+            android:src="@drawable/insight_terra_logo_wordmark" />
     </item>
 </layer-list>

@@ -474,7 +474,7 @@ class ChatViewModel @Inject constructor(
                 ModelPreflightReport(
                     status = ModelPreflightStatus.NativeLoadFailure,
                     summary = userVisibleChatFailureMessage(
-                        throwable.message ?: "Local model readiness check failed.",
+                        throwable.message ?: "Local model check failed.",
                     ),
                     modelFileName = activeAgent.packFileName,
                     modelPath = activeAgent.packLocalPath,

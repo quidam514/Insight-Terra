@@ -6,14 +6,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 import kotlin.math.pow
 
-val AppBackground = Color(0xFF121315)
-val AppSurface = Color(0xFF18191C)
-val AppRaised = Color(0xFF1F2023)
-val AppBorder = Color(0xFF2A2C30)
-val AppText = Color(0xFFE8E9EB)
-val AppTextSecondary = Color(0xFFA3A6AD)
-val AppAccent = Color(0xFF5DBB9A)
-val AppOnAccent = Color(0xFF0B1410)
+// Palette drawn from the logo: night-blue backgrounds, a cyan road and the green of "TERRA".
+val AppBackground = Color(0xFF070D14)
+val AppBackgroundDeep = Color(0xFF0C1520)
+val AppSurface = Color(0xFF101C28)
+val AppRaised = Color(0xFF152433)
+val AppBorder = Color(0xFF1E3442)
+val AppText = Color(0xFFE8F4F8)
+val AppTextSecondary = Color(0xFF9DB4BF)
+val AppAccent = Color(0xFF3FD6E8)
+val AppAccentSecondary = Color(0xFF5FB58A)
+val AppOnAccent = Color(0xFF031318)
 val AppWarning = Color(0xFFD9A441)
 val AppDanger = Color(0xFFE0605F)
 
