@@ -1,8 +1,10 @@
 .gradle/
+.kotlin/
 .idea/
 .tools/
 .venv/
 .worktrees/
+.commandcode/
 .env
 .env.*
 !.env.example
