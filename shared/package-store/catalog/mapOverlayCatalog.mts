@@ -47,6 +47,30 @@ export type GeneratedMapOverlay = {
 };
 
 const inFlightOverlayWrites = new Map<string, Promise<void>>();
+const inFlightOverlaySourceFetches = new Map<string, Promise<unknown>>();
+
+function fetchOverlaySourceJson<T>(
+    url: string,
+    options: {
+        fetchImpl?: typeof fetch;
+        timeoutMs?: number;
+    },
+): Promise<T> {
+    const existing = inFlightOverlaySourceFetches.get(url);
+    if (existing) {
+        return existing as Promise<T>;
+    }
+    const fetchPromise = fetchJsonWithPolicy<T>(url, {
+        accept: "application/geo+json, application/json",
+        failureMessage: "Map overlay generation is temporarily unavailable.",
+        fetchImpl: options.fetchImpl,
+        timeoutMs: options.timeoutMs,
+    }).finally(() => {
+        inFlightOverlaySourceFetches.delete(url);
+    });
+    inFlightOverlaySourceFetches.set(url, fetchPromise);
+    return fetchPromise;
+}
 
 export function buildGeneratedMapOverlayDownloadUrl(publicBaseUrl: string, optionId: string): string {
     const normalizedBaseUrl = publicBaseUrl.replace(/\/+$/, "");
@@ -123,9 +147,7 @@ async function generateOverlayFile(
         return;
     }
 
-    const metadata = await fetchJsonWithPolicy<GeoBoundariesMetadata>(entry.sourceUrl, {
-        accept: "application/geo+json, application/json",
-        failureMessage: "Map overlay generation is temporarily unavailable.",
+    const metadata = await fetchOverlaySourceJson<GeoBoundariesMetadata>(entry.sourceUrl, {
         fetchImpl: options.fetchImpl,
         timeoutMs: options.timeoutMs,
     });
@@ -134,9 +156,7 @@ async function generateOverlayFile(
         throw upstreamUnavailable("Map overlay generation is temporarily unavailable.");
     }
 
-    const sourceOverlay = await fetchJsonWithPolicy<GeoJsonFeatureCollection>(geometryUrl, {
-        accept: "application/geo+json, application/json",
-        failureMessage: "Map overlay generation is temporarily unavailable.",
+    const sourceOverlay = await fetchOverlaySourceJson<GeoJsonFeatureCollection>(geometryUrl, {
         fetchImpl: options.fetchImpl,
         timeoutMs: options.timeoutMs,
     });

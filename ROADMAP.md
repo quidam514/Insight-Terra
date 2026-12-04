@@ -11,12 +11,12 @@ Status date: 2026-05-14. This short roadmap is superseded for execution by `docs
 - Relevant files: `app/`, `core/data`, `core/llm`, `core/network`, `feature/maps`, `feature/onboarding`, Node lockfiles.
 - Done when: intended code changes are either committed or explicitly preserved, and targeted Android/Node verification results are recorded in the handoff docs.
 
-## 0A) Finish Or De-Scope Offline Map Archive Rendering
+## 0A) Offline Map Archive Rendering — Wired, Awaiting Device Validation
 
-- Why it matters: `MapPackRuntime`, `OfflineMapValidationDescriptor`, `OfflineArchiveTileProvider`, and tile readers exist, but package-store basemap entries and renderer integration are not confirmed.
-- Current blocker: source scan found the provider and tests but did not find `MapRenderCoordinator` registration of the provider; shared manifest still lacks `maps-basemap-ontario-*` entries.
+- Why it matters: `MapPackRuntime`, `OfflineMapValidationDescriptor`, `OfflineArchiveTileProvider`, and tile readers exist, and the renderer integration is now wired: the inspector emits archive descriptors, `MapRenderCoordinator` registers/clears the provider, and MapLibre routes reserved-host tile requests through the archive-aware OkHttp client. Unit tests cover the inspector, provider, and reload keys.
+- Current blocker: no physical-device run has validated archive tile rendering, and the package manifest still lacks `maps-basemap-ontario-*` entries.
 - Relevant modules: `core/common`, `core/data`, `feature/maps`, `shared/package-store`, `core/network`.
-- Done when: either archive rendering is fully wired and tested, or docs/plans clearly mark it as partial and unsupported for release.
+- Done when: at least one device renders an archive-backed basemap offline, and store manifest entries for archive basemaps are published.
 
 ## 1) Real-Device GGUF Runtime Validation
 

@@ -35,6 +35,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CompletableDeferred
@@ -76,19 +77,19 @@ class BleMeshTransportManager @Inject constructor(
     )
     private val advertiser get() = adapter?.bluetoothLeAdvertiser
     private val scanner get() = adapter?.bluetoothLeScanner
-    private val peerAddresses = mutableMapOf<String, String>()
-    private val peerLastSeenMs = mutableMapOf<String, Long>()
-    private val chunkBuffers = mutableMapOf<String, ChunkAssembly>()
+    private val peerAddresses = ConcurrentHashMap<String, String>()
+    private val peerLastSeenMs = ConcurrentHashMap<String, Long>()
+    private val chunkBuffers = ConcurrentHashMap<String, ChunkAssembly>()
 
     private var gattServer: BluetoothGattServer? = null
     private var ackCharacteristic: BluetoothGattCharacteristic? = null
-    private var processInForeground = false
-    private var scanRequested = false
-    private var scanningEnabled = true
-    private var discoverableEnabled = true
-    private var isAdvertising = false
-    private var isScanning = false
-    private var scanCycleJob: Job? = null
+    @Volatile private var processInForeground = false
+    @Volatile private var scanRequested = false
+    @Volatile private var scanningEnabled = true
+    @Volatile private var discoverableEnabled = true
+    @Volatile private var isAdvertising = false
+    @Volatile private var isScanning = false
+    @Volatile private var scanCycleJob: Job? = null
 
     init {
         refreshAvailability()
@@ -639,7 +640,7 @@ class BleMeshTransportManager @Inject constructor(
             val messageKey = ByteArray(chunkMessageKeyBytes).also(buffer::get)
             val payload = ByteArray(buffer.remaining()).also(buffer::get)
             val key = device.address.toChunkBufferKey(messageKey)
-            if (chunkBuffers.size >= BleMeshConstants.maxActiveReassemblies && key !in chunkBuffers) {
+            if (chunkBuffers.size >= BleMeshConstants.maxActiveReassemblies && !chunkBuffers.containsKey(key)) {
                 chunkBuffers.entries.minByOrNull { it.value.firstSeenAtMs }?.key?.let(chunkBuffers::remove)
             }
             val assembly = chunkBuffers.getOrPut(key) {

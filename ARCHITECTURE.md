@@ -39,7 +39,7 @@ Insight Terra is an offline-first Android app backed by two optional Node servic
 
 ## In-Flight Architecture Notes
 
-- Offline map archive work is partial: common models and map runtime types now carry `archivePath` and `archiveTileTemplate`, and `feature/maps` contains `OfflineArchiveTileProvider` plus MBTiles/PMTiles readers. Current source scan did not find `OfflineArchiveTileProvider` wired into `MapRenderCoordinator`; the package manifest also does not publish `maps-basemap-ontario-*` basemap entries.
+- Offline map archive rendering is wired end to end as of the latest audit: `OfflineMapPackInspector` accepts MBTiles/PMTiles archives (direct files or style directories) and emits `archivePath` plus `archiveTileTemplate`, `MapRenderCoordinator` registers `OfflineArchiveTileProvider` on pack load and clears it on detach, and `SurvivalApp` installs the archive-aware OkHttp client into MapLibre (`HttpRequestUtil.setOkHttpClient`). Remaining limits: no physical-device validation has been recorded, and the package manifest still does not publish `maps-basemap-ontario-*` basemap entries.
 - ZIM package awareness is metadata-only for chat RAG. `VaultRepository` can expose installed package metadata honestly, but article-level ZIM extraction/search is not implemented.
 - `core/llm` builds the real `llama_bridge.cpp` when `third_party/llama.cpp-b8565` or an explicit `LLAMA_CPP_SOURCE_DIR` is present; otherwise it builds `llama_bridge_unavailable.cpp`.
 

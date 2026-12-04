@@ -29,7 +29,7 @@ export function resolveDefaultPackageDirectory(runtimeCwd: string = process.cwd(
 
 export function buildApp(overrides: BuildAppOverrides = {}) {
   const env = loadPackageStoreEnv(overrides.environment ?? process.env);
-  const app = Fastify({ logger: true });
+  const app = Fastify({ logger: true, trustProxy: true });
   const packageDirectory = overrides.packageDirectory
     ?? env.packsDirectory;
   const publicBaseUrl = overrides.publicBaseUrl

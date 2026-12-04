@@ -55,7 +55,7 @@ The repository is not clean. `git status --short` reports dirty Android, maps, L
 | ID | Area | Type | Severity | Evidence | Why It Matters |
 |---|---|---|---|---|---|
 | GAP-001 | Working tree | Risk | High | `git status --short` lists 24 modified/deleted code and lockfile paths before docs edits | No build/test/status claim is reliable until the dirty tree is classified and verified |
-| GAP-002 | Maps archive rendering | Partial feature | High | `OfflineArchiveTileProvider.kt`, `OfflineTileReaders.kt`, `archivePath`, `archiveTileTemplate`; no confirmed `MapRenderCoordinator` registration; no `maps-basemap-ontario-*` manifest entries | Weak model could incorrectly treat MBTiles/PMTiles rendering as complete |
+| GAP-002 | Maps archive rendering | Wired, needs device validation | High | Inspector emits archive descriptors, `MapRenderCoordinator` registers/clears `OfflineArchiveTileProvider`, MapLibre HTTP uses the archive-aware client; unit-tested; no on-device run and no `maps-basemap-ontario-*` manifest entries | Archive rendering is code-complete but unproven on hardware |
 | GAP-003 | Package operations | Risk | High | Existing docs and code show onboarding uses WorkManager, while store/settings/maps downloads are still broader UI/repository operations | Interrupted downloads can leave unclear state or lost progress |
 | GAP-004 | Release evidence | Gap | High | `ROADMAP.md`, `RELEASE.md`, `RuntimePreflightTest`, `RealPackageDownloadDeviceTest` | Release confidence needs physical/runtime evidence, not only compile/unit tests |
 | GAP-005 | Mesh field validation | Gap | High | `feature/meshchat` has unit tests and transports, but roadmap still requires physical multi-device validation | BLE/service lifecycle cannot be proven by JVM tests alone |

@@ -17,12 +17,16 @@ import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -70,10 +74,28 @@ class MapsRepository @Inject constructor(
             }
         }
     }
-    private val backtrackTrail = MutableStateFlow(loadBacktrackTrail())
-    private val recentSearches = MutableStateFlow(loadRecentSearches())
-    private val navigationOverride = MutableStateFlow(loadNavigationOverride())
-    private val savedTracks = MutableStateFlow(loadSavedTracks())
+    private val backtrackTrail = MutableStateFlow(emptyList<LocationSnapshot>())
+    private val recentSearches = MutableStateFlow(emptyList<RecentMapPlaceSummary>())
+    private val navigationOverride = MutableStateFlow<RecentMapPlaceSummary?>(null)
+    private val savedTracks = MutableStateFlow(emptyList<SavedMapTrack>())
+    private val seedsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val startupSeed = CompletableDeferred<Unit>()
+
+    init {
+        seedsScope.launch {
+            backtrackTrail.value = loadBacktrackTrail()
+            recentSearches.value = loadRecentSearches()
+            navigationOverride.value = loadNavigationOverride()
+            savedTracks.value = loadSavedTracks()
+            startupSeed.complete(Unit)
+        }
+    }
+
+    /**
+     * Completes once the file-backed state flows hold their persisted values.
+     * Mutators await this gate so they never write back from unseeded state.
+     */
+    internal suspend fun awaitStartupSeed() = startupSeed.await()
 
     fun observeSavedLocations(): Flow<List<SavedLocationSummary>> = mapsDao.observeAll().map { locations ->
         locations.filter(::isValidSavedLocationEntity).map {
@@ -165,6 +187,7 @@ class MapsRepository @Inject constructor(
     }
 
     suspend fun recordRecentSearch(place: RecentMapPlaceSummary) = withContext(Dispatchers.IO) {
+        startupSeed.await()
         recentSearchMutex.withLock {
             val updated = updateRecentMapSearches(
                 existing = recentSearches.value,
@@ -176,6 +199,7 @@ class MapsRepository @Inject constructor(
     }
 
     suspend fun clearRecentSearches() = withContext(Dispatchers.IO) {
+        startupSeed.await()
         recentSearchMutex.withLock {
             recentSearchFile.writeText("[]")
             recentSearches.value = emptyList()
@@ -183,6 +207,7 @@ class MapsRepository @Inject constructor(
     }
 
     suspend fun setNavigationOverride(target: RecentMapPlaceSummary?) = withContext(Dispatchers.IO) {
+        startupSeed.await()
         navigationOverrideMutex.withLock {
             navigationOverrideFile.writeText(serializeNavigationOverride(target))
             navigationOverride.value = target
@@ -195,6 +220,7 @@ class MapsRepository @Inject constructor(
         sourceLabel: String = "",
     ): SavedMapTrackSummary = withContext(Dispatchers.IO) {
         require(points.isNotEmpty()) { "Cannot save an empty track." }
+        startupSeed.await()
         savedTracksMutex.withLock {
             val normalizedPoints = points.sortedBy(LocationSnapshot::capturedAtEpochMillis)
             val savedAt = System.currentTimeMillis()
@@ -221,6 +247,7 @@ class MapsRepository @Inject constructor(
     }
 
     suspend fun loadSavedTrack(trackId: String): SavedMapTrack? = withContext(Dispatchers.IO) {
+        startupSeed.await()
         savedTracksMutex.withLock {
             savedTracks.value.firstOrNull { track -> track.summary.id == trackId }
         }
@@ -230,6 +257,7 @@ class MapsRepository @Inject constructor(
         trackId: String,
         title: String,
     ): SavedMapTrackSummary? = withContext(Dispatchers.IO) {
+        startupSeed.await()
         savedTracksMutex.withLock {
             val updated = savedTracks.value.map { track ->
                 if (track.summary.id == trackId) {
@@ -253,6 +281,7 @@ class MapsRepository @Inject constructor(
     }
 
     suspend fun deleteSavedTrack(trackId: String): Boolean = withContext(Dispatchers.IO) {
+        startupSeed.await()
         savedTracksMutex.withLock {
             val updated = savedTracks.value.filterNot { track -> track.summary.id == trackId }
             if (updated.size == savedTracks.value.size) {
@@ -266,6 +295,7 @@ class MapsRepository @Inject constructor(
     }
 
     suspend fun recordBacktrackPoint(snapshot: LocationSnapshot): Boolean = withContext(Dispatchers.IO) {
+        startupSeed.await()
         backtrackMutex.withLock {
             val current = backtrackTrail.value
             val last = current.lastOrNull()
@@ -285,6 +315,7 @@ class MapsRepository @Inject constructor(
     }
 
     suspend fun clearBacktrackTrail() = withContext(Dispatchers.IO) {
+        startupSeed.await()
         backtrackMutex.withLock {
             backtrackFile.writeText("")
             backtrackTrail.value = emptyList()
@@ -292,6 +323,7 @@ class MapsRepository @Inject constructor(
     }
 
     suspend fun replaceBacktrackTrail(points: List<LocationSnapshot>) = withContext(Dispatchers.IO) {
+        startupSeed.await()
         backtrackMutex.withLock {
             val normalized = points
                 .sortedBy(LocationSnapshot::capturedAtEpochMillis)

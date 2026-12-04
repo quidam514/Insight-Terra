@@ -18,7 +18,7 @@ export function buildBackendApp(
     overrides: BuildBackendAppOverrides = {},
 ) {
     const env = loadBackendEnv(environment);
-    const app = Fastify({ logger: true });
+    const app = Fastify({ logger: true, trustProxy: true });
 
     registerBackendCors(app, {
         allowedOrigins: env.corsAllowedOrigins,

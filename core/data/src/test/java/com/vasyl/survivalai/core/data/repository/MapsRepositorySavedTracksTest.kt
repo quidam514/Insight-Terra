@@ -45,6 +45,7 @@ class MapsRepositorySavedTracksTest {
             assertTrue(firstSummaries.first().distanceMeters > 0.0)
 
             val restoredRepository = MapsRepository(FakeMapsDao(), storageManager)
+            restoredRepository.awaitStartupSeed()
             val restoredSummary = restoredRepository.observeSavedTracks().first().single()
             val restoredTrack = restoredRepository.loadSavedTrack(summary.id)
 

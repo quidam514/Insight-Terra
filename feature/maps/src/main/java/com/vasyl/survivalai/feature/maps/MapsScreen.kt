@@ -5437,6 +5437,8 @@ internal fun MapPackRuntime.mapPackReloadKey(): String = listOf(
     storagePath,
     stylePath.orEmpty(),
     resolvedStyleJson.orEmpty().hashCode().toString(),
+    archivePath.orEmpty(),
+    archiveTileTemplate.orEmpty(),
     overlayPath.orEmpty(),
     overlayGeoJson.orEmpty().hashCode().toString(),
     overlayFeatures?.toJson().orEmpty().hashCode().toString(),

@@ -104,7 +104,9 @@ class VaultRepository @Inject constructor(
         val metadata = resolveMetadata(uri)
         val extension = metadata.name.substringAfterLast('.', "").lowercase()
         if (extension !in SupportedExtensions) {
-            return@withContext "Supported document imports: pdf, docx, txt, md. Use Package Manager for .zim knowledge packages."
+            val unsupportedMessage = "Supported document imports: pdf, doc, docx, txt, md. " +
+                "Use Package Manager for .zim knowledge packages."
+            return@withContext unsupportedMessage
         }
         val maxBytes = maxVaultImportBytes(extension)
         if (metadata.sizeBytes > maxBytes) {

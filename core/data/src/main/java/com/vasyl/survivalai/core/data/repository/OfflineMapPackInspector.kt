@@ -1,5 +1,6 @@
 package com.vasyl.survivalai.core.data.repository
 
+import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import com.google.gson.Strictness
 import com.google.gson.stream.JsonReader
@@ -7,12 +8,14 @@ import com.google.gson.stream.JsonToken
 import com.vasyl.survivalai.core.common.model.GeoBounds
 import com.vasyl.survivalai.core.common.model.MapRuntimeCenter
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
+import com.vasyl.survivalai.core.common.model.OfflineArchiveTiles
 import com.vasyl.survivalai.core.common.model.OfflineMapCapabilities
 import com.vasyl.survivalai.core.common.model.OfflineMapValidationDescriptor
 import com.vasyl.survivalai.core.common.model.PackSummary
 import com.vasyl.survivalai.core.common.model.isValidLatitude
 import com.vasyl.survivalai.core.common.model.isValidLongitude
 import java.io.File
+import java.io.RandomAccessFile
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,24 +42,100 @@ class OfflineMapPackInspector @Inject constructor() {
 
 internal fun inspectOfflineMapTarget(target: File): OfflineMapValidationDescriptor = inspectLocalTarget(target)
 
+/**
+ * Metadata shared by the style and archive inspection paths for one pack target.
+ */
+private data class MapPackInspectionInput(
+    val tileSourceType: MapTileSourceType,
+    val bounds: GeoBounds? = null,
+    val center: MapRuntimeCenter? = null,
+    val minZoom: Double? = null,
+    val maxZoom: Double? = null,
+    val warnings: List<String> = emptyList(),
+    val overlayFile: File? = null,
+)
+
+/**
+ * Links an archive file to the reserved tile URL template the runtime serves it under.
+ */
+private data class ArchiveTileContext(
+    val file: File,
+    val key: String,
+    val template: String,
+)
+
+private fun archiveTileContext(archive: File): ArchiveTileContext {
+    val key = OfflineArchiveTiles.sanitizeArchiveKey(archive.nameWithoutExtension)
+    return ArchiveTileContext(
+        file = archive,
+        key = key,
+        template = OfflineArchiveTiles.tileTemplate(key),
+    )
+}
+
 private fun inspectLocalTarget(target: File): OfflineMapValidationDescriptor {
     if (!target.exists()) {
         return invalidDescriptor("Pack files are missing from local storage.")
     }
     return when {
         target.isDirectory -> inspectDirectory(target)
-        target.extension.equals("mbtiles", ignoreCase = true) -> invalidArchiveDescriptor(MapTileSourceType.MBTILES)
-        target.extension.equals("pmtiles", ignoreCase = true) -> invalidArchiveDescriptor(MapTileSourceType.PMTILES)
+        target.extension.equals("mbtiles", ignoreCase = true) ->
+            inspectArchiveFile(target, MapPackInspectionInput(tileSourceType = MapTileSourceType.MBTILES))
+        target.extension.equals("pmtiles", ignoreCase = true) ->
+            inspectArchiveFile(target, MapPackInspectionInput(tileSourceType = MapTileSourceType.PMTILES))
         target.extension.equals("geojson", ignoreCase = true) -> inspectGeoJsonFile(target)
         target.extension.equals("json", ignoreCase = true) -> inspectJsonFile(target)
         else -> invalidDescriptor("Unsupported map package format for in-app rendering.")
     }
 }
 
+private class DirectoryInspection(
+    val styleFile: File?,
+    val overlayFile: File?,
+    val archive: File?,
+    val input: MapPackInspectionInput,
+)
+
 private fun inspectDirectory(directory: File): OfflineMapValidationDescriptor {
     if (!directory.isDirectory) {
         return invalidDescriptor("Pack files are missing from local storage.")
     }
+    val inspection = inspectDirectoryContents(directory)
+    val input = inspection.input
+    if (inspection.archive == null && input.tileSourceType.isArchiveType()) {
+        return invalidArchiveDescriptor(
+            input.tileSourceType,
+            error = missingArchiveError(input.tileSourceType),
+            warnings = input.warnings,
+        )
+    }
+    return when {
+        inspection.styleFile != null ->
+            inspectStyleFile(
+                styleFile = inspection.styleFile,
+                input = input,
+                archive = inspection.archive?.let(::archiveTileContext),
+            )
+        inspection.archive != null -> inspectArchiveFile(inspection.archive, input)
+        inspection.overlayFile != null ->
+            inspectGeoJsonFile(
+                file = inspection.overlayFile,
+                tileSourceType = MapTileSourceType.GEOJSON_OVERLAY,
+                bounds = input.bounds,
+                center = input.center,
+                minZoom = input.minZoom,
+                maxZoom = input.maxZoom,
+                warnings = input.warnings +
+                    "This pack renders as an offline overlay on top of the fallback base style.",
+            )
+        else -> invalidDescriptor(
+            "Map package did not contain a renderable GeoJSON overlay or MapLibre style pack.",
+            warnings = input.warnings,
+        )
+    }
+}
+
+private fun inspectDirectoryContents(directory: File): DirectoryInspection {
     val manifestFile = findInDirectory(directory) {
         it.isFile && it.name.equals("manifest.json", ignoreCase = true)
     }
@@ -67,43 +146,26 @@ private fun inspectDirectory(directory: File): OfflineMapValidationDescriptor {
     if (manifestFile == null) {
         warnings += "No manifest.json was found. Using inferred map metadata."
     }
-
-    val bounds = manifest?.optJSONObject("bounds")?.toGeoBounds()
-    val center = manifest?.optJSONObject("center")?.toRuntimeCenter()
-    val minZoom = manifest?.optDoubleOrNull("minZoom")
-    val maxZoom = manifest?.optDoubleOrNull("maxZoom")
     val tileSourceType = detectDirectorySourceType(directory, manifest, styleFile)
-
-    if (styleFile != null) {
-        return inspectStyleFile(
-            styleFile = styleFile,
+    return DirectoryInspection(
+        styleFile = styleFile,
+        overlayFile = overlayFile,
+        archive = resolveArchiveFile(directory, manifest, tileSourceType),
+        input = MapPackInspectionInput(
             tileSourceType = tileSourceType,
-            bounds = bounds,
-            center = center,
-            minZoom = minZoom,
-            maxZoom = maxZoom,
+            bounds = manifest?.optJSONObject("bounds")?.toGeoBounds(),
+            center = manifest?.optJSONObject("center")?.toRuntimeCenter(),
+            minZoom = manifest?.optDoubleOrNull("minZoom"),
+            maxZoom = manifest?.optDoubleOrNull("maxZoom"),
             warnings = warnings,
             overlayFile = overlayFile,
-        )
-    }
-
-    if (overlayFile != null) {
-        return inspectGeoJsonFile(
-            file = overlayFile,
-            tileSourceType = MapTileSourceType.GEOJSON_OVERLAY,
-            bounds = bounds,
-            center = center,
-            minZoom = minZoom,
-            maxZoom = maxZoom,
-            warnings = warnings + "This pack renders as an offline overlay on top of the fallback base style.",
-        )
-    }
-
-    return invalidDescriptor(
-        "Map package did not contain a renderable GeoJSON overlay or MapLibre style pack.",
-        warnings = warnings,
+        ),
     )
 }
+
+private fun missingArchiveError(tileSourceType: MapTileSourceType): String =
+    "The map package declares an ${tileSourceType.archiveLabel()} archive, " +
+        "but the archive file is missing from local storage."
 
 private fun inspectJsonFile(file: File): OfflineMapValidationDescriptor {
     val content = runCatching { file.readText() }.getOrNull()
@@ -113,7 +175,8 @@ private fun inspectJsonFile(file: File): OfflineMapValidationDescriptor {
         json != null && isMapStyleJsonObject(json) ->
             inspectStyleFile(
                 styleFile = file,
-                tileSourceType = MapTileSourceType.STYLE_BUNDLE,
+                input = MapPackInspectionInput(tileSourceType = MapTileSourceType.STYLE_BUNDLE),
+                archive = null,
             )
         isValidGeoJsonPayload(file) ->
             inspectGeoJsonFile(file)
@@ -146,137 +209,380 @@ private fun inspectGeoJsonFile(
     )
 }
 
-private fun inspectStyleFile(
-    styleFile: File,
-    tileSourceType: MapTileSourceType,
-    bounds: GeoBounds? = null,
-    center: MapRuntimeCenter? = null,
-    minZoom: Double? = null,
-    maxZoom: Double? = null,
-    warnings: List<String> = emptyList(),
-    overlayFile: File? = null,
+private fun inspectArchiveFile(
+    archive: File,
+    input: MapPackInspectionInput,
 ): OfflineMapValidationDescriptor {
-    val styleJson = runCatching { JSONObject(styleFile.readText()) }.getOrNull()
-        ?: return invalidDescriptor("The style file is not valid JSON.", warnings = warnings)
-    if (!isMapStyleJsonObject(styleJson)) {
-        return invalidDescriptor(
-            "Map JSON must be a valid GeoJSON overlay or a MapLibre style pack.",
-            warnings = warnings,
-        )
-    }
-    if (tileSourceType == MapTileSourceType.MBTILES || tileSourceType == MapTileSourceType.PMTILES) {
-        return invalidDescriptor(
-            error = "${tileSourceType.archiveLabel()} archives are not renderable until a MapLibre archive resource pipeline is available.",
-            warnings = warnings,
+    val archiveErrors = validateArchiveContainer(archive, input.tileSourceType)
+    if (archiveErrors.isNotEmpty()) {
+        Log.w(TAG, "Offline map archive validation failed for ${archive.absolutePath}: ${archiveErrors.joinToString()}")
+        return invalidArchiveDescriptor(
+            input.tileSourceType,
+            error = archiveErrors.first(),
+            errors = archiveErrors,
+            warnings = input.warnings,
         )
     }
 
-    val errors = mutableListOf<String>()
     val styleWarnings = mutableListOf<String>()
-    val rootDirectory = styleFile.parentFile ?: styleFile.parentFile
-
-    rewriteSpritePath(styleJson, rootDirectory, errors)
-    rewritePath(styleJson, "glyphs", rootDirectory, errors, "glyphs")
-
-    val sources = styleJson.optJSONObject("sources")
-    if (sources == null || sources.length() == 0) {
-        errors += "The style does not define any local sources."
-    } else {
-        val sourceNames = sources.keys()
-        while (sourceNames.hasNext()) {
-            val sourceName = sourceNames.next()
-            val source = sources.optJSONObject(sourceName)
-            if (source == null) {
-                errors += "The $sourceName source is not a valid JSON object."
-                continue
-            }
-            validateSource(sourceName, source, rootDirectory, errors)
-        }
-    }
-
-    val layers = styleJson.optJSONArray("layers")
-    if (layers == null || layers.length() == 0) {
-        errors += "The style does not define any layers."
-    }
-
-    val overlayPath = overlayFile?.takeIf(File::exists)?.absolutePath
-    if (overlayFile != null && overlayPath == null) {
-        styleWarnings += "The inferred overlay payload could not be read."
-    }
-
-    if (errors.isNotEmpty()) {
-        Log.w(TAG, "Offline map validation failed for ${styleFile.absolutePath}: ${errors.joinToString()}")
-        return invalidDescriptor(
-            error = errors.first(),
-            errors = errors,
-            warnings = warnings + styleWarnings,
-        )
-    }
-
-    if (tileSourceType == MapTileSourceType.MBTILES || tileSourceType == MapTileSourceType.PMTILES) {
-        return invalidArchiveDescriptor(tileSourceType, warnings = warnings + styleWarnings)
-    }
-
-    val capabilities = detectOfflineMapCapabilities(styleJson, tileSourceType)
+    appendArchivePayloadWarnings(archive, input.tileSourceType, styleWarnings)
+    appendOverlayReadWarning(input.overlayFile, styleWarnings)
+    val context = archiveTileContext(archive)
+    val styleJson = buildArchiveStyleJson(context)
     return OfflineMapValidationDescriptor(
-        stylePath = styleFile.absolutePath,
         resolvedStyleJson = styleJson.toString(),
-        overlayPath = overlayPath,
-        tileSourceType = tileSourceType,
-        bounds = bounds,
-        center = center,
-        minZoom = minZoom,
-        maxZoom = maxZoom,
+        archivePath = archive.absolutePath,
+        archiveTileTemplate = context.template,
+        overlayPath = input.overlayFile?.takeIf(File::exists)?.absolutePath,
+        tileSourceType = input.tileSourceType,
+        bounds = input.bounds,
+        center = input.center,
+        minZoom = input.minZoom,
+        maxZoom = input.maxZoom,
         isRenderable = true,
-        validationWarnings = warnings + styleWarnings,
-        capabilities = capabilities,
+        validationWarnings = input.warnings + styleWarnings,
+        capabilities = detectOfflineMapCapabilities(styleJson, input.tileSourceType),
     )
 }
+
+private fun buildArchiveStyleJson(context: ArchiveTileContext): JSONObject {
+    val sourceId = "${context.key}-archive"
+    return JSONObject().apply {
+        put("version", STYLE_JSON_VERSION)
+        put("name", context.file.nameWithoutExtension)
+        put(
+            "sources",
+            JSONObject().put(
+                sourceId,
+                JSONObject()
+                    .put("type", "raster")
+                    .put("tiles", JSONArray().put(context.template))
+                    .put("tileSize", RASTER_TILE_SIZE_PX),
+            ),
+        )
+        put(
+            "layers",
+            JSONArray().put(
+                JSONObject()
+                    .put("id", sourceId)
+                    .put("type", "raster")
+                    .put("source", sourceId),
+            ),
+        )
+    }
+}
+
+private fun appendArchivePayloadWarnings(
+    archive: File,
+    tileSourceType: MapTileSourceType,
+    warnings: MutableList<String>,
+) {
+    if (archiveCarriesVectorTiles(archive, tileSourceType) != true) return
+    warnings +=
+        "The archive stores vector tiles, but the generated style renders a raster source. " +
+            "Ship a style bundle beside the archive for a fully styled vector basemap."
+}
+
+private fun appendOverlayReadWarning(overlayFile: File?, warnings: MutableList<String>) {
+    if (overlayFile != null && !overlayFile.exists()) {
+        warnings += "The inferred overlay payload could not be read."
+    }
+}
+
+private fun resolveArchiveFile(
+    directory: File,
+    manifest: JSONObject?,
+    tileSourceType: MapTileSourceType,
+): File? {
+    val extension = when (tileSourceType) {
+        MapTileSourceType.MBTILES -> "mbtiles"
+        MapTileSourceType.PMTILES -> "pmtiles"
+        else -> return null
+    }
+    val manifestArchive = manifest?.optString("tileArchive").orEmpty().trim()
+    val manifestCandidate = manifestArchive
+        .takeIf(String::isNotBlank)
+        ?.let { File(directory, it.removePrefix("./")) }
+    return manifestCandidate?.takeIf(File::isFile)
+        ?: findInDirectory(directory) { file ->
+            file.isFile && file.extension.equals(extension, ignoreCase = true)
+        }
+}
+
+private fun validateArchiveContainer(
+    archive: File,
+    tileSourceType: MapTileSourceType,
+): List<String> = when {
+    !archive.isFile ->
+        listOf("The ${tileSourceType.archiveLabel()} archive is missing from local storage.")
+    else -> validateArchiveHeader(archive, tileSourceType)
+}
+
+private fun validateArchiveHeader(
+    archive: File,
+    tileSourceType: MapTileSourceType,
+): List<String> {
+    val header = readArchiveHeader(archive) ?: return listOf(
+        "The ${tileSourceType.archiveLabel()} archive could not be read from local storage.",
+    )
+    return when (tileSourceType) {
+        MapTileSourceType.MBTILES -> validateMbtilesHeader(header)
+        MapTileSourceType.PMTILES -> validatePmtilesHeader(header)
+        else -> emptyList()
+    }
+}
+
+private fun readArchiveHeader(archive: File): ByteArray? = runCatching {
+    archive.inputStream().buffered().use { input ->
+        val bytes = ByteArray(ARCHIVE_HEADER_BYTES)
+        var offset = 0
+        while (offset < bytes.size) {
+            val read = input.read(bytes, offset, bytes.size - offset)
+            if (read < 0) break
+            offset += read
+        }
+        bytes.copyOf(offset)
+    }
+}.getOrNull()
+
+private fun validateMbtilesHeader(header: ByteArray): List<String> {
+    val sqliteMagic = SQLITE_MAGIC.toByteArray(Charsets.US_ASCII)
+    val validHeader = header.size >= sqliteMagic.size &&
+        header.copyOfRange(0, sqliteMagic.size).contentEquals(sqliteMagic)
+    return if (validHeader) {
+        emptyList()
+    } else {
+        listOf("The MBTiles archive is not a valid SQLite database.")
+    }
+}
+
+private fun validatePmtilesHeader(header: ByteArray): List<String> {
+    val pmtilesMagic = PMTILES_MAGIC.toByteArray(Charsets.US_ASCII)
+    val validContainer = header.size > pmtilesMagic.size &&
+        header.copyOfRange(0, pmtilesMagic.size).contentEquals(pmtilesMagic)
+    return when {
+        !validContainer -> listOf("The PMTiles archive does not use the PMTiles container format.")
+        header[pmtilesMagic.size].toInt() != PMTILES_VERSION_3 -> listOf("The PMTiles archive must use version 3.")
+        else -> emptyList()
+    }
+}
+
+private fun archiveCarriesVectorTiles(
+    archive: File,
+    tileSourceType: MapTileSourceType,
+): Boolean? = runCatching {
+    when (tileSourceType) {
+        MapTileSourceType.MBTILES -> {
+            val database = SQLiteDatabase.openDatabase(archive.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+            database.use { db ->
+                if (!db.hasTable("metadata")) return@runCatching null
+                db.rawQuery(
+                    "SELECT value FROM metadata WHERE name = 'format' LIMIT 1",
+                    emptyArray(),
+                ).use { cursor ->
+                    val format = if (cursor.moveToFirst()) cursor.getString(0) else null
+                    format?.trim()?.lowercase() == "pbf"
+                }
+            }
+        }
+        MapTileSourceType.PMTILES -> {
+            RandomAccessFile(archive, "r").use { input ->
+                input.seek(PMTILES_TILE_TYPE_OFFSET)
+                input.read().let { tileType -> tileType == PMTILES_TILE_TYPE_VECTOR }
+            }
+        }
+        else -> null
+    }
+}.getOrNull()
+
+private fun SQLiteDatabase.hasTable(tableName: String): Boolean = rawQuery(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+    arrayOf(tableName),
+).use { cursor ->
+    cursor.moveToFirst()
+}
+
+private fun MapTileSourceType.isArchiveType(): Boolean =
+    this == MapTileSourceType.MBTILES || this == MapTileSourceType.PMTILES
+
+private fun inspectStyleFile(
+    styleFile: File,
+    input: MapPackInspectionInput,
+    archive: ArchiveTileContext?,
+): OfflineMapValidationDescriptor {
+    val styleJson = runCatching { JSONObject(styleFile.readText()) }.getOrNull()
+    val errors = mutableListOf<String>()
+    val styleWarnings = mutableListOf<String>()
+    val resolution = TileReferenceResolution(
+        rootDirectory = styleFile.absoluteFile.parentFile ?: File("."),
+        errors = errors,
+        warnings = styleWarnings,
+        archive = archive,
+    )
+    if (styleJson != null && isMapStyleJsonObject(styleJson)) {
+        collectStyleValidationIssues(styleJson, input.tileSourceType, resolution)
+    }
+    appendOverlayReadWarning(input.overlayFile, styleWarnings)
+
+    val combinedWarnings = input.warnings + styleWarnings
+    return when {
+        styleJson == null ->
+            invalidDescriptor("The style file is not valid JSON.", warnings = input.warnings)
+        !isMapStyleJsonObject(styleJson) ->
+            invalidDescriptor(
+                "Map JSON must be a valid GeoJSON overlay or a MapLibre style pack.",
+                warnings = input.warnings,
+            )
+        errors.isNotEmpty() -> {
+            Log.w(TAG, "Offline map validation failed for ${styleFile.absolutePath}: ${errors.joinToString()}")
+            invalidDescriptor(
+                error = errors.first(),
+                errors = errors,
+                warnings = combinedWarnings,
+                tileSourceType = input.tileSourceType,
+                capabilities = detectOfflineMapCapabilities(styleJson, input.tileSourceType),
+            )
+        }
+        else -> OfflineMapValidationDescriptor(
+            stylePath = styleFile.absolutePath,
+            resolvedStyleJson = styleJson.toString(),
+            archivePath = archive?.file?.absolutePath,
+            archiveTileTemplate = archive?.template,
+            overlayPath = input.overlayFile?.takeIf(File::exists)?.absolutePath,
+            tileSourceType = input.tileSourceType,
+            bounds = input.bounds,
+            center = input.center,
+            minZoom = input.minZoom,
+            maxZoom = input.maxZoom,
+            isRenderable = true,
+            validationWarnings = combinedWarnings,
+            capabilities = detectOfflineMapCapabilities(styleJson, input.tileSourceType),
+        )
+    }
+}
+
+private fun collectStyleValidationIssues(
+    styleJson: JSONObject,
+    tileSourceType: MapTileSourceType,
+    resolution: TileReferenceResolution,
+) {
+    val archive = resolution.archive
+    if (archive != null) {
+        resolution.errors += validateArchiveContainer(archive.file, tileSourceType)
+    }
+    rewriteSpritePath(styleJson, resolution.rootDirectory, resolution.errors)
+    rewritePath(styleJson, "glyphs", resolution.rootDirectory, resolution.errors, "glyphs")
+    collectSourceIssues(styleJson, resolution)
+    val layers = styleJson.optJSONArray("layers")
+    if (layers == null || layers.length() == 0) {
+        resolution.errors += "The style does not define any layers."
+    }
+}
+
+private fun collectSourceIssues(
+    styleJson: JSONObject,
+    resolution: TileReferenceResolution,
+) {
+    val sources = styleJson.optJSONObject("sources")
+    if (sources == null || sources.length() == 0) {
+        resolution.errors += "The style does not define any local sources."
+        return
+    }
+    val sourceNames = sources.keys()
+    while (sourceNames.hasNext()) {
+        val sourceName = sourceNames.next()
+        val source = sources.optJSONObject(sourceName)
+        if (source == null) {
+            resolution.errors += "The $sourceName source is not a valid JSON object."
+            continue
+        }
+        validateSource(sourceName, source, resolution)
+    }
+}
+
+private class TileReferenceResolution(
+    val rootDirectory: File,
+    val errors: MutableList<String>,
+    val warnings: MutableList<String>,
+    val archive: ArchiveTileContext? = null,
+)
 
 private fun validateSource(
     sourceName: String,
     source: JSONObject,
-    rootDirectory: File,
-    errors: MutableList<String>,
+    resolution: TileReferenceResolution,
 ) {
     val sourceType = source.optString("type").lowercase()
     when {
-        source.has("tiles") -> rewriteTilesArray(source, rootDirectory, sourceName, errors)
-        source.has("url") -> rewritePath(source, "url", rootDirectory, errors, "source:$sourceName")
+        source.has("tiles") -> rewriteTilesArray(source, sourceName, resolution)
+        source.has("url") ->
+            rewritePath(source, "url", resolution.rootDirectory, resolution.errors, "source:$sourceName")
         sourceType == "geojson" && source.has("data") -> {
             if (source.opt("data") is String) {
-                rewritePath(source, "data", rootDirectory, errors, "source:$sourceName:data")
+                rewritePath(source, "data", resolution.rootDirectory, resolution.errors, "source:$sourceName:data")
             }
         }
         sourceType == "geojson" && source.has("data").not() ->
-            errors += "The $sourceName GeoJSON source does not define local data."
+            resolution.errors += "The $sourceName GeoJSON source does not define local data."
         sourceType in setOf("vector", "raster", "raster-dem") ->
-            errors += "The $sourceName source does not define local tiles or a local URL."
+            resolution.errors += "The $sourceName source does not define local tiles or a local URL."
     }
 }
 
 private fun rewriteTilesArray(
     source: JSONObject,
-    rootDirectory: File,
     sourceName: String,
-    errors: MutableList<String>,
+    resolution: TileReferenceResolution,
 ) {
     val tiles = source.optJSONArray("tiles")
     if (tiles == null || tiles.length() == 0) {
-        errors += "The $sourceName source does not define any local tile templates."
+        resolution.errors += "The $sourceName source does not define any local tile templates."
         return
     }
     val rewrittenTiles = JSONArray()
     for (index in 0 until tiles.length()) {
         val tile = tiles.optString(index)
         if (tile.isBlank()) {
-            errors += "The $sourceName source contains an empty tile template."
+            resolution.errors += "The $sourceName source contains an empty tile template."
             continue
         }
-        rewrittenTiles.put(resolveLocalReference(tile, rootDirectory, errors, "source:$sourceName:tile"))
+        rewrittenTiles.put(resolveTileReference(tile, "source:$sourceName:tile", resolution))
     }
     source.put("tiles", rewrittenTiles)
 }
+
+private fun resolveTileReference(
+    tile: String,
+    label: String,
+    resolution: TileReferenceResolution,
+): String {
+    val archive = resolution.archive
+    if (archive != null) {
+        val referencesArchive = staticReferencePath(tile).equals(archive.file.name, ignoreCase = true)
+        val resolvesLocally = isLocalOrRemoteResolved(tile, resolution.rootDirectory)
+        if (referencesArchive || !resolvesLocally) {
+            resolution.warnings +=
+                "The tile template $tile is served by the offline ${archive.file.extension.uppercase()} archive."
+            return archive.template
+        }
+    }
+    return resolveLocalReference(tile, resolution.rootDirectory, resolution.errors, label)
+}
+
+private fun staticReferencePath(reference: String): String {
+    val normalized = reference.removePrefix("./").removePrefix("/")
+    val templateStart = normalized.indexOf('{').takeIf { it >= 0 } ?: Int.MAX_VALUE
+    val queryStart = normalized.indexOfAny(charArrayOf('?', '#')).takeIf { it >= 0 } ?: Int.MAX_VALUE
+    val splitIndex = minOf(templateStart, queryStart)
+    val staticPath = if (splitIndex == Int.MAX_VALUE) normalized else normalized.substring(0, splitIndex)
+    return staticPath.trimEnd('/')
+}
+
+private fun isLocalOrRemoteResolved(reference: String, rootDirectory: File): Boolean =
+    reference.startsWith("asset://") ||
+        reference.startsWith("file://") ||
+        isRemoteReference(reference) ||
+        File(rootDirectory, staticReferencePath(reference)).exists()
 
 private fun rewriteSpritePath(
     styleJson: JSONObject,
@@ -793,9 +1099,12 @@ private fun invalidDescriptor(
 
 private fun invalidArchiveDescriptor(
     tileSourceType: MapTileSourceType,
+    error: String = "${tileSourceType.archiveLabel()} archive could not be validated for offline rendering.",
+    errors: List<String> = listOf(error),
     warnings: List<String> = emptyList(),
 ): OfflineMapValidationDescriptor = invalidDescriptor(
-    error = "${tileSourceType.name} archives are not renderable until a MapLibre archive resource pipeline is available.",
+    error = error,
+    errors = errors,
     warnings = warnings,
     tileSourceType = tileSourceType,
     capabilities = OfflineMapCapabilities(hasArchiveTiles = true),
@@ -814,3 +1123,11 @@ private fun MapTileSourceType.archiveLabel(): String = when (this) {
 }
 
 private const val TAG = "OfflineMapInspector"
+private const val STYLE_JSON_VERSION = 8
+private const val RASTER_TILE_SIZE_PX = 256
+private const val ARCHIVE_HEADER_BYTES = 127
+private const val SQLITE_MAGIC = "SQLite format 3\u0000"
+private const val PMTILES_MAGIC = "PMTiles"
+private const val PMTILES_VERSION_3 = 3
+private const val PMTILES_TILE_TYPE_OFFSET = 99L
+private const val PMTILES_TILE_TYPE_VECTOR = 1

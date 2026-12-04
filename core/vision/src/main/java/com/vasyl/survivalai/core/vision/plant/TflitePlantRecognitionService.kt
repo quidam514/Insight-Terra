@@ -64,8 +64,9 @@ class TflitePlantRecognitionService @Inject constructor() : PlantRecognitionServ
     }
 
     private fun loadInterpreter(modelPath: String): Interpreter {
-        if (cachedModelPath == modelPath && cachedInterpreter != null) {
-            return cachedInterpreter!!
+        val cached = cachedInterpreter
+        if (cachedModelPath == modelPath && cached != null) {
+            return cached
         }
         cachedInterpreter?.close()
         val mapped = RandomAccessFile(modelPath, "r").use { input ->

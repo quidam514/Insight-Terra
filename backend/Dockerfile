@@ -14,12 +14,16 @@ RUN cd backend && npm run build
 
 FROM node:20-alpine AS runtime
 
+ENV NODE_ENV=production
+
 WORKDIR /app/backend
 
 COPY backend/package.json backend/package-lock.json* ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder --chown=node:node /app/backend/dist ./dist
+
+RUN mkdir -p "/app/Insight Package Store/packages" && chown -R node:node "/app/Insight Package Store"
 
 USER node
 

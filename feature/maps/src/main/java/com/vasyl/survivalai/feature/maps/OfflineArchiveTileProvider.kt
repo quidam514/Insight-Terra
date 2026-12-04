@@ -1,32 +1,51 @@
 package com.vasyl.survivalai.feature.maps
 
 import com.vasyl.survivalai.core.common.model.MapTileSourceType
+import com.vasyl.survivalai.core.common.model.OfflineArchiveTiles
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.maplibre.android.module.http.HttpRequestUtil
 
-internal object OfflineArchiveTileProvider {
-    const val HOST = "insight-offline.local"
+object OfflineArchiveTileProvider {
+    const val HOST = OfflineArchiveTiles.HOST
     const val TILE_BASE_URL = "https://$HOST/tiles"
 
     private val registrations = ConcurrentHashMap<String, TileRegistration>()
 
+    private const val HTTP_CONNECT_TIMEOUT_SECONDS = 15L
+    private const val HTTP_IO_TIMEOUT_SECONDS = 20L
+
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .connectTimeout(HTTP_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(HTTP_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(HTTP_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .addInterceptor(ArchiveTileInterceptor)
             .build()
+    }
+
+    /**
+     * Routes every MapLibre HTTP request through the archive-aware OkHttp client,
+     * so tile URLs pointing at the reserved offline host are answered locally.
+     * Must run once before the first style load, e.g. from the Application class.
+     */
+    fun installHttpClient() {
+        HttpRequestUtil.setOkHttpClient(client)
     }
 
     fun register(runtime: MapPackRuntime?) {
         clear()
         val archivePath = runtime?.archivePath?.takeIf(String::isNotBlank) ?: return
         val template = runtime.archiveTileTemplate?.takeIf(String::isNotBlank) ?: return
-        val key = archiveKeyFromTemplate(template) ?: runtime.packId
+        val key = OfflineArchiveTiles.archiveKeyFromTemplate(template) ?: runtime.packId
         val archive = File(archivePath)
         if (!archive.isFile) return
         registrations[key] = TileRegistration(
@@ -42,13 +61,8 @@ internal object OfflineArchiveTileProvider {
         registrations.clear()
     }
 
-    internal fun archiveKeyFromTemplate(template: String): String? {
-        val marker = "/tiles/"
-        val start = template.indexOf(marker).takeIf { it >= 0 }?.plus(marker.length) ?: return null
-        return template.substring(start)
-            .substringBefore('/')
-            .takeIf(String::isNotBlank)
-    }
+    internal fun archiveKeyFromTemplate(template: String): String? =
+        OfflineArchiveTiles.archiveKeyFromTemplate(template)
 
     private object ArchiveTileInterceptor : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {

@@ -319,6 +319,17 @@ class MapsOverlayLogicTest {
     }
 
     @Test
+    fun `active map reload key changes when archive metadata changes`() {
+        val base = testOntarioPack()
+        val withArchive = base.copy(
+            archivePath = "/packs/ontario.mbtiles",
+            archiveTileTemplate = "https://insight-offline.local/tiles/ontario/{z}/{x}/{y}",
+        )
+
+        assertNotEquals(base.mapPackReloadKey(), withArchive.mapPackReloadKey())
+    }
+
+    @Test
     fun `follow mode recenters only after meaningful movement or elapsed time`() {
         val previous = LocationSnapshot(
             latitude = 49.2827,

@@ -262,6 +262,7 @@ class MapRenderCoordinator(
             Log.i(TAG, "Loading map pack ${pack?.packId ?: "fallback-grid"}")
 
             if (pack == null) {
+                OfflineArchiveTileProvider.clear()
                 val loadedStyle = loadStyle(map, Style.Builder().fromUri(DEFAULT_STYLE_URI))
                 if (styleLoadId != currentStyleLoadId) return
                 currentStyle = loadedStyle
@@ -271,6 +272,7 @@ class MapRenderCoordinator(
             }
 
             if (!pack.isRenderable) {
+                OfflineArchiveTileProvider.clear()
                 val loadedStyle = loadStyle(map, Style.Builder().fromUri(DEFAULT_STYLE_URI))
                 if (styleLoadId != currentStyleLoadId) return
                 currentStyle = loadedStyle
@@ -280,6 +282,8 @@ class MapRenderCoordinator(
                 )
                 return
             }
+
+            OfflineArchiveTileProvider.register(pack)
 
             val styleBuilder = when {
                 !pack.resolvedStyleJson.isNullOrBlank() -> Style.Builder().fromJson(pack.resolvedStyleJson)
@@ -607,6 +611,7 @@ class MapRenderCoordinator(
         pendingStyleLoad.cancel()
         persistViewport()
         clearOverlayAnnotations()
+        OfflineArchiveTileProvider.clear()
         mapLibreMap?.removeOnMapClickListener(mapClickListener)
         mapLibreMap?.removeOnMapLongClickListener(mapLongClickListener)
         mapLibreMap?.removeOnCameraMoveListener(cameraMoveListener)
